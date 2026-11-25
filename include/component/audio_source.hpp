@@ -1,6 +1,7 @@
 #ifndef AUDIO_SOURCE_H
 #define AUDIO_SOURCE_H
 
+#include <component.hpp>
 #include <json_validation.hpp>
 #include <algorithm>
 #include <utility>
@@ -95,7 +96,7 @@ namespace vke_component
         nlohmann::json ToJSON() const
         {
             return {
-                {"type", "audioSource"},
+                {"type", vke_common::component_info::AudioSource.jsonName},
                 {"clip", clip.Handle()},
                 {"playOnStart", playOnStart},
                 {"looping", looping},

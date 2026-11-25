@@ -1,4 +1,4 @@
-#include <component/joint.hpp>
+#include <component/catalog.hpp>
 #include <component/rigidbody.hpp>
 #include <Jolt/Physics/Body/BodyLockMulti.h>
 #include <scene.hpp>
@@ -245,7 +245,8 @@ namespace vke_component
     {
         auto id = [nullID](entt::entity e)
         { return e == entt::null ? nullID : static_cast<uint32_t>(e); };
-        JSON json = {{"type", Settings::Name}, {"body1", id(body1)}, {"body2", id(body2)}, {"settings", JSON::object()}};
+        constexpr auto &info = vke_common::SceneComponentTraits<JointComponent<Settings>>::info;
+        JSON json = {{"type", info.jsonName}, {"body1", id(body1)}, {"body2", id(body2)}, {"settings", JSON::object()}};
         if constexpr (Settings::IsTransmission)
         {
             json["joint1"] = id(joint1);
@@ -1247,60 +1248,14 @@ namespace vke_component
 
     Joint *FindJoint(entt::registry &registry, entt::entity entity, vke_common::ComponentType type)
     {
-        switch (type)
-        {
-        case vke_common::ComponentType::FixedJoint:
-            return registry.try_get<FixedJoint>(entity);
-        case vke_common::ComponentType::PointJoint:
-            return registry.try_get<PointJoint>(entity);
-        case vke_common::ComponentType::HingeJoint:
-            return registry.try_get<HingeJoint>(entity);
-        case vke_common::ComponentType::SliderJoint:
-            return registry.try_get<SliderJoint>(entity);
-        case vke_common::ComponentType::DistanceJoint:
-            return registry.try_get<DistanceJoint>(entity);
-        case vke_common::ComponentType::ConeJoint:
-            return registry.try_get<ConeJoint>(entity);
-        case vke_common::ComponentType::SwingTwistJoint:
-            return registry.try_get<SwingTwistJoint>(entity);
-        case vke_common::ComponentType::SixDOFJoint:
-            return registry.try_get<SixDOFJoint>(entity);
-        case vke_common::ComponentType::GearJoint:
-            return registry.try_get<GearJoint>(entity);
-        case vke_common::ComponentType::RackAndPinionJoint:
-            return registry.try_get<RackAndPinionJoint>(entity);
-        case vke_common::ComponentType::PulleyJoint:
-            return registry.try_get<PulleyJoint>(entity);
-        default:
-            return nullptr;
-        }
+        return VisitJoint<Joint *>(registry, entity, type, [](Joint &joint)
+                                   { return &joint; });
     }
 
-    template struct JointData<FixedJointSettings>;
-    template class JointComponent<FixedJointSettings>;
-    template struct JointData<PointJointSettings>;
-    template class JointComponent<PointJointSettings>;
-    template struct JointMotorStorage<HingeJointSettings>;
-    template struct JointData<HingeJointSettings>;
-    template class JointComponent<HingeJointSettings>;
-    template struct JointMotorStorage<SliderJointSettings>;
-    template struct JointData<SliderJointSettings>;
-    template class JointComponent<SliderJointSettings>;
-    template struct JointData<DistanceJointSettings>;
-    template class JointComponent<DistanceJointSettings>;
-    template struct JointData<ConeJointSettings>;
-    template class JointComponent<ConeJointSettings>;
-    template struct JointMotorStorage<SwingTwistJointSettings>;
-    template struct JointData<SwingTwistJointSettings>;
-    template class JointComponent<SwingTwistJointSettings>;
-    template struct JointMotorStorage<SixDOFJointSettings>;
-    template struct JointData<SixDOFJointSettings>;
-    template class JointComponent<SixDOFJointSettings>;
-    template struct JointData<GearJointSettings>;
-    template class JointComponent<GearJointSettings>;
-    template struct JointData<RackAndPinionJointSettings>;
-    template class JointComponent<RackAndPinionJointSettings>;
-    template struct JointData<PulleyJointSettings>;
-    template class JointComponent<PulleyJointSettings>;
-
+#define VKE_INSTANTIATE_JOINT(name, id, json, label, canAdd) \
+    template struct JointMotorStorage<name##Settings>;       \
+    template struct JointData<name##Settings>;               \
+    template class JointComponent<name##Settings>;
+    VKE_JOINT_TYPES(VKE_INSTANTIATE_JOINT)
+#undef VKE_INSTANTIATE_JOINT
 }

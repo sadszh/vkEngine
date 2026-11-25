@@ -1,6 +1,7 @@
 #ifndef CHARACTER_CONTROLLER_H
 #define CHARACTER_CONTROLLER_H
 
+#include <component.hpp>
 #include <json_validation.hpp>
 #include <physics/shape.hpp>
 #include <component/transform.hpp>
@@ -50,7 +51,7 @@ namespace vke_component
         }
         nlohmann::json ToJSON() const
         {
-            return {{"type", "characterController"},
+            return {{"type", vke_common::component_info::CharacterController.jsonName},
                     {"layer", (int)layer},
                     {"mass", mass},
                     {"maxStrength", maxStrength},

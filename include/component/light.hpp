@@ -1,6 +1,7 @@
 #ifndef COMPONENT_LIGHT_H
 #define COMPONENT_LIGHT_H
 
+#include <component.hpp>
 #include <json_validation.hpp>
 #include <component/transform.hpp>
 #include <render/render.hpp>
@@ -15,8 +16,7 @@ namespace vke_component
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
-            return Object(json).Require({"color", "intensity"}).Vectors({"color"}, 3)
-                .Numbers({"intensity"}).Result();
+            return Object(json).Require({"color", "intensity"}).Vectors({"color"}, 3).Numbers({"intensity"}).Result();
         }
 
         DirectionalLightData() = default;
@@ -24,7 +24,7 @@ namespace vke_component
             : color(json["color"][0], json["color"][1], json["color"][2]), intensity(json["intensity"]) {}
         nlohmann::json ToJSON() const
         {
-            return {{"type", "directionalLight"}, {"color", {color.r, color.g, color.b}}, {"intensity", intensity}};
+            return {{"type", vke_common::component_info::DirectionalLight.jsonName}, {"color", {color.r, color.g, color.b}}, {"intensity", intensity}};
         }
     };
 
@@ -37,8 +37,7 @@ namespace vke_component
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
-            return Object(json).Require({"color", "intensity", "radius"}).Vectors({"color"}, 3)
-                .Numbers({"intensity", "radius"}).Result();
+            return Object(json).Require({"color", "intensity", "radius"}).Vectors({"color"}, 3).Numbers({"intensity", "radius"}).Result();
         }
 
         PointLightData() = default;
@@ -47,7 +46,7 @@ namespace vke_component
               radius(json["radius"]), intensity(json["intensity"]) {}
         nlohmann::json ToJSON() const
         {
-            return {{"type", "pointLight"}, {"color", {color.r, color.g, color.b}}, {"radius", radius}, {"intensity", intensity}};
+            return {{"type", vke_common::component_info::PointLight.jsonName}, {"color", {color.r, color.g, color.b}}, {"radius", radius}, {"intensity", intensity}};
         }
     };
 
@@ -63,8 +62,7 @@ namespace vke_component
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
-            return Object(json).Require({"color", "intensity", "radius", "innerCone", "outerCone"}).Vectors({"color"}, 3)
-                .Numbers({"intensity", "radius", "innerCone", "outerCone"}).Booleans({"castShadow"}).Unsigneds({"shadowSlot"}, UINT32_MAX).Result();
+            return Object(json).Require({"color", "intensity", "radius", "innerCone", "outerCone"}).Vectors({"color"}, 3).Numbers({"intensity", "radius", "innerCone", "outerCone"}).Booleans({"castShadow"}).Unsigneds({"shadowSlot"}, UINT32_MAX).Result();
         }
 
         SpotLightData() = default;
@@ -76,7 +74,7 @@ namespace vke_component
               castShadow(json.value("castShadow", json.value("shadowSlot", 0u) != 0u)) {}
         nlohmann::json ToJSON() const
         {
-            return {{"type", "spotLight"}, {"color", {color.r, color.g, color.b}}, {"radius", radius}, {"intensity", intensity}, {"innerCone", glm::degrees(glm::acos(glm::clamp(innerConeCos, -1.0f, 1.0f)))}, {"outerCone", glm::degrees(glm::acos(glm::clamp(outerConeCos, -1.0f, 1.0f)))}, {"castShadow", castShadow}};
+            return {{"type", vke_common::component_info::SpotLight.jsonName}, {"color", {color.r, color.g, color.b}}, {"radius", radius}, {"intensity", intensity}, {"innerCone", glm::degrees(glm::acos(glm::clamp(innerConeCos, -1.0f, 1.0f)))}, {"outerCone", glm::degrees(glm::acos(glm::clamp(outerConeCos, -1.0f, 1.0f)))}, {"castShadow", castShadow}};
         }
     };
 
@@ -106,8 +104,7 @@ namespace vke_component
 
         static void FillData(entt::entity entity, DirectionalLightData &data)
         {
-            const auto &light = vke_render::Renderer::GetInstance()->lightManager
-                                    ->GetLightWithoutCheckByEntity<vke_render::DirectionalLight>(entity);
+            const auto &light = vke_render::Renderer::GetInstance()->lightManager->GetLightWithoutCheckByEntity<vke_render::DirectionalLight>(entity);
             data.color = glm::vec3(light.colorWithIntensity);
             data.intensity = light.colorWithIntensity.w;
         }
@@ -136,8 +133,7 @@ namespace vke_component
 
         static void FillData(entt::entity entity, PointLightData &data)
         {
-            const auto &light = vke_render::Renderer::GetInstance()->lightManager
-                                    ->GetLightWithoutCheckByEntity<vke_render::PointLight>(entity);
+            const auto &light = vke_render::Renderer::GetInstance()->lightManager->GetLightWithoutCheckByEntity<vke_render::PointLight>(entity);
             data.color = glm::vec3(light.colorWithIntensity);
             data.radius = light.positionWithRadius.w;
             data.intensity = light.colorWithIntensity.w;
@@ -172,8 +168,7 @@ namespace vke_component
 
         static void FillData(entt::entity entity, SpotLightData &data)
         {
-            const auto &light = vke_render::Renderer::GetInstance()->lightManager
-                                    ->GetLightWithoutCheckByEntity<vke_render::SpotLight>(entity);
+            const auto &light = vke_render::Renderer::GetInstance()->lightManager->GetLightWithoutCheckByEntity<vke_render::SpotLight>(entity);
             data.color = glm::vec3(light.colorWithIntensity);
             data.radius = light.positionWithRadius.w;
             data.intensity = light.colorWithIntensity.w;

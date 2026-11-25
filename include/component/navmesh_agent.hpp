@@ -1,4 +1,5 @@
 #pragma once
+#include <component.hpp>
 #include <asset/asset_manager.hpp>
 #include <asset/asset_ref.hpp>
 #include <component/transform.hpp>
@@ -49,7 +50,7 @@ namespace vke_component
                 agentConfig.Resolve(*loaded.navAgentConfigs.at(agentConfig.Handle()));
             return {};
         }
-        nlohmann::json ToJSON() const { return {{"type", "navMeshAgent"}, {"agentConfig", agentConfig.Handle()}, {"navMeshId", navMeshId}}; }
+        nlohmann::json ToJSON() const { return {{"type", vke_common::component_info::NavMeshAgent.jsonName}, {"agentConfig", agentConfig.Handle()}, {"navMeshId", navMeshId}}; }
     };
 
     class NavMeshAgent

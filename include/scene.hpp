@@ -9,20 +9,7 @@
 #include <gameobject.hpp>
 #include <component/transform.hpp>
 #include <component/script.hpp>
-#include <component/camera.hpp>
-#include <component/renderable_object.hpp>
-#include <component/skeleton_animator.hpp>
-#include <component/rigidbody.hpp>
-#include <component/joint.hpp>
-#include <component/sensor.hpp>
-#include <component/character_controller.hpp>
-#include <component/canvas.hpp>
-#include <component/audio_source.hpp>
-#include <component/audio_listener.hpp>
-#include <component/navmesh_region.hpp>
-#include <component/navmesh_tile.hpp>
-#include <component/navmesh_agent.hpp>
-#include <component/light.hpp>
+#include <component/catalog.hpp>
 #include <scene_transform_system.hpp>
 #include <unordered_map>
 #include <unordered_set>
@@ -76,7 +63,7 @@ namespace vke_common
     private:
         // Full structural check at ingestion; later stages preserve these invariants.
         Result<void> validateParsed() const;
-        Result<void> loadComponent(entt::entity entity, const nlohmann::json &component); // component.cpp
+        Result<void> loadComponent(entt::entity entity, const nlohmann::json &component);                                                                 // component.cpp
         Result<void> componentToJSON(entt::entity entity, nlohmann::json &components, const std::unordered_map<entt::entity, vke_ds::id32_t> &ids) const; // component.cpp
     };
 
@@ -156,32 +143,11 @@ namespace vke_common
         // Synchronous, main-thread structural changes; do not call while iterating affected pools.
         // Transform is mandatory. Scripts use a separate managed lifecycle and are not supported here.
         Result<void> AddComponent(entt::entity entity, ComponentType componentType);
-        Result<void> AddComponent(entt::entity entity, const vke_component::CameraData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::RenderableObjectData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::SkeletonAnimatorData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::RigidBodyData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::FixedJointData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::PointJointData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::HingeJointData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::SliderJointData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::DistanceJointData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::ConeJointData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::SwingTwistJointData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::SixDOFJointData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::GearJointData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::RackAndPinionJointData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::PulleyJointData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::SensorData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::CharacterControllerData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::DirectionalLightData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::PointLightData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::SpotLightData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::CanvasData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::AudioSourceData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::AudioListenerData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::NavMeshRegionData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::NavMeshTileData &data);
-        Result<void> AddComponent(entt::entity entity, const vke_component::NavMeshAgentData &data);
+#define VKE_DECLARE_ADD(name, id, json, label, canAdd) \
+    Result<void> AddComponent(entt::entity entity, const vke_component::name##Data &data);
+        VKE_SCENE_COMPONENT_TYPES(VKE_DECLARE_ADD)
+        VKE_JOINT_TYPES(VKE_DECLARE_ADD)
+#undef VKE_DECLARE_ADD
         Result<void> RemoveComponent(entt::entity entity, ComponentType componentType);
 
         entt::entity CreateEntity(std::string &name, glm::vec3 pos, glm::vec3 scl, glm::quat rot, bool isStatic)
@@ -208,38 +174,16 @@ namespace vke_common
         static void forEachNativeType(Visitor &&visit)
         {
             visit.template operator()<Transform>();
-            visit.template operator()<vke_component::Camera>();
-            visit.template operator()<vke_component::RenderableObject>();
-            visit.template operator()<vke_component::SkeletonAnimator>();
-            visit.template operator()<vke_component::RigidBody>();
-            visit.template operator()<vke_component::FixedJoint>();
-            visit.template operator()<vke_component::PointJoint>();
-            visit.template operator()<vke_component::HingeJoint>();
-            visit.template operator()<vke_component::SliderJoint>();
-            visit.template operator()<vke_component::DistanceJoint>();
-            visit.template operator()<vke_component::ConeJoint>();
-            visit.template operator()<vke_component::SwingTwistJoint>();
-            visit.template operator()<vke_component::SixDOFJoint>();
-            visit.template operator()<vke_component::GearJoint>();
-            visit.template operator()<vke_component::RackAndPinionJoint>();
-            visit.template operator()<vke_component::PulleyJoint>();
-            visit.template operator()<vke_component::Sensor>();
-            visit.template operator()<vke_component::CharacterController>();
-            visit.template operator()<vke_component::DirectionalLight>();
-            visit.template operator()<vke_component::PointLight>();
-            visit.template operator()<vke_component::SpotLight>();
-            visit.template operator()<vke_component::Canvas>();
-            visit.template operator()<vke_component::AudioSource>();
-            visit.template operator()<vke_component::AudioListener>();
-            visit.template operator()<vke_component::NavMeshTile>();
-            visit.template operator()<vke_component::NavMeshAgent>();
-            visit.template operator()<vke_component::NavMeshRegion>();
+            ForEachSceneComponent(visit);
         }
 
+        template <typename Component>
+        Result<void> validateComponentAddition(entt::entity entity) const;
         Result<void> validateComponentMutation(entt::entity entity) const;
         template <typename Component, typename Data>
         Result<void> addComponent(entt::entity entity, Data data);
-        void removeNativeComponent(entt::entity entity, ComponentType componentType);
+        template <typename Component>
+        bool removeNativeComponent(entt::entity entity, bool waitForRendering);
 
         // Data resources are already resolved. Shared by scene instantiation and individual additions.
         template <typename Component, typename Data>

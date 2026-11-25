@@ -16,6 +16,7 @@
 #include <Jolt/Physics/Constraints/RackAndPinionConstraint.h>
 #include <Jolt/Physics/Constraints/PulleyConstraint.h>
 #include <component.hpp>
+#include <entt/entity/registry.hpp>
 #include <tuple>
 
 namespace vke_physics
@@ -47,7 +48,6 @@ namespace vke_component
     struct FixedJointSettings : JointCommonSettings
     {
         static constexpr auto Component = vke_common::ComponentType::FixedJoint;
-        static constexpr const char *Name = "fixedJoint";
         static constexpr bool HasMotor = false;
         static constexpr bool IsTransmission = false;
         using NativeConstraint = JPH::FixedConstraint;
@@ -73,7 +73,6 @@ namespace vke_component
     struct PointJointSettings : JointCommonSettings
     {
         static constexpr auto Component = vke_common::ComponentType::PointJoint;
-        static constexpr const char *Name = "pointJoint";
         static constexpr bool HasMotor = false;
         static constexpr bool IsTransmission = false;
         using NativeConstraint = JPH::PointConstraint;
@@ -91,7 +90,6 @@ namespace vke_component
     struct HingeJointSettings : JointCommonSettings
     {
         static constexpr auto Component = vke_common::ComponentType::HingeJoint;
-        static constexpr const char *Name = "hingeJoint";
         static constexpr bool HasMotor = true;
         static constexpr bool IsTransmission = false;
         using NativeConstraint = JPH::HingeConstraint;
@@ -127,7 +125,6 @@ namespace vke_component
     struct SliderJointSettings : JointCommonSettings
     {
         static constexpr auto Component = vke_common::ComponentType::SliderJoint;
-        static constexpr const char *Name = "sliderJoint";
         static constexpr bool HasMotor = true;
         static constexpr bool IsTransmission = false;
         using NativeConstraint = JPH::SliderConstraint;
@@ -163,7 +160,6 @@ namespace vke_component
     struct DistanceJointSettings : JointCommonSettings
     {
         static constexpr auto Component = vke_common::ComponentType::DistanceJoint;
-        static constexpr const char *Name = "distanceJoint";
         static constexpr bool HasMotor = false;
         static constexpr bool IsTransmission = false;
         using NativeConstraint = JPH::DistanceConstraint;
@@ -187,7 +183,6 @@ namespace vke_component
     struct ConeJointSettings : JointCommonSettings
     {
         static constexpr auto Component = vke_common::ComponentType::ConeJoint;
-        static constexpr const char *Name = "coneJoint";
         static constexpr bool HasMotor = false;
         static constexpr bool IsTransmission = false;
         using NativeConstraint = JPH::ConeConstraint;
@@ -211,7 +206,6 @@ namespace vke_component
     struct SwingTwistJointSettings : JointCommonSettings
     {
         static constexpr auto Component = vke_common::ComponentType::SwingTwistJoint;
-        static constexpr const char *Name = "swingTwistJoint";
         static constexpr bool HasMotor = true;
         static constexpr bool IsTransmission = false;
         using NativeConstraint = JPH::SwingTwistConstraint;
@@ -253,7 +247,6 @@ namespace vke_component
     struct SixDOFJointSettings : JointCommonSettings
     {
         static constexpr auto Component = vke_common::ComponentType::SixDOFJoint;
-        static constexpr const char *Name = "sixDOFJoint";
         static constexpr bool HasMotor = true;
         static constexpr bool IsTransmission = false;
         using NativeConstraint = JPH::SixDOFConstraint;
@@ -291,7 +284,6 @@ namespace vke_component
     struct GearJointSettings : JointCommonSettings
     {
         static constexpr auto Component = vke_common::ComponentType::GearJoint;
-        static constexpr const char *Name = "gearJoint";
         static constexpr bool HasMotor = false;
         static constexpr bool IsTransmission = true;
         using NativeConstraint = JPH::GearConstraint;
@@ -311,7 +303,6 @@ namespace vke_component
     struct RackAndPinionJointSettings : JointCommonSettings
     {
         static constexpr auto Component = vke_common::ComponentType::RackAndPinionJoint;
-        static constexpr const char *Name = "rackAndPinionJoint";
         static constexpr bool HasMotor = false;
         static constexpr bool IsTransmission = true;
         using NativeConstraint = JPH::RackAndPinionConstraint;
@@ -331,7 +322,6 @@ namespace vke_component
     struct PulleyJointSettings : JointCommonSettings
     {
         static constexpr auto Component = vke_common::ComponentType::PulleyJoint;
-        static constexpr const char *Name = "pulleyJoint";
         static constexpr bool HasMotor = false;
         static constexpr bool IsTransmission = false;
         using NativeConstraint = JPH::PulleyConstraint;
@@ -564,7 +554,6 @@ namespace vke_component
         using Data = JointData<Settings>;
         using SettingsType = Settings;
         static constexpr auto Type = Settings::Component;
-        static constexpr const char *Name = Settings::Name;
         JointComponent(entt::registry &registry, entt::entity entity, vke_common::Transform &, const Data &data);
         JointComponent(JointComponent &&) noexcept = default;
         JointComponent &operator=(JointComponent &&) noexcept = default;
@@ -814,28 +803,29 @@ namespace vke_component
         }
     };
 
-    using FixedJointData = JointData<FixedJointSettings>;
-    using FixedJoint = JointComponent<FixedJointSettings>;
-    using PointJointData = JointData<PointJointSettings>;
-    using PointJoint = JointComponent<PointJointSettings>;
-    using HingeJointData = JointData<HingeJointSettings>;
-    using HingeJoint = JointComponent<HingeJointSettings>;
-    using SliderJointData = JointData<SliderJointSettings>;
-    using SliderJoint = JointComponent<SliderJointSettings>;
-    using DistanceJointData = JointData<DistanceJointSettings>;
-    using DistanceJoint = JointComponent<DistanceJointSettings>;
-    using ConeJointData = JointData<ConeJointSettings>;
-    using ConeJoint = JointComponent<ConeJointSettings>;
-    using SwingTwistJointData = JointData<SwingTwistJointSettings>;
-    using SwingTwistJoint = JointComponent<SwingTwistJointSettings>;
-    using SixDOFJointData = JointData<SixDOFJointSettings>;
-    using SixDOFJoint = JointComponent<SixDOFJointSettings>;
-    using GearJointData = JointData<GearJointSettings>;
-    using GearJoint = JointComponent<GearJointSettings>;
-    using RackAndPinionJointData = JointData<RackAndPinionJointSettings>;
-    using RackAndPinionJoint = JointComponent<RackAndPinionJointSettings>;
-    using PulleyJointData = JointData<PulleyJointSettings>;
-    using PulleyJoint = JointComponent<PulleyJointSettings>;
+#define VKE_JOINT_ALIASES(name, id, json, label, canAdd) \
+    using name##Data = JointData<name##Settings>;        \
+    using name = JointComponent<name##Settings>;
+    VKE_JOINT_TYPES(VKE_JOINT_ALIASES)
+#undef VKE_JOINT_ALIASES
+
+    template <typename Result, typename Visitor>
+    Result VisitJoint(entt::registry &registry, entt::entity entity, vke_common::ComponentType type, Visitor &&visit)
+    {
+        switch (type)
+        {
+#define VKE_VISIT_JOINT(name, id, json, label, canAdd)    \
+    case vke_common::ComponentType::name:                 \
+        if (auto *joint = registry.try_get<name>(entity)) \
+            return visit(*joint);                         \
+        break;
+            VKE_JOINT_TYPES(VKE_VISIT_JOINT)
+#undef VKE_VISIT_JOINT
+        default:
+            break;
+        }
+        return {};
+    }
 
     Joint *FindJoint(entt::registry &registry, entt::entity entity, vke_common::ComponentType type);
 }

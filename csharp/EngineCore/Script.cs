@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Linq;
 
 namespace vkEngine.EngineCore
 {
@@ -121,33 +122,8 @@ namespace vkEngine.EngineCore
             [typeof(AudioListener)] = ComponentType.AudioListener
 
         };
-        private static readonly Dictionary<ComponentType, Type> componentRuntimeTypeMap = new()
-        {
-            [ComponentType.Transform] = typeof(Transform),
-            [ComponentType.SkeletonAnimator] = typeof(SkeletonAnimator),
-            [ComponentType.RigidBody] = typeof(RigidBody),
-            [ComponentType.FixedJoint] = typeof(FixedJoint),
-            [ComponentType.PointJoint] = typeof(PointJoint),
-            [ComponentType.HingeJoint] = typeof(HingeJoint),
-            [ComponentType.SliderJoint] = typeof(SliderJoint),
-            [ComponentType.DistanceJoint] = typeof(DistanceJoint),
-            [ComponentType.ConeJoint] = typeof(ConeJoint),
-            [ComponentType.SwingTwistJoint] = typeof(SwingTwistJoint),
-            [ComponentType.SixDOFJoint] = typeof(SixDOFJoint),
-            [ComponentType.GearJoint] = typeof(GearJoint),
-            [ComponentType.RackAndPinionJoint] = typeof(RackAndPinionJoint),
-            [ComponentType.PulleyJoint] = typeof(PulleyJoint),
-            [ComponentType.Sensor] = typeof(Sensor),
-            [ComponentType.NavMeshAgent] = typeof(NavMeshAgent),
-            [ComponentType.CharacterController] = typeof(CharacterController),
-            [ComponentType.DirectionalLight] = typeof(DirectionalLight),
-            [ComponentType.PointLight] = typeof(PointLight),
-            [ComponentType.SpotLight] = typeof(SpotLight),
-            [ComponentType.Canvas] = typeof(Canvas),
-            [ComponentType.AudioSource] = typeof(AudioSource),
-            [ComponentType.AudioListener] = typeof(AudioListener)
-
-        };
+        private static readonly Dictionary<ComponentType, Type> componentRuntimeTypeMap =
+            componentTypeMap.ToDictionary(entry => entry.Value, entry => entry.Key);
 
         protected EntityScript(UInt32 entity)
         {

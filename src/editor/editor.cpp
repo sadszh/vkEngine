@@ -566,38 +566,12 @@ namespace vke_editor
     void Editor::showComponentMenu()
     {
         ImGui::Separator();
-        struct ComponentMenuItem
-        {
-            const char *name;
-            vke_common::ComponentType type;
+        static constexpr vke_common::ComponentInfo items[] = {
+#define VKE_MENU_ITEM(name, id, json, label, canAdd) vke_common::component_info::name,
+            VKE_SCENE_COMPONENT_TYPES(VKE_MENU_ITEM)
+                VKE_JOINT_TYPES(VKE_MENU_ITEM)
+#undef VKE_MENU_ITEM
         };
-        static const ComponentMenuItem items[] = {
-            {"Camera", vke_common::ComponentType::Camera},
-            {"RenderableObject", vke_common::ComponentType::RenderableObject},
-            {"SkeletonAnimator", vke_common::ComponentType::SkeletonAnimator},
-            {"RigidBody", vke_common::ComponentType::RigidBody},
-            {"Fixed Joint", vke_common::ComponentType::FixedJoint},
-            {"Point Joint", vke_common::ComponentType::PointJoint},
-            {"Hinge Joint", vke_common::ComponentType::HingeJoint},
-            {"Slider Joint", vke_common::ComponentType::SliderJoint},
-            {"Distance Joint", vke_common::ComponentType::DistanceJoint},
-            {"Cone Joint", vke_common::ComponentType::ConeJoint},
-            {"SwingTwist Joint", vke_common::ComponentType::SwingTwistJoint},
-            {"SixDOF Joint", vke_common::ComponentType::SixDOFJoint},
-            {"Gear Joint", vke_common::ComponentType::GearJoint},
-            {"RackAndPinion Joint", vke_common::ComponentType::RackAndPinionJoint},
-            {"Pulley Joint", vke_common::ComponentType::PulleyJoint},
-            {"Sensor", vke_common::ComponentType::Sensor},
-            {"CharacterController", vke_common::ComponentType::CharacterController},
-            {"DirectionalLight", vke_common::ComponentType::DirectionalLight},
-            {"PointLight", vke_common::ComponentType::PointLight},
-            {"SpotLight", vke_common::ComponentType::SpotLight},
-            {"Canvas", vke_common::ComponentType::Canvas},
-            {"AudioSource", vke_common::ComponentType::AudioSource},
-            {"AudioListener", vke_common::ComponentType::AudioListener},
-            {"NavMeshTile", vke_common::ComponentType::NavMeshTile},
-            {"NavMeshAgent", vke_common::ComponentType::NavMeshAgent},
-            {"NavMeshRegion", vke_common::ComponentType::NavMeshRegion}};
 
         ImGui::BeginDisabled(sceneManager->IsPendingDestroy(selectedEntity));
         if (ImGui::BeginCombo("Add Component", "Select component"))
@@ -608,13 +582,12 @@ namespace vke_editor
                 if (sceneManager->HasComponent(selectedEntity, item.type))
                     continue;
                 available = true;
-                const bool needsAssets = item.type == vke_common::ComponentType::SkeletonAnimator ||
-                                         item.type == vke_common::ComponentType::NavMeshTile || item.type == vke_common::ComponentType::NavMeshAgent;
+                const bool needsAssets = !item.canAddDefault;
                 ImGui::BeginDisabled(needsAssets);
-                if (ImGui::Selectable(item.name))
+                if (ImGui::Selectable(item.displayName))
                 {
                     if (auto result = sceneManager->AddComponent(selectedEntity, item.type); !result)
-                        VKE_LOG_ERROR("Failed to add {}: {}", item.name, result.error());
+                        VKE_LOG_ERROR("Failed to add {}: {}", item.displayName, result.error());
                 }
                 ImGui::EndDisabled();
                 if (needsAssets && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
@@ -632,10 +605,10 @@ namespace vke_editor
                 if (!sceneManager->HasComponent(selectedEntity, item.type))
                     continue;
                 available = true;
-                if (ImGui::Selectable(item.name))
+                if (ImGui::Selectable(item.displayName))
                 {
                     if (auto result = sceneManager->RemoveComponent(selectedEntity, item.type); !result)
-                        VKE_LOG_ERROR("Failed to remove {}: {}", item.name, result.error());
+                        VKE_LOG_ERROR("Failed to remove {}: {}", item.displayName, result.error());
                 }
             }
             if (!available)

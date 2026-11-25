@@ -1,6 +1,7 @@
 #ifndef CAMERA_COMPONENT_H
 #define CAMERA_COMPONENT_H
 
+#include <component.hpp>
 #include <json_validation.hpp>
 #include <utility>
 #include <render/render.hpp>
@@ -46,7 +47,7 @@ namespace vke_component
               nearPlane(json["near"]), farPlane(json["far"]) {}
         nlohmann::json ToJSON() const
         {
-            return {{"type", "camera"},
+            return {{"type", vke_common::component_info::Camera.jsonName},
                     {"fov", glm::degrees(fovRadians)},
                     {"width", width},
                     {"height", height},

@@ -1,5 +1,6 @@
 #pragma once
 
+#include <component.hpp>
 #include <ui/text.hpp>
 #include <ui/button.hpp>
 #include <glm/gtc/matrix_transform.hpp>
@@ -115,7 +116,7 @@ namespace vke_component
 
         nlohmann::json ToJSON() const
         {
-            nlohmann::json json{{"type", "canvas"}, {"mode", "screenSpace"}, {"sortOrder", sortOrder}, {"referenceResolution", {referenceResolution.x, referenceResolution.y}}, {"children", nlohmann::json::array()}};
+            nlohmann::json json{{"type", vke_common::component_info::Canvas.jsonName}, {"mode", "screenSpace"}, {"sortOrder", sortOrder}, {"referenceResolution", {referenceResolution.x, referenceResolution.y}}, {"children", nlohmann::json::array()}};
             for (const auto &child : children)
                 json["children"].push_back(child->ToJSON());
             return json;

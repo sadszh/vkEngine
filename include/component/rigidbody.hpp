@@ -1,6 +1,7 @@
 #ifndef RIGIDBODY_H
 #define RIGIDBODY_H
 
+#include <component.hpp>
 #include <json_validation.hpp>
 #include <utility>
 #include <physics/shape.hpp>
@@ -25,10 +26,9 @@ namespace vke_component
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
-            auto result = Object(json).Require({"shape", "motionType", "layer", "friction", "restitution"})
-                .Unsigneds({"motionType"}, 2).Unsigneds({"motionQuality"}, 1).Unsigneds({"layer"}, UINT32_MAX)
-                .Numbers({"friction", "restitution", "gravityFactor", "mass"}).Result();
-            if (!result) return result;
+            auto result = Object(json).Require({"shape", "motionType", "layer", "friction", "restitution"}).Unsigneds({"motionType"}, 2).Unsigneds({"motionQuality"}, 1).Unsigneds({"layer"}, UINT32_MAX).Numbers({"friction", "restitution", "gravityFactor", "mass"}).Result();
+            if (!result)
+                return result;
             if (json.contains("mass") && json["mass"].get<float>() <= 0.0f)
                 return std::unexpected("rigidbody requires positive mass override");
             return vke_physics::PhyscisShapeData::ValidateJSON(json["shape"]);
@@ -43,10 +43,7 @@ namespace vke_component
               mass(hasMassOverride ? json["mass"].get<float>() : 0.0f) {}
         nlohmann::json ToJSON() const
         {
-            nlohmann::json json = {{"type", "rigidbody"}, {"motionType", motionType},
-                                   {"motionQuality", motionQuality}, {"layer", (int)layer},
-                                   {"friction", friction}, {"restitution", restitution},
-                                   {"gravityFactor", gravityFactor}, {"shape", shape.ToJSON()}};
+            nlohmann::json json = {{"type", vke_common::component_info::RigidBody.jsonName}, {"motionType", motionType}, {"motionQuality", motionQuality}, {"layer", (int)layer}, {"friction", friction}, {"restitution", restitution}, {"gravityFactor", gravityFactor}, {"shape", shape.ToJSON()}};
             if (hasMassOverride)
                 json["mass"] = mass;
             return json;
@@ -92,8 +89,8 @@ namespace vke_component
             const glm::vec3 position = transform.GetGlobalPosition();
             const glm::quat rotation = transform.GetGlobalRotation();
             JPH::BodyCreationSettings settings(shape.shapeRef,
-                JPH::RVec3(position.x, position.y, position.z),
-                JPH::Quat(rotation.x, rotation.y, rotation.z, rotation.w), data.motionType, data.layer);
+                                               JPH::RVec3(position.x, position.y, position.z),
+                                               JPH::Quat(rotation.x, rotation.y, rotation.z, rotation.w), data.motionType, data.layer);
             settings.mUserData = static_cast<uint64_t>(entity);
             settings.mFriction = data.friction;
             settings.mRestitution = data.restitution;
@@ -150,7 +147,8 @@ namespace vke_component
 
         void Unload()
         {
-            if (bodyID.IsInvalid()) return;
+            if (bodyID.IsInvalid())
+                return;
             auto &interface = vke_physics::PhysicsManager::GetBodyInterface();
             vke_physics::PhysicsManager::SuspendBodyJoints(static_cast<entt::entity>(interface.GetUserData(bodyID)));
             interface.RemoveBody(bodyID);
@@ -167,8 +165,8 @@ namespace vke_component
             auto &interface = vke_physics::PhysicsManager::GetBodyInterface();
             if (interface.IsAdded(bodyID))
                 interface.SetPositionAndRotationWhenChanged(bodyID,
-                    JPH::RVec3(position.x, position.y, position.z),
-                    JPH::Quat(rotation.x, rotation.y, rotation.z, rotation.w), JPH::EActivation::Activate);
+                                                            JPH::RVec3(position.x, position.y, position.z),
+                                                            JPH::Quat(rotation.x, rotation.y, rotation.z, rotation.w), JPH::EActivation::Activate);
         }
 
     private:
@@ -180,8 +178,8 @@ namespace vke_component
         void applyMassOverride(JPH::BodyCreationSettings &settings) const
         {
             settings.mOverrideMassProperties = hasMassOverride
-                ? JPH::EOverrideMassProperties::CalculateInertia
-                : JPH::EOverrideMassProperties::CalculateMassAndInertia;
+                                                   ? JPH::EOverrideMassProperties::CalculateInertia
+                                                   : JPH::EOverrideMassProperties::CalculateMassAndInertia;
             if (hasMassOverride)
                 settings.mMassPropertiesOverride.mMass = mass;
         }

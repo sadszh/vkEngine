@@ -1,4 +1,5 @@
 #pragma once
+#include <component.hpp>
 #include <asset/asset_manager.hpp>
 #include <asset/asset_ref.hpp>
 #include <navigation/navmesh_manager.hpp>
@@ -44,7 +45,7 @@ namespace vke_component
                 tiles.Resolve(*loaded.navMeshes.at(tiles.Handle()));
             return {};
         }
-        nlohmann::json ToJSON() const { return {{"type", "navMeshTile"}, {"tiles", tiles.Handle()}}; }
+        nlohmann::json ToJSON() const { return {{"type", vke_common::component_info::NavMeshTile.jsonName}, {"tiles", tiles.Handle()}}; }
     };
 
     class NavMeshTile

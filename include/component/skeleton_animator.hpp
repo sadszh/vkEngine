@@ -1,6 +1,7 @@
 #ifndef SKELETON_ANIMATOR_H
 #define SKELETON_ANIMATOR_H
 
+#include <component.hpp>
 #include <json_validation.hpp>
 #include <algorithm>
 #include <cmath>
@@ -222,7 +223,7 @@ namespace vke_component
             for (const SkeletonAnimationData &state : animations)
                 if (state.animation.Handle() != 0)
                     animationArray.push_back(state.ToJSON());
-            return {{"type", "animator"},
+            return {{"type", vke_common::component_info::SkeletonAnimator.jsonName},
                     {"material", material.Handle()},
                     {"mesh", mesh.Handle()},
                     {"skeleton", skeleton.Handle()},

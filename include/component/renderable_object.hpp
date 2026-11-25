@@ -1,6 +1,7 @@
 #ifndef RDOBJECT_H
 #define RDOBJECT_H
 
+#include <component.hpp>
 #include <json_validation.hpp>
 #include <utility>
 #include <render/render.hpp>
@@ -116,7 +117,7 @@ namespace vke_component
             nlohmann::json indices = nlohmann::json::array();
             for (const glm::ivec4 &index : textureIndices)
                 indices.push_back({index.x, index.y, index.z});
-            return {{"type", "renderableObject"}, {"material", material.Handle()}, {"mesh", mesh.Handle()}, {"textureIndices", indices}, {"castsShadow", castsShadow}};
+            return {{"type", vke_common::component_info::RenderableObject.jsonName}, {"material", material.Handle()}, {"mesh", mesh.Handle()}, {"textureIndices", indices}, {"castsShadow", castsShadow}};
         }
     };
 

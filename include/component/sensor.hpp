@@ -1,6 +1,7 @@
 #ifndef SENSOR_H
 #define SENSOR_H
 
+#include <component.hpp>
 #include <json_validation.hpp>
 #include <utility>
 #include <physics/shape.hpp>
@@ -20,9 +21,9 @@ namespace vke_component
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
-            auto result = Object(json).Require({"shape", "layer"}).Booleans({"isStatic"})
-                .Unsigneds({"motionQuality"}, 1).Unsigneds({"layer"}, UINT32_MAX).Result();
-            if (!result) return result;
+            auto result = Object(json).Require({"shape", "layer"}).Booleans({"isStatic"}).Unsigneds({"motionQuality"}, 1).Unsigneds({"layer"}, UINT32_MAX).Result();
+            if (!result)
+                return result;
             return vke_physics::PhyscisShapeData::ValidateJSON(json["shape"]);
         }
 
@@ -34,7 +35,7 @@ namespace vke_component
               layer(json["layer"]) {}
         nlohmann::json ToJSON() const
         {
-            return {{"type", "sensor"},
+            return {{"type", vke_common::component_info::Sensor.jsonName},
                     {"isStatic", isStatic},
                     {"motionQuality", motionQuality},
                     {"layer", (int)layer},
@@ -70,9 +71,9 @@ namespace vke_component
             const glm::vec3 position = transform.GetGlobalPosition();
             const glm::quat rotation = transform.GetGlobalRotation();
             JPH::BodyCreationSettings settings(shape.shapeRef,
-                JPH::RVec3(position.x, position.y, position.z),
-                JPH::Quat(rotation.x, rotation.y, rotation.z, rotation.w),
-                data.isStatic ? JPH::EMotionType::Static : JPH::EMotionType::Kinematic, data.layer);
+                                               JPH::RVec3(position.x, position.y, position.z),
+                                               JPH::Quat(rotation.x, rotation.y, rotation.z, rotation.w),
+                                               data.isStatic ? JPH::EMotionType::Static : JPH::EMotionType::Kinematic, data.layer);
             settings.mUserData = static_cast<uint64_t>(entity);
             settings.mIsSensor = true;
             settings.mAllowDynamicOrKinematic = true;
@@ -98,7 +99,8 @@ namespace vke_component
 
         void Unload()
         {
-            if (bodyID.IsInvalid()) return;
+            if (bodyID.IsInvalid())
+                return;
             auto &interface = vke_physics::PhysicsManager::GetBodyInterface();
             interface.RemoveBody(bodyID);
             interface.DestroyBody(bodyID);
@@ -114,8 +116,8 @@ namespace vke_component
             auto &interface = vke_physics::PhysicsManager::GetBodyInterface();
             if (interface.IsAdded(bodyID))
                 interface.SetPositionAndRotationWhenChanged(bodyID,
-                    JPH::RVec3(position.x, position.y, position.z),
-                    JPH::Quat(rotation.x, rotation.y, rotation.z, rotation.w), JPH::EActivation::Activate);
+                                                            JPH::RVec3(position.x, position.y, position.z),
+                                                            JPH::Quat(rotation.x, rotation.y, rotation.z, rotation.w), JPH::EActivation::Activate);
         }
     };
 }

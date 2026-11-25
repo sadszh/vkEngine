@@ -533,31 +533,20 @@ namespace vke_interop
     }
 
     template <typename Visitor>
+    static int32_t VisitJoint(uint32_t entity, int32_t type, Visitor &&visit)
+    {
+        return vke_component::VisitJoint<int32_t>(vke_common::SceneManager::GetInstance()->registry,
+                                                  static_cast<entt::entity>(entity), static_cast<vke_common::ComponentType>(type), visit);
+    }
+
+    template <typename Visitor>
     static int32_t VisitMotorJoint(uint32_t entity, int32_t type, Visitor &&visit)
     {
-        auto &registry = vke_common::SceneManager::GetInstance()->registry;
-        switch (static_cast<vke_common::ComponentType>(type))
-        {
-        case vke_common::ComponentType::HingeJoint:
-            if (auto *joint = registry.try_get<vke_component::HingeJoint>(static_cast<entt::entity>(entity)))
-                return visit(*joint);
-            break;
-        case vke_common::ComponentType::SliderJoint:
-            if (auto *joint = registry.try_get<vke_component::SliderJoint>(static_cast<entt::entity>(entity)))
-                return visit(*joint);
-            break;
-        case vke_common::ComponentType::SwingTwistJoint:
-            if (auto *joint = registry.try_get<vke_component::SwingTwistJoint>(static_cast<entt::entity>(entity)))
-                return visit(*joint);
-            break;
-        case vke_common::ComponentType::SixDOFJoint:
-            if (auto *joint = registry.try_get<vke_component::SixDOFJoint>(static_cast<entt::entity>(entity)))
-                return visit(*joint);
-            break;
-        default:
-            break;
-        }
-        return 0;
+        return VisitJoint(entity, type, [&]<typename Joint>(Joint &joint) -> int32_t
+                          {
+            if constexpr (Joint::SettingsType::HasMotor)
+                return visit(joint);
+            return 0; });
     }
 
     int32_t VKE_INTEROP_CDECL GetJointMotor(uint32_t entity, int32_t type, JointMotor *motor)
@@ -631,8 +620,9 @@ namespace vke_interop
         return value;
     }
 
-    static void ReadSettings(FixedJointSettings &out, const vke_component::FixedJointData &data)
+    static FixedJointSettings ReadSettings(const vke_component::FixedJointData &data)
     {
+        FixedJointSettings out{};
         out.body1 = static_cast<uint32_t>(data.body1);
         out.body2 = static_cast<uint32_t>(data.body2);
         const auto &s = data.settings;
@@ -643,6 +633,7 @@ namespace vke_interop
         out.point2 = {s.mPoint2.GetX(), s.mPoint2.GetY(), s.mPoint2.GetZ()};
         out.axisX2 = {s.mAxisX2.GetX(), s.mAxisX2.GetY(), s.mAxisX2.GetZ()};
         out.axisY2 = {s.mAxisY2.GetX(), s.mAxisY2.GetY(), s.mAxisY2.GetZ()};
+        return out;
     }
 
     static void WriteSettings(const FixedJointSettings &value, vke_component::FixedJointData &data)
@@ -659,14 +650,16 @@ namespace vke_interop
         s.mAxisY2 = JPH::Vec3(value.axisY2.x, value.axisY2.y, value.axisY2.z);
     }
 
-    static void ReadSettings(PointJointSettings &out, const vke_component::PointJointData &data)
+    static PointJointSettings ReadSettings(const vke_component::PointJointData &data)
     {
+        PointJointSettings out{};
         out.body1 = static_cast<uint32_t>(data.body1);
         out.body2 = static_cast<uint32_t>(data.body2);
         const auto &s = data.settings;
         out.common = ToInterop(s);
         out.point1 = {s.mPoint1.GetX(), s.mPoint1.GetY(), s.mPoint1.GetZ()};
         out.point2 = {s.mPoint2.GetX(), s.mPoint2.GetY(), s.mPoint2.GetZ()};
+        return out;
     }
 
     static void WriteSettings(const PointJointSettings &value, vke_component::PointJointData &data)
@@ -679,8 +672,9 @@ namespace vke_interop
         s.mPoint2 = JPH::RVec3(value.point2.x, value.point2.y, value.point2.z);
     }
 
-    static void ReadSettings(HingeJointSettings &out, const vke_component::HingeJointData &data)
+    static HingeJointSettings ReadSettings(const vke_component::HingeJointData &data)
     {
+        HingeJointSettings out{};
         out.body1 = static_cast<uint32_t>(data.body1);
         out.body2 = static_cast<uint32_t>(data.body2);
         const auto &s = data.settings;
@@ -696,6 +690,7 @@ namespace vke_interop
         out.limitsSpringSettings = ToInterop(s.mLimitsSpringSettings);
         out.maxFrictionTorque = s.mMaxFrictionTorque;
         out.motorSettings = ToInterop(s.mMotorSettings);
+        return out;
     }
 
     static void WriteSettings(const HingeJointSettings &value, vke_component::HingeJointData &data)
@@ -717,8 +712,9 @@ namespace vke_interop
         s.mMotorSettings = ToNative(value.motorSettings);
     }
 
-    static void ReadSettings(SliderJointSettings &out, const vke_component::SliderJointData &data)
+    static SliderJointSettings ReadSettings(const vke_component::SliderJointData &data)
     {
+        SliderJointSettings out{};
         out.body1 = static_cast<uint32_t>(data.body1);
         out.body2 = static_cast<uint32_t>(data.body2);
         const auto &s = data.settings;
@@ -734,6 +730,7 @@ namespace vke_interop
         out.limitsSpringSettings = ToInterop(s.mLimitsSpringSettings);
         out.maxFrictionForce = s.mMaxFrictionForce;
         out.motorSettings = ToInterop(s.mMotorSettings);
+        return out;
     }
 
     static void WriteSettings(const SliderJointSettings &value, vke_component::SliderJointData &data)
@@ -755,8 +752,9 @@ namespace vke_interop
         s.mMotorSettings = ToNative(value.motorSettings);
     }
 
-    static void ReadSettings(DistanceJointSettings &out, const vke_component::DistanceJointData &data)
+    static DistanceJointSettings ReadSettings(const vke_component::DistanceJointData &data)
     {
+        DistanceJointSettings out{};
         out.body1 = static_cast<uint32_t>(data.body1);
         out.body2 = static_cast<uint32_t>(data.body2);
         const auto &s = data.settings;
@@ -766,6 +764,7 @@ namespace vke_interop
         out.minDistance = s.mMinDistance;
         out.maxDistance = s.mMaxDistance;
         out.limitsSpringSettings = ToInterop(s.mLimitsSpringSettings);
+        return out;
     }
 
     static void WriteSettings(const DistanceJointSettings &value, vke_component::DistanceJointData &data)
@@ -781,8 +780,9 @@ namespace vke_interop
         s.mLimitsSpringSettings = ToNative(value.limitsSpringSettings);
     }
 
-    static void ReadSettings(ConeJointSettings &out, const vke_component::ConeJointData &data)
+    static ConeJointSettings ReadSettings(const vke_component::ConeJointData &data)
     {
+        ConeJointSettings out{};
         out.body1 = static_cast<uint32_t>(data.body1);
         out.body2 = static_cast<uint32_t>(data.body2);
         const auto &s = data.settings;
@@ -792,6 +792,7 @@ namespace vke_interop
         out.point2 = {s.mPoint2.GetX(), s.mPoint2.GetY(), s.mPoint2.GetZ()};
         out.twistAxis2 = {s.mTwistAxis2.GetX(), s.mTwistAxis2.GetY(), s.mTwistAxis2.GetZ()};
         out.halfConeAngle = s.mHalfConeAngle;
+        return out;
     }
 
     static void WriteSettings(const ConeJointSettings &value, vke_component::ConeJointData &data)
@@ -807,8 +808,9 @@ namespace vke_interop
         s.mHalfConeAngle = value.halfConeAngle;
     }
 
-    static void ReadSettings(SwingTwistJointSettings &out, const vke_component::SwingTwistJointData &data)
+    static SwingTwistJointSettings ReadSettings(const vke_component::SwingTwistJointData &data)
     {
+        SwingTwistJointSettings out{};
         out.body1 = static_cast<uint32_t>(data.body1);
         out.body2 = static_cast<uint32_t>(data.body2);
         const auto &s = data.settings;
@@ -827,6 +829,7 @@ namespace vke_interop
         out.maxFrictionTorque = s.mMaxFrictionTorque;
         out.swingMotorSettings = ToInterop(s.mSwingMotorSettings);
         out.twistMotorSettings = ToInterop(s.mTwistMotorSettings);
+        return out;
     }
 
     static void WriteSettings(const SwingTwistJointSettings &value, vke_component::SwingTwistJointData &data)
@@ -851,8 +854,9 @@ namespace vke_interop
         s.mTwistMotorSettings = ToNative(value.twistMotorSettings);
     }
 
-    static void ReadSettings(SixDOFJointSettings &out, const vke_component::SixDOFJointData &data)
+    static SixDOFJointSettings ReadSettings(const vke_component::SixDOFJointData &data)
     {
+        SixDOFJointSettings out{};
         out.body1 = static_cast<uint32_t>(data.body1);
         out.body2 = static_cast<uint32_t>(data.body2);
         const auto &s = data.settings;
@@ -874,6 +878,7 @@ namespace vke_interop
             out.limitsSpringSettings[i] = ToInterop(s.mLimitsSpringSettings[i]);
         for (int i = 0; i < 6; ++i)
             out.motorSettings[i] = ToInterop(s.mMotorSettings[i]);
+        return out;
     }
 
     static void WriteSettings(const SixDOFJointSettings &value, vke_component::SixDOFJointData &data)
@@ -901,8 +906,9 @@ namespace vke_interop
             s.mMotorSettings[i] = ToNative(value.motorSettings[i]);
     }
 
-    static void ReadSettings(GearJointSettings &out, const vke_component::GearJointData &data)
+    static GearJointSettings ReadSettings(const vke_component::GearJointData &data)
     {
+        GearJointSettings out{};
         out.body1 = static_cast<uint32_t>(data.body1);
         out.body2 = static_cast<uint32_t>(data.body2);
         out.joint1 = static_cast<uint32_t>(data.joint1);
@@ -912,6 +918,7 @@ namespace vke_interop
         out.hingeAxis1 = {s.mHingeAxis1.GetX(), s.mHingeAxis1.GetY(), s.mHingeAxis1.GetZ()};
         out.hingeAxis2 = {s.mHingeAxis2.GetX(), s.mHingeAxis2.GetY(), s.mHingeAxis2.GetZ()};
         out.ratio = s.mRatio;
+        return out;
     }
 
     static void WriteSettings(const GearJointSettings &value, vke_component::GearJointData &data)
@@ -927,8 +934,9 @@ namespace vke_interop
         s.mRatio = value.ratio;
     }
 
-    static void ReadSettings(RackAndPinionJointSettings &out, const vke_component::RackAndPinionJointData &data)
+    static RackAndPinionJointSettings ReadSettings(const vke_component::RackAndPinionJointData &data)
     {
+        RackAndPinionJointSettings out{};
         out.body1 = static_cast<uint32_t>(data.body1);
         out.body2 = static_cast<uint32_t>(data.body2);
         out.joint1 = static_cast<uint32_t>(data.joint1);
@@ -938,6 +946,7 @@ namespace vke_interop
         out.hingeAxis = {s.mHingeAxis.GetX(), s.mHingeAxis.GetY(), s.mHingeAxis.GetZ()};
         out.sliderAxis = {s.mSliderAxis.GetX(), s.mSliderAxis.GetY(), s.mSliderAxis.GetZ()};
         out.ratio = s.mRatio;
+        return out;
     }
 
     static void WriteSettings(const RackAndPinionJointSettings &value, vke_component::RackAndPinionJointData &data)
@@ -953,8 +962,9 @@ namespace vke_interop
         s.mRatio = value.ratio;
     }
 
-    static void ReadSettings(PulleyJointSettings &out, const vke_component::PulleyJointData &data)
+    static PulleyJointSettings ReadSettings(const vke_component::PulleyJointData &data)
     {
+        PulleyJointSettings out{};
         out.body1 = static_cast<uint32_t>(data.body1);
         out.body2 = static_cast<uint32_t>(data.body2);
         const auto &s = data.settings;
@@ -966,6 +976,7 @@ namespace vke_interop
         out.ratio = s.mRatio;
         out.minLength = s.mMinLength;
         out.maxLength = s.mMaxLength;
+        return out;
     }
 
     static void WriteSettings(const PulleyJointSettings &value, vke_component::PulleyJointData &data)
@@ -987,243 +998,23 @@ namespace vke_interop
     {
         if (!settings)
             return 0;
-        auto &registry = vke_common::SceneManager::GetInstance()->registry;
-        switch (static_cast<vke_common::ComponentType>(type))
-        {
-        case vke_common::ComponentType::FixedJoint:
-            if (auto *joint = registry.try_get<vke_component::FixedJoint>(static_cast<entt::entity>(entity)))
-            {
-                ReadSettings(*static_cast<FixedJointSettings *>(settings), joint->GetData());
-                return 1;
-            }
-            return 0;
-        case vke_common::ComponentType::PointJoint:
-            if (auto *joint = registry.try_get<vke_component::PointJoint>(static_cast<entt::entity>(entity)))
-            {
-                ReadSettings(*static_cast<PointJointSettings *>(settings), joint->GetData());
-                return 1;
-            }
-            return 0;
-        case vke_common::ComponentType::HingeJoint:
-            if (auto *joint = registry.try_get<vke_component::HingeJoint>(static_cast<entt::entity>(entity)))
-            {
-                ReadSettings(*static_cast<HingeJointSettings *>(settings), joint->GetData());
-                return 1;
-            }
-            return 0;
-        case vke_common::ComponentType::SliderJoint:
-            if (auto *joint = registry.try_get<vke_component::SliderJoint>(static_cast<entt::entity>(entity)))
-            {
-                ReadSettings(*static_cast<SliderJointSettings *>(settings), joint->GetData());
-                return 1;
-            }
-            return 0;
-        case vke_common::ComponentType::DistanceJoint:
-            if (auto *joint = registry.try_get<vke_component::DistanceJoint>(static_cast<entt::entity>(entity)))
-            {
-                ReadSettings(*static_cast<DistanceJointSettings *>(settings), joint->GetData());
-                return 1;
-            }
-            return 0;
-        case vke_common::ComponentType::ConeJoint:
-            if (auto *joint = registry.try_get<vke_component::ConeJoint>(static_cast<entt::entity>(entity)))
-            {
-                ReadSettings(*static_cast<ConeJointSettings *>(settings), joint->GetData());
-                return 1;
-            }
-            return 0;
-        case vke_common::ComponentType::SwingTwistJoint:
-            if (auto *joint = registry.try_get<vke_component::SwingTwistJoint>(static_cast<entt::entity>(entity)))
-            {
-                ReadSettings(*static_cast<SwingTwistJointSettings *>(settings), joint->GetData());
-                return 1;
-            }
-            return 0;
-        case vke_common::ComponentType::SixDOFJoint:
-            if (auto *joint = registry.try_get<vke_component::SixDOFJoint>(static_cast<entt::entity>(entity)))
-            {
-                ReadSettings(*static_cast<SixDOFJointSettings *>(settings), joint->GetData());
-                return 1;
-            }
-            return 0;
-        case vke_common::ComponentType::GearJoint:
-            if (auto *joint = registry.try_get<vke_component::GearJoint>(static_cast<entt::entity>(entity)))
-            {
-                ReadSettings(*static_cast<GearJointSettings *>(settings), joint->GetData());
-                return 1;
-            }
-            return 0;
-        case vke_common::ComponentType::RackAndPinionJoint:
-            if (auto *joint = registry.try_get<vke_component::RackAndPinionJoint>(static_cast<entt::entity>(entity)))
-            {
-                ReadSettings(*static_cast<RackAndPinionJointSettings *>(settings), joint->GetData());
-                return 1;
-            }
-            return 0;
-        case vke_common::ComponentType::PulleyJoint:
-            if (auto *joint = registry.try_get<vke_component::PulleyJoint>(static_cast<entt::entity>(entity)))
-            {
-                ReadSettings(*static_cast<PulleyJointSettings *>(settings), joint->GetData());
-                return 1;
-            }
-            return 0;
-        default:
-            return 0;
-        }
+        return VisitJoint(entity, type, [&](const auto &joint)
+                          {
+            using Settings = decltype(ReadSettings(joint.GetData()));
+            *static_cast<Settings *>(settings) = ReadSettings(joint.GetData());
+            return 1; });
     }
 
     int32_t VKE_INTEROP_CDECL ConfigureJoint(uint32_t entity, int32_t type, const void *settings)
     {
         if (!settings)
             return 0;
-        auto &registry = vke_common::SceneManager::GetInstance()->registry;
-        switch (static_cast<vke_common::ComponentType>(type))
-        {
-        case vke_common::ComponentType::FixedJoint:
-            if (auto *joint = registry.try_get<vke_component::FixedJoint>(static_cast<entt::entity>(entity)))
-            {
-                auto data = joint->GetData();
-                WriteSettings(*static_cast<const FixedJointSettings *>(settings), data);
-                return joint->ApplyData(data).has_value();
-            }
-            return 0;
-        case vke_common::ComponentType::PointJoint:
-            if (auto *joint = registry.try_get<vke_component::PointJoint>(static_cast<entt::entity>(entity)))
-            {
-                auto data = joint->GetData();
-                WriteSettings(*static_cast<const PointJointSettings *>(settings), data);
-                return joint->ApplyData(data).has_value();
-            }
-            return 0;
-        case vke_common::ComponentType::HingeJoint:
-            if (auto *joint = registry.try_get<vke_component::HingeJoint>(static_cast<entt::entity>(entity)))
-            {
-                auto data = joint->GetData();
-                WriteSettings(*static_cast<const HingeJointSettings *>(settings), data);
-                return joint->ApplyData(data).has_value();
-            }
-            return 0;
-        case vke_common::ComponentType::SliderJoint:
-            if (auto *joint = registry.try_get<vke_component::SliderJoint>(static_cast<entt::entity>(entity)))
-            {
-                auto data = joint->GetData();
-                WriteSettings(*static_cast<const SliderJointSettings *>(settings), data);
-                return joint->ApplyData(data).has_value();
-            }
-            return 0;
-        case vke_common::ComponentType::DistanceJoint:
-            if (auto *joint = registry.try_get<vke_component::DistanceJoint>(static_cast<entt::entity>(entity)))
-            {
-                auto data = joint->GetData();
-                WriteSettings(*static_cast<const DistanceJointSettings *>(settings), data);
-                return joint->ApplyData(data).has_value();
-            }
-            return 0;
-        case vke_common::ComponentType::ConeJoint:
-            if (auto *joint = registry.try_get<vke_component::ConeJoint>(static_cast<entt::entity>(entity)))
-            {
-                auto data = joint->GetData();
-                WriteSettings(*static_cast<const ConeJointSettings *>(settings), data);
-                return joint->ApplyData(data).has_value();
-            }
-            return 0;
-        case vke_common::ComponentType::SwingTwistJoint:
-            if (auto *joint = registry.try_get<vke_component::SwingTwistJoint>(static_cast<entt::entity>(entity)))
-            {
-                auto data = joint->GetData();
-                WriteSettings(*static_cast<const SwingTwistJointSettings *>(settings), data);
-                return joint->ApplyData(data).has_value();
-            }
-            return 0;
-        case vke_common::ComponentType::SixDOFJoint:
-            if (auto *joint = registry.try_get<vke_component::SixDOFJoint>(static_cast<entt::entity>(entity)))
-            {
-                auto data = joint->GetData();
-                WriteSettings(*static_cast<const SixDOFJointSettings *>(settings), data);
-                return joint->ApplyData(data).has_value();
-            }
-            return 0;
-        case vke_common::ComponentType::GearJoint:
-            if (auto *joint = registry.try_get<vke_component::GearJoint>(static_cast<entt::entity>(entity)))
-            {
-                auto data = joint->GetData();
-                WriteSettings(*static_cast<const GearJointSettings *>(settings), data);
-                return joint->ApplyData(data).has_value();
-            }
-            return 0;
-        case vke_common::ComponentType::RackAndPinionJoint:
-            if (auto *joint = registry.try_get<vke_component::RackAndPinionJoint>(static_cast<entt::entity>(entity)))
-            {
-                auto data = joint->GetData();
-                WriteSettings(*static_cast<const RackAndPinionJointSettings *>(settings), data);
-                return joint->ApplyData(data).has_value();
-            }
-            return 0;
-        case vke_common::ComponentType::PulleyJoint:
-            if (auto *joint = registry.try_get<vke_component::PulleyJoint>(static_cast<entt::entity>(entity)))
-            {
-                auto data = joint->GetData();
-                WriteSettings(*static_cast<const PulleyJointSettings *>(settings), data);
-                return joint->ApplyData(data).has_value();
-            }
-            return 0;
-        default:
-            return 0;
-        }
-    }
-    template <typename Visitor>
-    static int32_t VisitJoint(uint32_t entity, int32_t type, Visitor &&visit)
-    {
-        auto &registry = vke_common::SceneManager::GetInstance()->registry;
-        switch (static_cast<vke_common::ComponentType>(type))
-        {
-        case vke_common::ComponentType::FixedJoint:
-            if (auto *joint = registry.try_get<vke_component::FixedJoint>(static_cast<entt::entity>(entity)))
-                return visit(*joint);
-            return 0;
-        case vke_common::ComponentType::PointJoint:
-            if (auto *joint = registry.try_get<vke_component::PointJoint>(static_cast<entt::entity>(entity)))
-                return visit(*joint);
-            return 0;
-        case vke_common::ComponentType::HingeJoint:
-            if (auto *joint = registry.try_get<vke_component::HingeJoint>(static_cast<entt::entity>(entity)))
-                return visit(*joint);
-            return 0;
-        case vke_common::ComponentType::SliderJoint:
-            if (auto *joint = registry.try_get<vke_component::SliderJoint>(static_cast<entt::entity>(entity)))
-                return visit(*joint);
-            return 0;
-        case vke_common::ComponentType::DistanceJoint:
-            if (auto *joint = registry.try_get<vke_component::DistanceJoint>(static_cast<entt::entity>(entity)))
-                return visit(*joint);
-            return 0;
-        case vke_common::ComponentType::ConeJoint:
-            if (auto *joint = registry.try_get<vke_component::ConeJoint>(static_cast<entt::entity>(entity)))
-                return visit(*joint);
-            return 0;
-        case vke_common::ComponentType::SwingTwistJoint:
-            if (auto *joint = registry.try_get<vke_component::SwingTwistJoint>(static_cast<entt::entity>(entity)))
-                return visit(*joint);
-            return 0;
-        case vke_common::ComponentType::SixDOFJoint:
-            if (auto *joint = registry.try_get<vke_component::SixDOFJoint>(static_cast<entt::entity>(entity)))
-                return visit(*joint);
-            return 0;
-        case vke_common::ComponentType::GearJoint:
-            if (auto *joint = registry.try_get<vke_component::GearJoint>(static_cast<entt::entity>(entity)))
-                return visit(*joint);
-            return 0;
-        case vke_common::ComponentType::RackAndPinionJoint:
-            if (auto *joint = registry.try_get<vke_component::RackAndPinionJoint>(static_cast<entt::entity>(entity)))
-                return visit(*joint);
-            return 0;
-        case vke_common::ComponentType::PulleyJoint:
-            if (auto *joint = registry.try_get<vke_component::PulleyJoint>(static_cast<entt::entity>(entity)))
-                return visit(*joint);
-            return 0;
-        default:
-            return 0;
-        }
+        return VisitJoint(entity, type, [&](auto &joint)
+                          {
+            auto data = joint.GetData();
+            using Settings = decltype(ReadSettings(data));
+            WriteSettings(*static_cast<const Settings *>(settings), data);
+            return joint.ApplyData(data).has_value(); });
     }
 
     int32_t VKE_INTEROP_CDECL GetJointConstraintPriority(uint32_t entity, int32_t type, uint32_t *value)

@@ -1,5 +1,5 @@
 #include <editor/editor.hpp>
-#include <component/joint.hpp>
+#include <component/catalog.hpp>
 
 namespace vke_editor
 {
@@ -190,14 +190,15 @@ namespace vke_editor
         auto drawJoint = [&]<typename Joint>()
         {
             auto *joint = sceneManager->registry.try_get<Joint>(selectedEntity);
-            if (!joint || !ImGui::TreeNodeEx(Joint::Name, ImGuiTreeNodeFlags_DefaultOpen))
+            constexpr auto name = vke_common::SceneComponentTraits<Joint>::info.jsonName;
+            if (!joint || !ImGui::TreeNodeEx(name, ImGuiTreeNodeFlags_DefaultOpen))
                 return;
             ImGui::TextUnformatted(joint->GetConstraint() ? "Constraint loaded" : "Constraint not loaded");
             ImGui::TextDisabled("Angles: radians. Lengths: meters.");
-            auto apply = [](vke_common::Result<void> result)
+            auto apply = [name](vke_common::Result<void> result)
             {
                 if (!result)
-                    VKE_LOG_ERROR("Cannot edit {}: {}", Joint::Name, result.error());
+                    VKE_LOG_ERROR("Cannot edit {}: {}", name, result.error());
             };
             bool enabled = joint->GetCommonSettings().mEnabled;
             if (DrawField("Enabled", enabled))
@@ -548,16 +549,6 @@ namespace vke_editor
             }
             ImGui::TreePop();
         };
-        drawJoint.operator()<vke_component::FixedJoint>();
-        drawJoint.operator()<vke_component::PointJoint>();
-        drawJoint.operator()<vke_component::HingeJoint>();
-        drawJoint.operator()<vke_component::SliderJoint>();
-        drawJoint.operator()<vke_component::DistanceJoint>();
-        drawJoint.operator()<vke_component::ConeJoint>();
-        drawJoint.operator()<vke_component::SwingTwistJoint>();
-        drawJoint.operator()<vke_component::SixDOFJoint>();
-        drawJoint.operator()<vke_component::GearJoint>();
-        drawJoint.operator()<vke_component::RackAndPinionJoint>();
-        drawJoint.operator()<vke_component::PulleyJoint>();
+        vke_common::ForEachJointType(drawJoint);
     }
 }

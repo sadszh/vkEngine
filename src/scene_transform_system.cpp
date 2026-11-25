@@ -1,11 +1,5 @@
-#include <component/navmesh_agent.hpp>
+#include <component/catalog.hpp>
 #include <scene_transform_system.hpp>
-#include <component/camera.hpp>
-#include <component/renderable_object.hpp>
-#include <component/skeleton_animator.hpp>
-#include <component/rigidbody.hpp>
-#include <component/sensor.hpp>
-#include <component/character_controller.hpp>
 #include <render/render.hpp>
 #include <vector>
 
@@ -152,26 +146,18 @@ namespace vke_common
         if (!first)
             transform.UpdateWithParent(registry.get<Transform>(transform.parent));
 
-        if (registry.all_of<vke_component::Camera>(entity))
-            registry.get<vke_component::Camera>(entity).OnTransformed(transform);
-
-        if (auto *renderable = registry.try_get<vke_component::RenderableObject>(entity))
-            renderable->OnTransformed(transform);
-
-        if (auto *animator = registry.try_get<vke_component::SkeletonAnimator>(entity))
-            animator->OnTransformed(transform);
-
-        if (updatePhysicsComponents && registry.all_of<vke_component::RigidBody>(entity))
-            registry.get<vke_component::RigidBody>(entity).OnTransformed(transform);
-
-        if (updatePhysicsComponents && registry.all_of<vke_component::Sensor>(entity))
-            registry.get<vke_component::Sensor>(entity).OnTransformed(transform);
-
-        if (updatePhysicsComponents && registry.all_of<vke_component::CharacterController>(entity))
-            registry.get<vke_component::CharacterController>(entity).OnTransformed(transform);
-
-        if (auto *agent = registry.try_get<vke_component::NavMeshAgent>(entity))
-            agent->OnTransformed(transform);
+        ForEachNonJointComponent([&]<typename Component>()
+                                 {
+            if constexpr (requires(Component &component) { component.OnTransformed(transform); })
+            {
+                if constexpr (std::is_same_v<Component, vke_component::RigidBody> ||
+                              std::is_same_v<Component, vke_component::Sensor> ||
+                              std::is_same_v<Component, vke_component::CharacterController>)
+                    if (!updatePhysicsComponents)
+                        return;
+                if (auto *component = registry.try_get<Component>(entity))
+                    component->OnTransformed(transform);
+            } });
 
         auto *lightManager = vke_render::Renderer::GetInstance()->lightManager.get();
 

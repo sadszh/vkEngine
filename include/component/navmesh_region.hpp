@@ -1,6 +1,7 @@
 #ifndef NAVMESH_REGION_H
 #define NAVMESH_REGION_H
 
+#include <component.hpp>
 #include <json_validation.hpp>
 #include <common.hpp>
 #include <glm/vec3.hpp>
@@ -33,7 +34,7 @@ namespace vke_component
 
         nlohmann::json ToJSON() const
         {
-            return {{"type", "navMeshRegion"},
+            return {{"type", vke_common::component_info::NavMeshRegion.jsonName},
                     {"navMeshId", navMeshId},
                     {"center", {center.x, center.y, center.z}},
                     {"halfExtent", {halfExtent.x, halfExtent.y, halfExtent.z}}};

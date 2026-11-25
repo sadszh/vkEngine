@@ -1,6 +1,7 @@
 #ifndef AUDIO_LISTENER_H
 #define AUDIO_LISTENER_H
 
+#include <component.hpp>
 #include <json_validation.hpp>
 #include <cstdint>
 #include <nlohmann/json.hpp>
@@ -23,7 +24,7 @@ namespace vke_component
 
         nlohmann::json ToJSON() const
         {
-            return {{"type", "audioListener"}, {"enabled", enabled}};
+            return {{"type", vke_common::component_info::AudioListener.jsonName}, {"enabled", enabled}};
         }
     };
 

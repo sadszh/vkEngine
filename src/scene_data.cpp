@@ -1,6 +1,5 @@
 #include <scene.hpp>
 #include <algorithm>
-#include <tuple>
 
 namespace vke_common
 {
@@ -91,17 +90,7 @@ namespace vke_common
                     else reference = it->second; });
             }
         };
-        remapJointReferences.operator()<vke_component::FixedJoint>();
-        remapJointReferences.operator()<vke_component::PointJoint>();
-        remapJointReferences.operator()<vke_component::HingeJoint>();
-        remapJointReferences.operator()<vke_component::SliderJoint>();
-        remapJointReferences.operator()<vke_component::DistanceJoint>();
-        remapJointReferences.operator()<vke_component::ConeJoint>();
-        remapJointReferences.operator()<vke_component::SwingTwistJoint>();
-        remapJointReferences.operator()<vke_component::SixDOFJoint>();
-        remapJointReferences.operator()<vke_component::GearJoint>();
-        remapJointReferences.operator()<vke_component::RackAndPinionJoint>();
-        remapJointReferences.operator()<vke_component::PulleyJoint>();
+        ForEachJointType(remapJointReferences);
         if (missing)
             return std::unexpected("joint references an unknown scene entity ID");
         const auto root = json.value("prefabRoot", vke_ds::id32_t{0});
@@ -250,19 +239,16 @@ namespace vke_common
 
     void SceneData::CopyComponents(entt::entity source, SceneData &target, entt::entity destination) const
     {
-        using namespace vke_component;
-        auto copy = [&]<typename... T>(std::tuple<T...> *)
+        auto copy = [&]<typename Data>()
         {
-            ([&]
-             { if (const auto *value = registry.try_get<T>(source)) target.registry.emplace_or_replace<T>(destination, *value); }(), ...);
+            if (const auto *value = registry.try_get<Data>(source))
+                target.registry.emplace_or_replace<Data>(destination, *value);
         };
-        copy(static_cast<std::tuple<TransformData, CameraData, RenderableObjectData, CanvasData,
-                                    SkeletonAnimatorData, RigidBodyData,
-                                    FixedJointData, PointJointData, HingeJointData, SliderJointData, DistanceJointData, ConeJointData,
-                                    SwingTwistJointData, SixDOFJointData, GearJointData, RackAndPinionJointData, PulleyJointData,
-                                    SensorData, CharacterControllerData, AudioSourceData,
-                                    AudioListenerData, NavMeshTileData, NavMeshAgentData, NavMeshRegionData, DirectionalLightData, PointLightData, SpotLightData,
-                                    ScriptDataList, PrefabReference> *>(nullptr));
+        copy.operator()<TransformData>();
+        ForEachSceneComponent([&]<typename Component>()
+                              { copy.operator()<typename SceneComponentTraits<Component>::Data>(); });
+        copy.operator()<ScriptDataList>();
+        copy.operator()<PrefabReference>();
     }
 
     SceneData SceneData::Clone() const
@@ -289,17 +275,7 @@ namespace vke_common
                     joint->VisitReferences([&](entt::entity &reference)
                                            { if (reference != entt::null) reference = mapping.at(reference); });
             };
-            remapJointReferences.operator()<vke_component::FixedJoint>();
-            remapJointReferences.operator()<vke_component::PointJoint>();
-            remapJointReferences.operator()<vke_component::HingeJoint>();
-            remapJointReferences.operator()<vke_component::SliderJoint>();
-            remapJointReferences.operator()<vke_component::DistanceJoint>();
-            remapJointReferences.operator()<vke_component::ConeJoint>();
-            remapJointReferences.operator()<vke_component::SwingTwistJoint>();
-            remapJointReferences.operator()<vke_component::SixDOFJoint>();
-            remapJointReferences.operator()<vke_component::GearJoint>();
-            remapJointReferences.operator()<vke_component::RackAndPinionJoint>();
-            remapJointReferences.operator()<vke_component::PulleyJoint>();
+            ForEachJointType(remapJointReferences);
             auto p = parents.find(source);
             result.parents[target] = p == parents.end() || p->second == entt::null ? entt::null : mapping.at(p->second);
         }

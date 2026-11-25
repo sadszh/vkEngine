@@ -159,53 +159,50 @@ namespace vke_common
                 object.name = defaults.name;
             if (!reference.overrideStatic)
                 object.isStatic = defaults.isStatic;
-            const auto originalEntity = data.idToEntity.at(id);
-            auto jointOverrides = [&]<typename... T>(std::tuple<T...> *)
-            {
-                return std::tuple<std::optional<T>...>{([&]() -> std::optional<T>
-                                                        { if (auto *value = result.registry.try_get<T>(targetRoot)) return *value; return {}; }())...};
-            }(static_cast<std::tuple<vke_component::FixedJointData, vke_component::PointJointData, vke_component::HingeJointData, vke_component::SliderJointData, vke_component::DistanceJointData, vke_component::ConeJointData, vke_component::SwingTwistJointData, vke_component::SixDOFJointData, vke_component::GearJointData, vke_component::RackAndPinionJointData, vke_component::PulleyJointData> *>(nullptr));
-            source.CopyComponents(source.prefabRoot, result, targetRoot);
-            const auto inheritedTransform = result.registry.get<TransformData>(targetRoot);
-            SceneData::ScriptDataList scripts;
-            if (auto *inherited = result.registry.try_get<SceneData::ScriptDataList>(targetRoot))
-                scripts = *inherited;
-            auto remapJointReferences = [&]<typename Joint>()
-            {
-                for (const auto &[sourceEntity, destination] : mapping)
-                    if (source.registry.all_of<typename Joint::Data>(sourceEntity))
-                        result.registry.get<typename Joint::Data>(destination).VisitReferences([&](entt::entity &reference)
-                                                                                               { if (reference != entt::null) reference = mapping.at(reference); });
-            };
-            remapJointReferences.operator()<vke_component::FixedJoint>();
-            remapJointReferences.operator()<vke_component::PointJoint>();
-            remapJointReferences.operator()<vke_component::HingeJoint>();
-            remapJointReferences.operator()<vke_component::SliderJoint>();
-            remapJointReferences.operator()<vke_component::DistanceJoint>();
-            remapJointReferences.operator()<vke_component::ConeJoint>();
-            remapJointReferences.operator()<vke_component::SwingTwistJoint>();
-            remapJointReferences.operator()<vke_component::SixDOFJoint>();
-            remapJointReferences.operator()<vke_component::GearJoint>();
-            remapJointReferences.operator()<vke_component::RackAndPinionJoint>();
-            remapJointReferences.operator()<vke_component::PulleyJoint>();
-            data.CopyComponents(originalEntity, result, targetRoot);
-            std::apply([&](const auto &...value)
-                       { ([&]
-                          { if (value) result.registry.emplace_or_replace<typename std::decay_t<decltype(value)>::value_type>(targetRoot, *value); }(), ...); }, jointOverrides);
             if (!reference.overrideTransform)
-                result.registry.replace<TransformData>(targetRoot, inheritedTransform);
-            if (const auto *overrides = data.registry.try_get<SceneData::ScriptDataList>(originalEntity))
-                for (const auto &script : *overrides)
+                result.registry.replace<TransformData>(targetRoot, source.registry.get<TransformData>(source.prefabRoot));
+
+            // The cloned root already holds the instance overrides, including remapped references.
+            ForEachNonJointComponent([&]<typename Component>()
+                                     {
+                using Data = typename SceneComponentTraits<Component>::Data;
+                if (const auto *inherited = source.registry.try_get<Data>(source.prefabRoot);
+                    inherited && !result.registry.all_of<Data>(targetRoot))
+                    result.registry.emplace<Data>(targetRoot, *inherited); });
+            ForEachJointType([&]<typename Joint>()
+                             {
+                using Data = typename Joint::Data;
+                for (const auto entity : source.registry.view<const Data>())
                 {
-                    auto found = std::find_if(scripts.begin(), scripts.end(), [&](const auto &s)
-                                              { return s.className == script.className; });
-                    if (found == scripts.end())
-                        scripts.push_back(script);
-                    else
-                        *found = script;
-                }
-            if (!scripts.empty())
+                    const auto destination = mapping.at(entity);
+                    if (entity == source.prefabRoot)
+                    {
+                        if (result.registry.all_of<Data>(targetRoot))
+                            continue;
+                        result.registry.emplace<Data>(targetRoot, source.registry.get<Data>(entity));
+                    }
+                    result.registry.get<Data>(destination).VisitReferences([&](entt::entity &ref)
+                    {
+                        if (ref != entt::null)
+                            ref = mapping.at(ref);
+                    });
+                } });
+            if (const auto *inherited = source.registry.try_get<SceneData::ScriptDataList>(source.prefabRoot))
+            {
+                auto scripts = *inherited;
+                if (const auto *overrides = result.registry.try_get<SceneData::ScriptDataList>(targetRoot))
+                    for (const auto &script : *overrides)
+                    {
+                        auto found = std::find_if(scripts.begin(), scripts.end(),
+                                                  [&](const auto &s)
+                                                  { return s.className == script.className; });
+                        if (found == scripts.end())
+                            scripts.push_back(script);
+                        else
+                            *found = script;
+                    }
                 result.registry.emplace_or_replace<SceneData::ScriptDataList>(targetRoot, std::move(scripts));
+            }
             result.registry.remove<PrefabReference>(targetRoot);
         }
         // Remapping a validated prefab onto one existing node preserves the
@@ -233,14 +230,14 @@ namespace vke_common
                         return operation(*component);
                     return {};
                 };
-                using namespace vke_component;
                 Result<void> result;
-                if (!(result = visitComponent.operator()<RenderableObjectData>()) ||
-                    !(result = visitComponent.operator()<SkeletonAnimatorData>()) ||
-                    !(result = visitComponent.operator()<CanvasData>()) ||
-                    !(result = visitComponent.operator()<NavMeshTileData>()) ||
-                    !(result = visitComponent.operator()<NavMeshAgentData>()) ||
-                    !(result = visitComponent.operator()<AudioSourceData>()))
+                ForEachNonJointComponent([&]<typename Component>()
+                                         {
+                    using Data = typename SceneComponentTraits<Component>::Data;
+                    if constexpr (requires(Data &data) { data.ValidateAssets(); })
+                        if (result)
+                            result = visitComponent.template operator()<Data>(); });
+                if (!result)
                     return std::unexpected("entity " + std::to_string(id) + ": " + result.error());
             }
             return {};
