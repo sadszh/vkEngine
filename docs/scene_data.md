@@ -38,7 +38,7 @@ enum class SceneDataStage
 
 - 私有 `validateParsed()`：检查实体映射、必要组件、父节点、父子环，以及已声明的 prefabRoot。`FromJSON` 在字段解析后执行一次，成功后标记 Parsed。
 - `ValidatePrefab()`：对已校验的数据补充检查必须声明 prefabRoot。
-- `ValidateExpanded()`：展开完成后检查没有残留 PrefabReference；展开算法通过重映射已校验的子树保持层级合法性。
+- `ValidateExpanded()`：展开完成后检查没有残留 PrefabReference，并校验传动 Joint 引用的类型和端点；展开算法通过重映射已校验的子树保持层级合法性。
 - `ValidateReady(requireSingleRoot)`：实例化前检查 Ready 状态；指定 rootTransform 时，以已声明的 prefabRoot 或根实体数量确认单根。SceneManager 检查运行时父实体；数据包含脚本时，还检查 ScriptManager 是否已初始化。
 
 JSON 数据统一通过 FromJSON 解析并校验：组件字段在构造前由相应 Data::ValidateJSON 检查，场景结构由私有 validateParsed 检查。手工构造或修改数据的调用方负责保持相同约束，修改后的数据从 Parsed 重新准备。阶段由准备操作在成功后推进，校验函数保持阶段不变。Clone 保留源数据阶段，展开失败保留输入数据及其阶段。

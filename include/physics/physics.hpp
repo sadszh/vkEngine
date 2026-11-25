@@ -16,6 +16,7 @@
 #include <Jolt/Physics/Collision/Shape/Shape.h>
 
 #include <common.hpp>
+#include <component.hpp>
 #include <event.hpp>
 #include <logger.hpp>
 #include <physics/physics_config.hpp>
@@ -23,6 +24,12 @@
 #include <functional>
 #include <mutex>
 #include <unordered_map>
+#include <entt/entity/registry.hpp>
+
+namespace vke_component
+{
+    struct JointReferences;
+}
 
 namespace vke_physics
 {
@@ -264,6 +271,15 @@ namespace vke_physics
         // No update may be in progress. Release CharacterVirtual owners first.
         static void Reset();
 
+        static void RegisterJoint(entt::entity entity, vke_common::ComponentType type, const vke_component::JointReferences &data);
+        static void UnregisterJoint(entt::entity entity, vke_common::ComponentType type, const vke_component::JointReferences &data);
+        static void SuspendJoint(entt::entity entity, vke_common::ComponentType type);
+        static void RefreshJoint(entt::entity entity, vke_common::ComponentType type);
+        static void SuspendBodyJoints(entt::entity entity);
+        static void RefreshBodyJoints(entt::entity entity);
+        static vke_common::Result<void> ValidateJointReferences(const entt::registry &registry,
+                                                                entt::entity entity, vke_common::ComponentType type, const vke_component::JointReferences &data);
+
         static vke_ds::id32_t RegisterUpdateListener(void *rigidbody, vke_common::EventHub<void>::callback_t &callback)
         {
             return instance->updates.AddEventListener(rigidbody, callback);
@@ -367,6 +383,8 @@ namespace vke_physics
         uint32_t getContactEventCount();
         uint32_t getContactEvents(ContactEvent *outEvents, uint32_t maxEvents);
 
+        std::unordered_map<entt::entity, std::vector<uint64_t>> bodyJoints;
+        std::unordered_map<uint64_t, std::vector<uint64_t>> jointDependents;
         PhysicsConfig config;
         PhysicsConfig resetConfig;
         std::unique_ptr<JPH::TempAllocatorImpl> tempAllocator;

@@ -92,6 +92,7 @@ namespace vke_editor
         void drawRenderableObjectComponent();
         void drawSkeletonAnimatorComponent();
         void drawRigidBodyComponent();
+        void drawJointComponent();
         void drawSensorComponent();
         void drawCanvasComponent();
         void drawAudioSourceComponent();

@@ -69,9 +69,12 @@ namespace vke_editor
         shape.shapeRef = shapeRef;
         settings.SetShape(shapeRef.GetPtr());
 
+        const auto entity = static_cast<entt::entity>(bodyInterface.GetUserData(bodyID));
+        vke_physics::PhysicsManager::SuspendBodyJoints(entity);
         bodyInterface.SetShape(bodyID, shapeRef.GetPtr(), false, JPH::EActivation::Activate);
         if (updateMassProperties)
             ApplyEditorMassProperties(settings, bodyID);
+        vke_physics::PhysicsManager::RefreshBodyJoints(entity);
     }
 
     static void DrawPhysicsShapeEditor(const char *id,

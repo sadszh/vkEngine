@@ -232,6 +232,17 @@ namespace vke_common
             fillComponentData.operator()<vke_component::Canvas, vke_component::CanvasData>();
             fillComponentData.operator()<vke_component::SkeletonAnimator, vke_component::SkeletonAnimatorData>();
             fillComponentData.operator()<vke_component::RigidBody, vke_component::RigidBodyData>();
+            fillComponentData.operator()<vke_component::FixedJoint, vke_component::FixedJointData>();
+            fillComponentData.operator()<vke_component::PointJoint, vke_component::PointJointData>();
+            fillComponentData.operator()<vke_component::HingeJoint, vke_component::HingeJointData>();
+            fillComponentData.operator()<vke_component::SliderJoint, vke_component::SliderJointData>();
+            fillComponentData.operator()<vke_component::DistanceJoint, vke_component::DistanceJointData>();
+            fillComponentData.operator()<vke_component::ConeJoint, vke_component::ConeJointData>();
+            fillComponentData.operator()<vke_component::SwingTwistJoint, vke_component::SwingTwistJointData>();
+            fillComponentData.operator()<vke_component::SixDOFJoint, vke_component::SixDOFJointData>();
+            fillComponentData.operator()<vke_component::GearJoint, vke_component::GearJointData>();
+            fillComponentData.operator()<vke_component::RackAndPinionJoint, vke_component::RackAndPinionJointData>();
+            fillComponentData.operator()<vke_component::PulleyJoint, vke_component::PulleyJointData>();
             fillComponentData.operator()<vke_component::Sensor, vke_component::SensorData>();
             fillComponentData.operator()<vke_component::CharacterController, vke_component::CharacterControllerData>();
             fillComponentData.operator()<vke_component::AudioSource, vke_component::AudioSourceData>();
@@ -255,6 +266,30 @@ namespace vke_common
 
         for (const auto &[runtimeEntity, dataEntity] : runtimeToData)
         {
+            bool missing = false;
+            auto remapJointReferences = [&]<typename Joint>()
+            {
+                if (auto *joint = data.registry.try_get<typename Joint::Data>(dataEntity))
+                    joint->VisitReferences([&](entt::entity &reference)
+                                           {
+                        if (reference == entt::null) return;
+                        auto it = runtimeToData.find(reference);
+                        if (it == runtimeToData.end()) missing = true;
+                        else reference = it->second; });
+            };
+            remapJointReferences.operator()<vke_component::FixedJoint>();
+            remapJointReferences.operator()<vke_component::PointJoint>();
+            remapJointReferences.operator()<vke_component::HingeJoint>();
+            remapJointReferences.operator()<vke_component::SliderJoint>();
+            remapJointReferences.operator()<vke_component::DistanceJoint>();
+            remapJointReferences.operator()<vke_component::ConeJoint>();
+            remapJointReferences.operator()<vke_component::SwingTwistJoint>();
+            remapJointReferences.operator()<vke_component::SixDOFJoint>();
+            remapJointReferences.operator()<vke_component::GearJoint>();
+            remapJointReferences.operator()<vke_component::RackAndPinionJoint>();
+            remapJointReferences.operator()<vke_component::PulleyJoint>();
+            if (missing)
+                return std::unexpected("joint references a deleted entity or an entity outside the exported subtree");
             const entt::entity runtimeParent = registry.get<Transform>(runtimeEntity).parent;
             auto parentIt = runtimeToData.find(runtimeParent);
             data.parents[dataEntity] =
@@ -342,6 +377,44 @@ namespace vke_common
         construct.operator()<vke_component::NavMeshAgentData, vke_component::NavMeshAgent>();
         construct.operator()<vke_component::NavMeshRegionData, vke_component::NavMeshRegion>();
 
+        // Register every relationship before creating ordinary joints, then transmissions.
+        auto constructJoint = [&]<typename Joint>()
+        {
+            for (auto source : data.registry.view<const typename Joint::Data>())
+            {
+                auto joint = data.registry.get<typename Joint::Data>(source);
+                joint.VisitReferences([&](entt::entity &reference)
+                                      { if (reference != entt::null) reference = dataToRuntime.at(reference); });
+                addPreparedComponent<Joint>(dataToRuntime.at(source), joint);
+            }
+        };
+        constructJoint.operator()<vke_component::FixedJoint>();
+        constructJoint.operator()<vke_component::PointJoint>();
+        constructJoint.operator()<vke_component::HingeJoint>();
+        constructJoint.operator()<vke_component::SliderJoint>();
+        constructJoint.operator()<vke_component::DistanceJoint>();
+        constructJoint.operator()<vke_component::ConeJoint>();
+        constructJoint.operator()<vke_component::SwingTwistJoint>();
+        constructJoint.operator()<vke_component::SixDOFJoint>();
+        constructJoint.operator()<vke_component::GearJoint>();
+        constructJoint.operator()<vke_component::RackAndPinionJoint>();
+        constructJoint.operator()<vke_component::PulleyJoint>();
+        auto refreshJoint = [&]<typename Joint>()
+        {
+            for (auto source : data.registry.view<const typename Joint::Data>())
+                vke_physics::PhysicsManager::RefreshJoint(dataToRuntime.at(source), Joint::Type);
+        };
+        refreshJoint.operator()<vke_component::FixedJoint>();
+        refreshJoint.operator()<vke_component::PointJoint>();
+        refreshJoint.operator()<vke_component::HingeJoint>();
+        refreshJoint.operator()<vke_component::SliderJoint>();
+        refreshJoint.operator()<vke_component::DistanceJoint>();
+        refreshJoint.operator()<vke_component::ConeJoint>();
+        refreshJoint.operator()<vke_component::SwingTwistJoint>();
+        refreshJoint.operator()<vke_component::SixDOFJoint>();
+        refreshJoint.operator()<vke_component::PulleyJoint>();
+        refreshJoint.operator()<vke_component::GearJoint>();
+        refreshJoint.operator()<vke_component::RackAndPinionJoint>();
         return dataToRuntime;
     }
 
@@ -412,36 +485,34 @@ namespace vke_common
 
     void SceneManager::unloadEntityFromEngine(entt::entity entity)
     {
-        if (HasComponent(entity, ComponentType::Camera))
-            removeNativeComponent(entity, ComponentType::Camera);
-        if (HasComponent(entity, ComponentType::RenderableObject))
-            removeNativeComponent(entity, ComponentType::RenderableObject);
-        if (HasComponent(entity, ComponentType::Canvas))
-            removeNativeComponent(entity, ComponentType::Canvas);
-        if (HasComponent(entity, ComponentType::SkeletonAnimator))
-            removeNativeComponent(entity, ComponentType::SkeletonAnimator);
-        if (HasComponent(entity, ComponentType::CharacterController))
-            removeNativeComponent(entity, ComponentType::CharacterController);
+        removeNativeComponent(entity, ComponentType::FixedJoint);
+        removeNativeComponent(entity, ComponentType::PointJoint);
+        removeNativeComponent(entity, ComponentType::HingeJoint);
+        removeNativeComponent(entity, ComponentType::SliderJoint);
+        removeNativeComponent(entity, ComponentType::DistanceJoint);
+        removeNativeComponent(entity, ComponentType::ConeJoint);
+        removeNativeComponent(entity, ComponentType::SwingTwistJoint);
+        removeNativeComponent(entity, ComponentType::SixDOFJoint);
+        removeNativeComponent(entity, ComponentType::GearJoint);
+        removeNativeComponent(entity, ComponentType::RackAndPinionJoint);
+        removeNativeComponent(entity, ComponentType::PulleyJoint);
+        removeNativeComponent(entity, ComponentType::Camera);
+        removeNativeComponent(entity, ComponentType::RenderableObject);
+        removeNativeComponent(entity, ComponentType::Canvas);
+        removeNativeComponent(entity, ComponentType::SkeletonAnimator);
+        removeNativeComponent(entity, ComponentType::CharacterController);
         if (HasComponent(entity, ComponentType::Sensor))
             removeNativeComponent(entity, ComponentType::Sensor);
         if (HasComponent(entity, ComponentType::RigidBody))
             removeNativeComponent(entity, ComponentType::RigidBody);
-        if (HasComponent(entity, ComponentType::AudioSource))
-            removeNativeComponent(entity, ComponentType::AudioSource);
-        if (HasComponent(entity, ComponentType::AudioListener))
-            removeNativeComponent(entity, ComponentType::AudioListener);
-        if (HasComponent(entity, ComponentType::NavMeshTile))
-            removeNativeComponent(entity, ComponentType::NavMeshTile);
-        if (HasComponent(entity, ComponentType::NavMeshAgent))
-            removeNativeComponent(entity, ComponentType::NavMeshAgent);
-        if (HasComponent(entity, ComponentType::NavMeshRegion))
-            removeNativeComponent(entity, ComponentType::NavMeshRegion);
-        if (HasComponent(entity, ComponentType::DirectionalLight))
-            removeNativeComponent(entity, ComponentType::DirectionalLight);
-        if (HasComponent(entity, ComponentType::PointLight))
-            removeNativeComponent(entity, ComponentType::PointLight);
-        if (HasComponent(entity, ComponentType::SpotLight))
-            removeNativeComponent(entity, ComponentType::SpotLight);
+        removeNativeComponent(entity, ComponentType::AudioSource);
+        removeNativeComponent(entity, ComponentType::AudioListener);
+        removeNativeComponent(entity, ComponentType::NavMeshTile);
+        removeNativeComponent(entity, ComponentType::NavMeshAgent);
+        removeNativeComponent(entity, ComponentType::NavMeshRegion);
+        removeNativeComponent(entity, ComponentType::DirectionalLight);
+        removeNativeComponent(entity, ComponentType::PointLight);
+        removeNativeComponent(entity, ComponentType::SpotLight);
     }
 
     void SceneManager::Reset()

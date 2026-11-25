@@ -131,7 +131,7 @@ Or launch the editor with your project's config:
   - [x] collision detection
   - [x] spatial queries
   - [x] character controller
-  - [ ] constraints
+  - [x] constraints
 - **Animation**:
   - [x] animation sampling
   - [x] GPU skinning

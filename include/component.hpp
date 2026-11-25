@@ -23,7 +23,18 @@ namespace vke_common
         Canvas = 14,
         NavMeshRegion = 15,
         NavMeshTile = 16,
-        NavMeshAgent = 17
+        NavMeshAgent = 17,
+        FixedJoint = 18,
+        PointJoint = 19,
+        HingeJoint = 20,
+        SliderJoint = 21,
+        DistanceJoint = 22,
+        ConeJoint = 23,
+        SwingTwistJoint = 24,
+        SixDOFJoint = 25,
+        GearJoint = 26,
+        RackAndPinionJoint = 27,
+        PulleyJoint = 28
     };
 }
 

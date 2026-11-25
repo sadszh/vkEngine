@@ -152,6 +152,7 @@ namespace vke_component
         {
             if (bodyID.IsInvalid()) return;
             auto &interface = vke_physics::PhysicsManager::GetBodyInterface();
+            vke_physics::PhysicsManager::SuspendBodyJoints(static_cast<entt::entity>(interface.GetUserData(bodyID)));
             interface.RemoveBody(bodyID);
             interface.DestroyBody(bodyID);
             bodyID = JPH::BodyID();

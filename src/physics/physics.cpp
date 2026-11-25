@@ -79,16 +79,29 @@ namespace vke_physics
     {
         if (motionType > JPH::EMotionType::Dynamic)
             return false;
+        entt::entity entity;
         {
             JPH::BodyLockRead lock(instance->physicsSystem.GetBodyLockInterface(), bodyID);
             if (!lock.Succeeded())
                 return false;
             const auto &body = lock.GetBody();
+            if (body.GetMotionType() == motionType)
+            {
+                if (motionType != JPH::EMotionType::Static && activation == JPH::EActivation::Activate)
+                {
+                    lock.ReleaseLock();
+                    GetBodyInterface().ActivateBody(bodyID);
+                }
+                return true;
+            }
             if (motionType != JPH::EMotionType::Static &&
                 ((!body.IsSensor() && body.IsStatic()) || body.GetShape()->MustBeStatic()))
                 return false;
+            entity = static_cast<entt::entity>(body.GetUserData());
         }
+        SuspendBodyJoints(entity);
         GetBodyInterface().SetMotionType(bodyID, motionType, activation);
+        RefreshBodyJoints(entity);
         return true;
     }
 
@@ -104,6 +117,8 @@ namespace vke_physics
         if (!constraintPointers.empty())
             system.RemoveConstraints(constraintPointers.data(), static_cast<int>(constraintPointers.size()));
         constraints.clear();
+        instance->bodyJoints.clear();
+        instance->jointDependents.clear();
 
         JPH::BodyIDVector bodies;
         system.GetBodies(bodies);

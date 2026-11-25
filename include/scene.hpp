@@ -13,6 +13,7 @@
 #include <component/renderable_object.hpp>
 #include <component/skeleton_animator.hpp>
 #include <component/rigidbody.hpp>
+#include <component/joint.hpp>
 #include <component/sensor.hpp>
 #include <component/character_controller.hpp>
 #include <component/canvas.hpp>
@@ -76,7 +77,7 @@ namespace vke_common
         // Full structural check at ingestion; later stages preserve these invariants.
         Result<void> validateParsed() const;
         Result<void> loadComponent(entt::entity entity, const nlohmann::json &component); // component.cpp
-        Result<void> componentToJSON(entt::entity entity, nlohmann::json &components) const; // component.cpp
+        Result<void> componentToJSON(entt::entity entity, nlohmann::json &components, const std::unordered_map<entt::entity, vke_ds::id32_t> &ids) const; // component.cpp
     };
 
     struct InstantiateOptions
@@ -159,6 +160,17 @@ namespace vke_common
         Result<void> AddComponent(entt::entity entity, const vke_component::RenderableObjectData &data);
         Result<void> AddComponent(entt::entity entity, const vke_component::SkeletonAnimatorData &data);
         Result<void> AddComponent(entt::entity entity, const vke_component::RigidBodyData &data);
+        Result<void> AddComponent(entt::entity entity, const vke_component::FixedJointData &data);
+        Result<void> AddComponent(entt::entity entity, const vke_component::PointJointData &data);
+        Result<void> AddComponent(entt::entity entity, const vke_component::HingeJointData &data);
+        Result<void> AddComponent(entt::entity entity, const vke_component::SliderJointData &data);
+        Result<void> AddComponent(entt::entity entity, const vke_component::DistanceJointData &data);
+        Result<void> AddComponent(entt::entity entity, const vke_component::ConeJointData &data);
+        Result<void> AddComponent(entt::entity entity, const vke_component::SwingTwistJointData &data);
+        Result<void> AddComponent(entt::entity entity, const vke_component::SixDOFJointData &data);
+        Result<void> AddComponent(entt::entity entity, const vke_component::GearJointData &data);
+        Result<void> AddComponent(entt::entity entity, const vke_component::RackAndPinionJointData &data);
+        Result<void> AddComponent(entt::entity entity, const vke_component::PulleyJointData &data);
         Result<void> AddComponent(entt::entity entity, const vke_component::SensorData &data);
         Result<void> AddComponent(entt::entity entity, const vke_component::CharacterControllerData &data);
         Result<void> AddComponent(entt::entity entity, const vke_component::DirectionalLightData &data);
@@ -200,6 +212,17 @@ namespace vke_common
             visit.template operator()<vke_component::RenderableObject>();
             visit.template operator()<vke_component::SkeletonAnimator>();
             visit.template operator()<vke_component::RigidBody>();
+            visit.template operator()<vke_component::FixedJoint>();
+            visit.template operator()<vke_component::PointJoint>();
+            visit.template operator()<vke_component::HingeJoint>();
+            visit.template operator()<vke_component::SliderJoint>();
+            visit.template operator()<vke_component::DistanceJoint>();
+            visit.template operator()<vke_component::ConeJoint>();
+            visit.template operator()<vke_component::SwingTwistJoint>();
+            visit.template operator()<vke_component::SixDOFJoint>();
+            visit.template operator()<vke_component::GearJoint>();
+            visit.template operator()<vke_component::RackAndPinionJoint>();
+            visit.template operator()<vke_component::PulleyJoint>();
             visit.template operator()<vke_component::Sensor>();
             visit.template operator()<vke_component::CharacterController>();
             visit.template operator()<vke_component::DirectionalLight>();

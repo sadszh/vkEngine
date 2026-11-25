@@ -71,9 +71,10 @@ namespace vke_editor
         vke_render::RenderEnvironment::Init(window, editorConfig.gameConfig->enableVulkanValidationLayers);
         vke_render::VulkanResourceManager::Init();
         if (auto result = vke_common::AssetManager::Init(
-            std::make_unique<vke_common::AssetDBSQLite>(
-                vke_common::Paths::Project(editorConfig.assetDBPath),
-                vke_common::CUSTOM_ASSET_ID_ST)); !result)
+                std::make_unique<vke_common::AssetDBSQLite>(
+                    vke_common::Paths::Project(editorConfig.assetDBPath),
+                    vke_common::CUSTOM_ASSET_ID_ST));
+            !result)
             VKE_FATAL("{}", result.error())
         if (auto result = vke_common::AssetManager::BulkLoad(vke_common::Paths::Engine(EditorAssetLUTPath), true); !result)
             VKE_FATAL("Failed to load editor assets: {}", result.error())
@@ -547,6 +548,7 @@ namespace vke_editor
         drawRenderableObjectComponent();
         drawSkeletonAnimatorComponent();
         drawRigidBodyComponent();
+        drawJointComponent();
         drawSensorComponent();
         drawCanvasComponent();
         drawAudioSourceComponent();
@@ -574,6 +576,17 @@ namespace vke_editor
             {"RenderableObject", vke_common::ComponentType::RenderableObject},
             {"SkeletonAnimator", vke_common::ComponentType::SkeletonAnimator},
             {"RigidBody", vke_common::ComponentType::RigidBody},
+            {"Fixed Joint", vke_common::ComponentType::FixedJoint},
+            {"Point Joint", vke_common::ComponentType::PointJoint},
+            {"Hinge Joint", vke_common::ComponentType::HingeJoint},
+            {"Slider Joint", vke_common::ComponentType::SliderJoint},
+            {"Distance Joint", vke_common::ComponentType::DistanceJoint},
+            {"Cone Joint", vke_common::ComponentType::ConeJoint},
+            {"SwingTwist Joint", vke_common::ComponentType::SwingTwistJoint},
+            {"SixDOF Joint", vke_common::ComponentType::SixDOFJoint},
+            {"Gear Joint", vke_common::ComponentType::GearJoint},
+            {"RackAndPinion Joint", vke_common::ComponentType::RackAndPinionJoint},
+            {"Pulley Joint", vke_common::ComponentType::PulleyJoint},
             {"Sensor", vke_common::ComponentType::Sensor},
             {"CharacterController", vke_common::ComponentType::CharacterController},
             {"DirectionalLight", vke_common::ComponentType::DirectionalLight},
@@ -596,7 +609,7 @@ namespace vke_editor
                     continue;
                 available = true;
                 const bool needsAssets = item.type == vke_common::ComponentType::SkeletonAnimator ||
-                    item.type == vke_common::ComponentType::NavMeshTile || item.type == vke_common::ComponentType::NavMeshAgent;
+                                         item.type == vke_common::ComponentType::NavMeshTile || item.type == vke_common::ComponentType::NavMeshAgent;
                 ImGui::BeginDisabled(needsAssets);
                 if (ImGui::Selectable(item.name))
                 {

@@ -160,12 +160,38 @@ namespace vke_common
             if (!reference.overrideStatic)
                 object.isStatic = defaults.isStatic;
             const auto originalEntity = data.idToEntity.at(id);
+            auto jointOverrides = [&]<typename... T>(std::tuple<T...> *)
+            {
+                return std::tuple<std::optional<T>...>{([&]() -> std::optional<T>
+                                                        { if (auto *value = result.registry.try_get<T>(targetRoot)) return *value; return {}; }())...};
+            }(static_cast<std::tuple<vke_component::FixedJointData, vke_component::PointJointData, vke_component::HingeJointData, vke_component::SliderJointData, vke_component::DistanceJointData, vke_component::ConeJointData, vke_component::SwingTwistJointData, vke_component::SixDOFJointData, vke_component::GearJointData, vke_component::RackAndPinionJointData, vke_component::PulleyJointData> *>(nullptr));
             source.CopyComponents(source.prefabRoot, result, targetRoot);
             const auto inheritedTransform = result.registry.get<TransformData>(targetRoot);
             SceneData::ScriptDataList scripts;
             if (auto *inherited = result.registry.try_get<SceneData::ScriptDataList>(targetRoot))
                 scripts = *inherited;
+            auto remapJointReferences = [&]<typename Joint>()
+            {
+                for (const auto &[sourceEntity, destination] : mapping)
+                    if (source.registry.all_of<typename Joint::Data>(sourceEntity))
+                        result.registry.get<typename Joint::Data>(destination).VisitReferences([&](entt::entity &reference)
+                                                                                               { if (reference != entt::null) reference = mapping.at(reference); });
+            };
+            remapJointReferences.operator()<vke_component::FixedJoint>();
+            remapJointReferences.operator()<vke_component::PointJoint>();
+            remapJointReferences.operator()<vke_component::HingeJoint>();
+            remapJointReferences.operator()<vke_component::SliderJoint>();
+            remapJointReferences.operator()<vke_component::DistanceJoint>();
+            remapJointReferences.operator()<vke_component::ConeJoint>();
+            remapJointReferences.operator()<vke_component::SwingTwistJoint>();
+            remapJointReferences.operator()<vke_component::SixDOFJoint>();
+            remapJointReferences.operator()<vke_component::GearJoint>();
+            remapJointReferences.operator()<vke_component::RackAndPinionJoint>();
+            remapJointReferences.operator()<vke_component::PulleyJoint>();
             data.CopyComponents(originalEntity, result, targetRoot);
+            std::apply([&](const auto &...value)
+                       { ([&]
+                          { if (value) result.registry.emplace_or_replace<typename std::decay_t<decltype(value)>::value_type>(targetRoot, *value); }(), ...); }, jointOverrides);
             if (!reference.overrideTransform)
                 result.registry.replace<TransformData>(targetRoot, inheritedTransform);
             if (const auto *overrides = data.registry.try_get<SceneData::ScriptDataList>(originalEntity))

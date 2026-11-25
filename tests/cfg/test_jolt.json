@@ -7,6 +7,11 @@
   "defaultScenePath": "./tests/scene/test_jolt_scene.json",
   "gameScriptPath": "./tests/csharp/Game.dll",
   "gameScriptTypeInfoPath": "./tests/csharp/Game.entityscripts.json",
+  "physicsConfig": {
+    "stepTime": 0.016666667,
+    "collisionSteps": 2,
+    "gravity": [0.0, -9.8, 0.0]
+  },
   "renderConfig": {
     "directionalShadow": {
       "mapSize": 4096,

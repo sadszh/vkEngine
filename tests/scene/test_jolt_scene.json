@@ -1,5 +1,5 @@
 {
-  "maxid": 25,
+  "maxid": 73,
   "objects": [
     {
       "id": 1,
@@ -7,9 +7,9 @@
       "name": "scene_cam",
       "parent": 0,
       "transform": {
-        "pos": [0.0, 1.15, 8.0],
+        "pos": [0, 1.3, 10],
         "scl": [1.0, 1.0, 1.0],
-        "rot": [-0.090626, -0.067783, -0.006184, 0.993539]
+        "rot": [0, 0, 0, 1]
       },
       "components": [
         {
@@ -26,7 +26,7 @@
           "className": "TestProj.TestCameraScript",
           "data": {
             "JumpSpeed": 5.0,
-            "MoveSpeed": 4.0,
+            "MoveSpeed": 6,
             "RotateSpeed": 2.0
           }
         },
@@ -39,7 +39,11 @@
           "predictiveContactDistance": 0.1,
           "characterPadding": 0.02,
           "createInnerBody": true,
-          "shape": { "type": 2, "radius": 0.35, "halfHeight": 0.6 }
+          "shape": {
+            "type": 2,
+            "radius": 0.35,
+            "halfHeight": 0.6
+          }
         },
         {
           "type": "audioSource",
@@ -55,12 +59,12 @@
     {
       "id": 2,
       "static": true,
-      "name": "playground_floor",
+      "name": "exhibition_floor",
       "parent": 0,
       "transform": {
-        "pos": [0.0, -2.0, 0.0],
-        "scl": [30.0, 0.2, 30.0],
-        "rot": [0.0, 0.0, 0.0, 1.0]
+        "pos": [0, -0.2, -8],
+        "scl": [20, 0.2, 25],
+        "rot": [0, 0, 0, 1]
       },
       "components": [
         {
@@ -73,581 +77,17 @@
           "motionType": 0,
           "layer": 0,
           "friction": 0.5,
-          "restitution": 0.0,
-          "shape": { "type": 1, "halfExtent": [30.0, 0.2, 30.0] }
+          "restitution": 0,
+          "shape": {
+            "type": 1,
+            "halfExtent": [20, 0.2, 25]
+          }
         }
       ],
       "children": []
     },
     {
       "id": 3,
-      "static": false,
-      "name": "box_stack_base",
-      "parent": 0,
-      "transform": {
-        "pos": [-3.0, -1.35, -1.0],
-        "scl": [1.0, 0.45, 0.85],
-        "rot": [0.0, 0.0, 0.0, 1.0]
-      },
-      "components": [
-        {
-          "type": "renderableObject",
-          "material": 1,
-          "mesh": 2
-        },
-        {
-          "type": "rigidbody",
-          "motionType": 2,
-          "layer": 1,
-          "friction": 0.45,
-          "restitution": 0.0,
-          "mass": 8.0,
-          "shape": { "type": 1, "halfExtent": [1.0, 0.45, 0.85] }
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": 4,
-      "static": false,
-      "name": "box_stack_mid",
-      "parent": 0,
-      "transform": {
-        "pos": [-2.8, -0.55, -1.1],
-        "scl": [0.75, 0.3, 1.05],
-        "rot": [0.0, 0.258819, 0.0, 0.965926]
-      },
-      "components": [
-        {
-          "type": "renderableObject",
-          "material": 1,
-          "mesh": 2
-        },
-        {
-          "type": "rigidbody",
-          "motionType": 2,
-          "layer": 1,
-          "friction": 0.35,
-          "restitution": 0.0,
-          "mass": 6.0,
-          "shape": { "type": 1, "halfExtent": [0.75, 0.3, 1.05] }
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": 5,
-      "static": false,
-      "name": "box_stack_top",
-      "parent": 0,
-      "transform": {
-        "pos": [-3.15, 0.05, -1.0],
-        "scl": [0.45, 0.35, 0.45],
-        "rot": [0.0, -0.173648, 0.0, 0.984808]
-      },
-      "components": [
-        {
-          "type": "renderableObject",
-          "material": 1,
-          "mesh": 2
-        },
-        {
-          "type": "rigidbody",
-          "motionType": 2,
-          "layer": 1,
-          "friction": 0.35,
-          "restitution": 0.0,
-          "mass": 3.0,
-          "shape": { "type": 1, "halfExtent": [0.45, 0.35, 0.45] }
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": 6,
-      "static": false,
-      "name": "sphere_large",
-      "parent": 0,
-      "transform": {
-        "pos": [1.5, -1.2, -2.5],
-        "scl": [0.6, 0.6, 0.6],
-        "rot": [0.0, 0.0, 0.0, 1.0]
-      },
-      "components": [
-        {
-          "type": "renderableObject",
-          "material": 1,
-          "mesh": 3
-        },
-        {
-          "type": "rigidbody",
-          "motionType": 2,
-          "layer": 1,
-          "friction": 0.25,
-          "restitution": 0.0,
-          "mass": 5.0,
-          "shape": { "type": 0, "radius": 0.6 }
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": 7,
-      "static": false,
-      "name": "sphere_small",
-      "parent": 0,
-      "transform": {
-        "pos": [2.4, 0.15, -2.1],
-        "scl": [0.45, 0.45, 0.45],
-        "rot": [0.0, 0.0, 0.0, 1.0]
-      },
-      "components": [
-        {
-          "type": "renderableObject",
-          "material": 1,
-          "mesh": 3
-        },
-        {
-          "type": "rigidbody",
-          "motionType": 2,
-          "layer": 1,
-          "friction": 0.25,
-          "restitution": 0.0,
-          "mass": 2.0,
-          "shape": { "type": 0, "radius": 0.45 }
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": 8,
-      "static": false,
-      "name": "sphere_medium",
-      "parent": 0,
-      "transform": {
-        "pos": [0.8, -0.25, -1.7],
-        "scl": [0.4, 0.4, 0.4],
-        "rot": [0.0, 0.0, 0.0, 1.0]
-      },
-      "components": [
-        {
-          "type": "renderableObject",
-          "material": 1,
-          "mesh": 3
-        },
-        {
-          "type": "rigidbody",
-          "motionType": 2,
-          "layer": 1,
-          "friction": 0.25,
-          "restitution": 0.0,
-          "mass": 2.5,
-          "shape": { "type": 0, "radius": 0.4 }
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": 9,
-      "static": false,
-      "name": "cylinder_tall",
-      "parent": 0,
-      "transform": {
-        "pos": [4.0, -1.1, 0.5],
-        "scl": [0.4, 0.7, 0.4],
-        "rot": [0.0, 0.0, 0.0, 1.0]
-      },
-      "components": [
-        {
-          "type": "renderableObject",
-          "material": 1,
-          "mesh": 4
-        },
-        {
-          "type": "rigidbody",
-          "motionType": 2,
-          "layer": 1,
-          "friction": 0.5,
-          "restitution": 0.0,
-          "mass": 7.0,
-          "shape": { "type": 3, "radius": 0.4, "halfHeight": 0.7 }
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": 10,
-      "static": false,
-      "name": "cylinder_wide",
-      "parent": 0,
-      "transform": {
-        "pos": [3.35, -0.85, 0.45],
-        "scl": [0.65, 0.25, 0.65],
-        "rot": [0.0, 0.382683, 0.0, 0.92388]
-      },
-      "components": [
-        {
-          "type": "renderableObject",
-          "material": 1,
-          "mesh": 4
-        },
-        {
-          "type": "rigidbody",
-          "motionType": 2,
-          "layer": 1,
-          "friction": 0.5,
-          "restitution": 0.0,
-          "mass": 6.5,
-          "shape": { "type": 3, "radius": 0.65, "halfHeight": 0.25 }
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": 11,
-      "static": false,
-      "name": "cylinder_short",
-      "parent": 0,
-      "transform": {
-        "pos": [4.6, -0.25, 0.35],
-        "scl": [0.35, 0.3, 0.35],
-        "rot": [0.0, -0.258819, 0.0, 0.965926]
-      },
-      "components": [
-        {
-          "type": "renderableObject",
-          "material": 1,
-          "mesh": 4
-        },
-        {
-          "type": "rigidbody",
-          "motionType": 2,
-          "layer": 1,
-          "friction": 0.45,
-          "restitution": 0.0,
-          "mass": 3.5,
-          "shape": { "type": 3, "radius": 0.35, "halfHeight": 0.3 }
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": 12,
-      "static": false,
-      "name": "long_box_bridge",
-      "parent": 0,
-      "transform": {
-        "pos": [-0.5, -1.4, 3.0],
-        "scl": [1.45, 0.35, 0.35],
-        "rot": [0.0, 0.130526, 0.0, 0.991445]
-      },
-      "components": [
-        {
-          "type": "renderableObject",
-          "material": 1,
-          "mesh": 2
-        },
-        {
-          "type": "rigidbody",
-          "motionType": 2,
-          "layer": 1,
-          "friction": 0.4,
-          "restitution": 0.0,
-          "mass": 9.0,
-          "shape": { "type": 1, "halfExtent": [1.45, 0.35, 0.35] }
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": 13,
-      "static": false,
-      "name": "cube_left",
-      "parent": 0,
-      "transform": {
-        "pos": [-1.8, -1.35, 3.15],
-        "scl": [0.45, 0.45, 0.45],
-        "rot": [0.0, 0.0, 0.0, 1.0]
-      },
-      "components": [
-        {
-          "type": "renderableObject",
-          "material": 1,
-          "mesh": 2
-        },
-        {
-          "type": "rigidbody",
-          "motionType": 2,
-          "layer": 1,
-          "friction": 0.4,
-          "restitution": 0.0,
-          "mass": 4.0,
-          "shape": { "type": 1, "halfExtent": [0.45, 0.45, 0.45] }
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": 14,
-      "static": false,
-      "name": "cube_right",
-      "parent": 0,
-      "transform": {
-        "pos": [1.2, -1.45, 2.7],
-        "scl": [0.35, 0.35, 0.35],
-        "rot": [0.0, 0.422618, 0.0, 0.906308]
-      },
-      "components": [
-        {
-          "type": "renderableObject",
-          "material": 1,
-          "mesh": 2
-        },
-        {
-          "type": "rigidbody",
-          "motionType": 2,
-          "layer": 1,
-          "friction": 0.4,
-          "restitution": 0.0,
-          "mass": 2.0,
-          "shape": { "type": 1, "halfExtent": [0.35, 0.35, 0.35] }
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": 15,
-      "static": false,
-      "name": "sphere_on_bridge",
-      "parent": 0,
-      "transform": {
-        "pos": [-0.3, -0.75, 3.0],
-        "scl": [0.35, 0.35, 0.35],
-        "rot": [0.0, 0.0, 0.0, 1.0]
-      },
-      "components": [
-        {
-          "type": "renderableObject",
-          "material": 1,
-          "mesh": 3
-        },
-        {
-          "type": "rigidbody",
-          "motionType": 2,
-          "layer": 1,
-          "friction": 0.25,
-          "restitution": 0.0,
-          "mass": 1.5,
-          "shape": { "type": 0, "radius": 0.35 }
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": 16,
-      "static": false,
-      "name": "scatter_box_a",
-      "parent": 0,
-      "transform": {
-        "pos": [-6.0, -1.4, 1.5],
-        "scl": [0.35, 0.45, 0.7],
-        "rot": [0.0, -0.34202, 0.0, 0.939693]
-      },
-      "components": [
-        {
-          "type": "renderableObject",
-          "material": 1,
-          "mesh": 2
-        },
-        {
-          "type": "rigidbody",
-          "motionType": 2,
-          "layer": 1,
-          "friction": 0.4,
-          "restitution": 0.0,
-          "mass": 5.5,
-          "shape": { "type": 1, "halfExtent": [0.35, 0.45, 0.7] }
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": 17,
-      "static": false,
-      "name": "scatter_box_b",
-      "parent": 0,
-      "transform": {
-        "pos": [6.0, -1.55, -2.5],
-        "scl": [0.75, 0.25, 0.4],
-        "rot": [0.0, 0.608761, 0.0, 0.793353]
-      },
-      "components": [
-        {
-          "type": "renderableObject",
-          "material": 1,
-          "mesh": 2
-        },
-        {
-          "type": "rigidbody",
-          "motionType": 2,
-          "layer": 1,
-          "friction": 0.35,
-          "restitution": 0.0,
-          "mass": 5.0,
-          "shape": { "type": 1, "halfExtent": [0.75, 0.25, 0.4] }
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": 18,
-      "static": false,
-      "name": "scatter_cylinder",
-      "parent": 0,
-      "transform": {
-        "pos": [6.5, -1.4, 1.8],
-        "scl": [0.4, 0.45, 0.4],
-        "rot": [0.0, 0.0, 0.0, 1.0]
-      },
-      "components": [
-        {
-          "type": "renderableObject",
-          "material": 1,
-          "mesh": 4
-        },
-        {
-          "type": "rigidbody",
-          "motionType": 2,
-          "layer": 1,
-          "friction": 0.45,
-          "restitution": 0.0,
-          "mass": 4.5,
-          "shape": { "type": 3, "radius": 0.4, "halfHeight": 0.45 }
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": 19,
-      "static": false,
-      "name": "scatter_sphere",
-      "parent": 0,
-      "transform": {
-        "pos": [-5.2, -1.45, -3.4],
-        "scl": [0.35, 0.35, 0.35],
-        "rot": [0.0, 0.0, 0.0, 1.0]
-      },
-      "components": [
-        {
-          "type": "renderableObject",
-          "material": 1,
-          "mesh": 3
-        },
-        {
-          "type": "rigidbody",
-          "motionType": 2,
-          "layer": 1,
-          "friction": 0.25,
-          "restitution": 0.0,
-          "mass": 1.5,
-          "shape": { "type": 0, "radius": 0.35 }
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": 20,
-      "static": false,
-      "name": "small_cube_top",
-      "parent": 0,
-      "transform": {
-        "pos": [3.8, 0.0, 0.4],
-        "scl": [0.3, 0.3, 0.3],
-        "rot": [0.0, 0.087156, 0.0, 0.996195]
-      },
-      "components": [
-        {
-          "type": "renderableObject",
-          "material": 1,
-          "mesh": 2
-        },
-        {
-          "type": "rigidbody",
-          "motionType": 2,
-          "layer": 1,
-          "friction": 0.35,
-          "restitution": 0.0,
-          "mass": 1.0,
-          "shape": { "type": 1, "halfExtent": [0.3, 0.3, 0.3] }
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": 21,
-      "static": false,
-      "name": "large_contact_logger_cube",
-      "parent": 0,
-      "transform": {
-        "pos": [0.0, 3.0, -5.0],
-        "scl": [2.0, 2.0, 2.0],
-        "rot": [0.0, 0.0, 0.0, 1.0]
-      },
-      "components": [
-        {
-          "type": "renderableObject",
-          "material": 1,
-          "mesh": 2
-        },
-        {
-          "type": "rigidbody",
-          "motionType": 2,
-          "layer": 1,
-          "friction": 0.5,
-          "restitution": 0.0,
-          "mass": 40.0,
-          "shape": { "type": 1, "halfExtent": [2.0, 2.0, 2.0] }
-        },
-        {
-          "type": "script",
-          "className": "TestProj.ContactLoggerScript",
-          "data": {}
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": 22,
-      "static": true,
-      "name": "large_static_sensor_sphere",
-      "parent": 0,
-      "transform": {
-        "pos": [7.0, -0.5, 3.5],
-        "scl": [2.0, 2.0, 2.0],
-        "rot": [0.0, 0.0, 0.0, 1.0]
-      },
-      "components": [
-        {
-          "type": "renderableObject",
-          "material": 1,
-          "mesh": 3
-        },
-        {
-          "type": "sensor",
-          "isStatic": true,
-          "layer": 0,
-          "shape": { "type": 0, "radius": 2.0 }
-        },
-        {
-          "type": "script",
-          "className": "TestProj.ContactLoggerScript",
-          "data": {}
-        }
-      ],
-      "children": []
-    },
-    {
-      "id": 23,
       "static": true,
       "name": "sun_directional_light",
       "parent": 0,
@@ -666,14 +106,1738 @@
       "children": []
     },
     {
-      "id": 24,
+      "id": 4,
       "static": true,
-      "name": "fps_text",
+      "name": "01_exhibit_header",
       "parent": 0,
       "transform": {
-        "pos": [60.0, 60.0, 12.0],
-        "scl": [1.0, 1.0, 1.0],
-        "rot": [0.0, 0.0, 0.0, 1.0]
+        "pos": [-12, 5, 0],
+        "scl": [2.8, 0.12, 0.12],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 5,
+      "static": true,
+      "name": "01_exhibit_post",
+      "parent": 0,
+      "transform": {
+        "pos": [-14.8, 2.5, 0],
+        "scl": [0.08, 2.5, 0.08],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 6,
+      "static": true,
+      "name": "02_exhibit_header",
+      "parent": 0,
+      "transform": {
+        "pos": [-4, 5, 0],
+        "scl": [2.8, 0.12, 0.12],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 7,
+      "static": true,
+      "name": "02_exhibit_post",
+      "parent": 0,
+      "transform": {
+        "pos": [-6.8, 2.5, 0],
+        "scl": [0.08, 2.5, 0.08],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 8,
+      "static": true,
+      "name": "03_exhibit_header",
+      "parent": 0,
+      "transform": {
+        "pos": [4, 5, 0],
+        "scl": [2.8, 0.12, 0.12],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 9,
+      "static": true,
+      "name": "03_exhibit_post",
+      "parent": 0,
+      "transform": {
+        "pos": [1.2000000000000002, 2.5, 0],
+        "scl": [0.08, 2.5, 0.08],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 10,
+      "static": true,
+      "name": "04_exhibit_header",
+      "parent": 0,
+      "transform": {
+        "pos": [12, 5, 0],
+        "scl": [2.8, 0.12, 0.12],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 11,
+      "static": true,
+      "name": "04_exhibit_post",
+      "parent": 0,
+      "transform": {
+        "pos": [9.2, 2.5, 0],
+        "scl": [0.08, 2.5, 0.08],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 12,
+      "static": false,
+      "name": "01_fixed_suspended_beam",
+      "parent": 0,
+      "transform": {
+        "pos": [-12, 3, 0],
+        "scl": [1.6, 0.18, 0.25],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        },
+        {
+          "type": "rigidbody",
+          "motionType": 2,
+          "layer": 1,
+          "friction": 0.5,
+          "restitution": 0,
+          "shape": {
+            "type": 1,
+            "halfExtent": [1.6, 0.18, 0.25]
+          },
+          "mass": 5
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 13,
+      "static": true,
+      "name": "01_fixed_world_mount",
+      "parent": 0,
+      "transform": {
+        "pos": [0, 0, 0],
+        "scl": [1, 1, 1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "fixedJoint",
+          "body1": 0,
+          "body2": 12,
+          "settings": {
+            "point1": [-12, 3, 0],
+            "point2": [0, 0, 0]
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 14,
+      "static": false,
+      "name": "02_point_free_pendulum",
+      "parent": 0,
+      "transform": {
+        "pos": [-3.520574461395797, 3.1224174381096272, 0],
+        "scl": [0.18, 1, 0.18],
+        "rot": [0, 0, 0.24740395925452294, 0.9689124217106447]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        },
+        {
+          "type": "rigidbody",
+          "motionType": 2,
+          "layer": 1,
+          "friction": 0.5,
+          "restitution": 0,
+          "shape": {
+            "type": 1,
+            "halfExtent": [0.18, 1, 0.18]
+          },
+          "mass": 5
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 15,
+      "static": true,
+      "name": "02_point_ball_socket",
+      "parent": 0,
+      "transform": {
+        "pos": [0, 0, 0],
+        "scl": [1, 1, 1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "pointJoint",
+          "body1": 0,
+          "body2": 14,
+          "settings": {
+            "point1": [-4, 4, 0],
+            "point2": [0, 1, 0]
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 16,
+      "static": false,
+      "name": "03_hinge_limited_door",
+      "parent": 0,
+      "transform": {
+        "pos": [5.2, 2.4, 0],
+        "scl": [1.2, 1.5, 0.12],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        },
+        {
+          "type": "rigidbody",
+          "motionType": 2,
+          "layer": 1,
+          "friction": 0.5,
+          "restitution": 0,
+          "shape": {
+            "type": 1,
+            "halfExtent": [1.2, 1.5, 0.12]
+          },
+          "mass": 8
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 17,
+      "static": true,
+      "name": "03_hinge_door_75_degrees",
+      "parent": 0,
+      "transform": {
+        "pos": [0, 0, 0],
+        "scl": [1, 1, 1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "hingeJoint",
+          "body1": 0,
+          "body2": 16,
+          "settings": {
+            "point1": [4, 2.4, 0],
+            "point2": [-1.2, 0, 0],
+            "limitsMin": -1.309,
+            "limitsMax": 1.309,
+            "maxFrictionTorque": 0.3
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 18,
+      "static": true,
+      "name": "03_hinge_visible_door_post",
+      "parent": 0,
+      "transform": {
+        "pos": [4, 2.4, 0],
+        "scl": [0.1, 1.7, 0.1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 19,
+      "static": false,
+      "name": "04_slider_servo_carriage",
+      "parent": 0,
+      "transform": {
+        "pos": [12, 2.5, 0],
+        "scl": [0.5, 0.4, 0.4],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        },
+        {
+          "type": "rigidbody",
+          "motionType": 2,
+          "layer": 1,
+          "friction": 0.5,
+          "restitution": 0,
+          "shape": {
+            "type": 1,
+            "halfExtent": [0.5, 0.4, 0.4]
+          },
+          "mass": 5
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 20,
+      "static": true,
+      "name": "04_slider_guide",
+      "parent": 0,
+      "transform": {
+        "pos": [12, 2.5, -0.55],
+        "scl": [2.5, 0.05, 0.05],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 21,
+      "static": true,
+      "name": "04_slider_position_motor",
+      "parent": 0,
+      "transform": {
+        "pos": [0, 0, 0],
+        "scl": [1, 1, 1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "sliderJoint",
+          "body1": 0,
+          "body2": 19,
+          "settings": {
+            "point1": [12, 2.5, 0],
+            "point2": [0, 0, 0],
+            "limitsMin": -2,
+            "limitsMax": 2,
+            "motorSettings": {
+              "springSettings": {
+                "frequency": 1,
+                "damping": 0.25
+              },
+              "minForceLimit": -150,
+              "maxForceLimit": 150
+            }
+          },
+          "motor": {
+            "states": [2, 0, 0, 0, 0, 0],
+            "targetPosition": [1.5, 0, 0]
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 22,
+      "static": true,
+      "name": "05_exhibit_header",
+      "parent": 0,
+      "transform": {
+        "pos": [-12, 5, -9],
+        "scl": [2.8, 0.12, 0.12],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 23,
+      "static": true,
+      "name": "05_exhibit_post",
+      "parent": 0,
+      "transform": {
+        "pos": [-14.8, 2.5, -9],
+        "scl": [0.08, 2.5, 0.08],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 24,
+      "static": true,
+      "name": "06_exhibit_header",
+      "parent": 0,
+      "transform": {
+        "pos": [-4, 5, -9],
+        "scl": [2.8, 0.12, 0.12],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 25,
+      "static": true,
+      "name": "06_exhibit_post",
+      "parent": 0,
+      "transform": {
+        "pos": [-6.8, 2.5, -9],
+        "scl": [0.08, 2.5, 0.08],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 26,
+      "static": true,
+      "name": "07_exhibit_header",
+      "parent": 0,
+      "transform": {
+        "pos": [4, 5, -9],
+        "scl": [2.8, 0.12, 0.12],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 27,
+      "static": true,
+      "name": "07_exhibit_post",
+      "parent": 0,
+      "transform": {
+        "pos": [1.2000000000000002, 2.5, -9],
+        "scl": [0.08, 2.5, 0.08],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 28,
+      "static": true,
+      "name": "08_exhibit_header",
+      "parent": 0,
+      "transform": {
+        "pos": [12, 5, -9],
+        "scl": [2.8, 0.12, 0.12],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 29,
+      "static": true,
+      "name": "08_exhibit_post",
+      "parent": 0,
+      "transform": {
+        "pos": [9.2, 2.5, -9],
+        "scl": [0.08, 2.5, 0.08],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 30,
+      "static": false,
+      "name": "05_distance_spring_weight",
+      "parent": 0,
+      "transform": {
+        "pos": [-12, 2, -9],
+        "scl": [0.45, 0.45, 0.45],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 3
+        },
+        {
+          "type": "rigidbody",
+          "motionType": 2,
+          "layer": 1,
+          "friction": 0.5,
+          "restitution": 0,
+          "shape": {
+            "type": 0,
+            "radius": 0.45
+          },
+          "mass": 5
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 31,
+      "static": true,
+      "name": "05_distance_spring",
+      "parent": 0,
+      "transform": {
+        "pos": [0, 0, 0],
+        "scl": [1, 1, 1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "distanceJoint",
+          "body1": 0,
+          "body2": 30,
+          "settings": {
+            "point1": [-12, 4.5, -9],
+            "point2": [0, 0, 0],
+            "minDistance": 1.6,
+            "maxDistance": 1.6,
+            "limitsSpringSettings": {
+              "frequency": 1.2,
+              "damping": 0.08
+            }
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 32,
+      "static": false,
+      "name": "06_cone_limited_pendulum",
+      "parent": 0,
+      "transform": {
+        "pos": [-4, 3, -9],
+        "scl": [0.22, 1, 0.22],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        },
+        {
+          "type": "rigidbody",
+          "motionType": 2,
+          "layer": 1,
+          "friction": 0.5,
+          "restitution": 0,
+          "shape": {
+            "type": 1,
+            "halfExtent": [0.22, 1, 0.22]
+          },
+          "mass": 5
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 33,
+      "static": true,
+      "name": "06_cone_30_degrees",
+      "parent": 0,
+      "transform": {
+        "pos": [0, 0, 0],
+        "scl": [1, 1, 1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "coneJoint",
+          "body1": 0,
+          "body2": 32,
+          "settings": {
+            "point1": [-4, 4, -9],
+            "point2": [0, 1, 0],
+            "twistAxis1": [0, -1, 0],
+            "twistAxis2": [0, -1, 0],
+            "halfConeAngle": 0.523599
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 34,
+      "static": false,
+      "name": "07_swing_twist_limb",
+      "parent": 0,
+      "transform": {
+        "pos": [4, 3, -9],
+        "scl": [0.35, 1, 0.2],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        },
+        {
+          "type": "rigidbody",
+          "motionType": 2,
+          "layer": 1,
+          "friction": 0.5,
+          "restitution": 0,
+          "shape": {
+            "type": 1,
+            "halfExtent": [0.35, 1, 0.2]
+          },
+          "mass": 5
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 35,
+      "static": true,
+      "name": "07_swing_twist_elliptical_limits",
+      "parent": 0,
+      "transform": {
+        "pos": [0, 0, 0],
+        "scl": [1, 1, 1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "swingTwistJoint",
+          "body1": 0,
+          "body2": 34,
+          "settings": {
+            "position1": [4, 4, -9],
+            "position2": [0, 1, 0],
+            "twistAxis1": [0, -1, 0],
+            "twistAxis2": [0, -1, 0],
+            "planeAxis1": [1, 0, 0],
+            "planeAxis2": [1, 0, 0],
+            "normalHalfConeAngle": 0.65,
+            "planeHalfConeAngle": 0.3,
+            "twistMinAngle": -0.4,
+            "twistMaxAngle": 0.4,
+            "maxFrictionTorque": 0.15
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 36,
+      "static": false,
+      "name": "08_six_dof_suspension",
+      "parent": 0,
+      "transform": {
+        "pos": [12, 2.7, -9],
+        "scl": [1, 0.2, 0.7],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        },
+        {
+          "type": "rigidbody",
+          "motionType": 2,
+          "layer": 1,
+          "friction": 0.5,
+          "restitution": 0,
+          "shape": {
+            "type": 1,
+            "halfExtent": [1, 0.2, 0.7]
+          },
+          "mass": 8
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 37,
+      "static": true,
+      "name": "08_six_dof_vertical_spring",
+      "parent": 0,
+      "transform": {
+        "pos": [0, 0, 0],
+        "scl": [1, 1, 1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "sixDOFJoint",
+          "body1": 0,
+          "body2": 36,
+          "settings": {
+            "position1": [12, 3, -9],
+            "position2": [0, 0, 0],
+            "limitMin": [0, -0.8, 0, 0, 0, 0],
+            "limitMax": [0, 0.8, 0, 0, 0, 0],
+            "motorSettings": [
+              {},
+              {
+                "springSettings": {
+                  "frequency": 1.5,
+                  "damping": 0.15
+                },
+                "minForceLimit": -300,
+                "maxForceLimit": 300
+              },
+              {},
+              {},
+              {},
+              {}
+            ]
+          },
+          "motor": {
+            "states": [0, 2, 0, 0, 0, 0],
+            "targetPosition": [0, 0, 0]
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 38,
+      "static": true,
+      "name": "09_exhibit_header",
+      "parent": 0,
+      "transform": {
+        "pos": [-12, 5, -18],
+        "scl": [2.8, 0.12, 0.12],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 39,
+      "static": true,
+      "name": "09_exhibit_post",
+      "parent": 0,
+      "transform": {
+        "pos": [-14.8, 2.5, -18],
+        "scl": [0.08, 2.5, 0.08],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 40,
+      "static": true,
+      "name": "10_exhibit_header",
+      "parent": 0,
+      "transform": {
+        "pos": [-4, 5, -18],
+        "scl": [2.8, 0.12, 0.12],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 41,
+      "static": true,
+      "name": "10_exhibit_post",
+      "parent": 0,
+      "transform": {
+        "pos": [-6.8, 2.5, -18],
+        "scl": [0.08, 2.5, 0.08],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 42,
+      "static": true,
+      "name": "11_exhibit_header",
+      "parent": 0,
+      "transform": {
+        "pos": [4, 5, -18],
+        "scl": [2.8, 0.12, 0.12],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 43,
+      "static": true,
+      "name": "11_exhibit_post",
+      "parent": 0,
+      "transform": {
+        "pos": [1.2000000000000002, 2.5, -18],
+        "scl": [0.08, 2.5, 0.08],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 44,
+      "static": true,
+      "name": "12_exhibit_header",
+      "parent": 0,
+      "transform": {
+        "pos": [12, 5, -18],
+        "scl": [2.8, 0.12, 0.12],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 45,
+      "static": true,
+      "name": "12_exhibit_post",
+      "parent": 0,
+      "transform": {
+        "pos": [9.2, 2.5, -18],
+        "scl": [0.08, 2.5, 0.08],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 46,
+      "static": false,
+      "name": "09_gear_driver",
+      "parent": 0,
+      "transform": {
+        "pos": [-13.4, 3, -18],
+        "scl": [1.1, 0.18, 0.2],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        },
+        {
+          "type": "rigidbody",
+          "motionType": 2,
+          "layer": 1,
+          "friction": 0.5,
+          "restitution": 0,
+          "shape": {
+            "type": 1,
+            "halfExtent": [1.1, 0.18, 0.2]
+          },
+          "mass": 5,
+          "gravityFactor": 0
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 47,
+      "static": false,
+      "name": "09_gear_follower",
+      "parent": 0,
+      "transform": {
+        "pos": [-10.6, 3, -18],
+        "scl": [0.75, 0.18, 0.2],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        },
+        {
+          "type": "rigidbody",
+          "motionType": 2,
+          "layer": 1,
+          "friction": 0.5,
+          "restitution": 0,
+          "shape": {
+            "type": 1,
+            "halfExtent": [0.75, 0.18, 0.2]
+          },
+          "mass": 5,
+          "gravityFactor": 0
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 48,
+      "static": true,
+      "name": "09_gear_driver_hinge",
+      "parent": 0,
+      "transform": {
+        "pos": [0, 0, 0],
+        "scl": [1, 1, 1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "hingeJoint",
+          "body1": 0,
+          "body2": 46,
+          "settings": {
+            "point1": [-13.4, 3, -18],
+            "point2": [0, 0, 0],
+            "hingeAxis1": [0, 0, 1],
+            "hingeAxis2": [0, 0, 1],
+            "normalAxis1": [1, 0, 0],
+            "normalAxis2": [1, 0, 0]
+          },
+          "motor": {
+            "states": [1, 0, 0, 0, 0, 0],
+            "targetAngularVelocity": [0.8, 0, 0]
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 49,
+      "static": true,
+      "name": "09_gear_follower_hinge",
+      "parent": 0,
+      "transform": {
+        "pos": [0, 0, 0],
+        "scl": [1, 1, 1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "hingeJoint",
+          "body1": 0,
+          "body2": 47,
+          "settings": {
+            "point1": [-10.6, 3, -18],
+            "point2": [0, 0, 0],
+            "hingeAxis1": [0, 0, 1],
+            "hingeAxis2": [0, 0, 1],
+            "normalAxis1": [1, 0, 0],
+            "normalAxis2": [1, 0, 0]
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 50,
+      "static": true,
+      "name": "09_gear_ratio_2_to_1",
+      "parent": 0,
+      "transform": {
+        "pos": [0, 0, 0],
+        "scl": [1, 1, 1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "gearJoint",
+          "body1": 46,
+          "body2": 47,
+          "settings": {
+            "hingeAxis1": [0, 0, 1],
+            "hingeAxis2": [0, 0, 1],
+            "ratio": 2
+          },
+          "joint1": 48,
+          "joint2": 49
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 51,
+      "static": false,
+      "name": "10_pinion_lever",
+      "parent": 0,
+      "transform": {
+        "pos": [-4, 3.5, -18],
+        "scl": [0.9, 0.15, 0.18],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        },
+        {
+          "type": "rigidbody",
+          "motionType": 2,
+          "layer": 1,
+          "friction": 0.5,
+          "restitution": 0,
+          "shape": {
+            "type": 1,
+            "halfExtent": [0.9, 0.15, 0.18]
+          },
+          "mass": 5,
+          "gravityFactor": 0
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 52,
+      "static": false,
+      "name": "10_rack_carriage",
+      "parent": 0,
+      "transform": {
+        "pos": [-4, 2, -18],
+        "scl": [1, 0.18, 0.25],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        },
+        {
+          "type": "rigidbody",
+          "motionType": 2,
+          "layer": 1,
+          "friction": 0.5,
+          "restitution": 0,
+          "shape": {
+            "type": 1,
+            "halfExtent": [1, 0.18, 0.25]
+          },
+          "mass": 5
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 53,
+      "static": true,
+      "name": "10_pinion_hinge",
+      "parent": 0,
+      "transform": {
+        "pos": [0, 0, 0],
+        "scl": [1, 1, 1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "hingeJoint",
+          "body1": 0,
+          "body2": 51,
+          "settings": {
+            "point1": [-4, 3.5, -18],
+            "point2": [0, 0, 0],
+            "hingeAxis1": [0, 0, 1],
+            "hingeAxis2": [0, 0, 1],
+            "normalAxis1": [1, 0, 0],
+            "normalAxis2": [1, 0, 0]
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 54,
+      "static": true,
+      "name": "10_rack_servo_slider",
+      "parent": 0,
+      "transform": {
+        "pos": [0, 0, 0],
+        "scl": [1, 1, 1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "sliderJoint",
+          "body1": 0,
+          "body2": 52,
+          "settings": {
+            "point1": [-4, 2, -18],
+            "point2": [0, 0, 0],
+            "limitsMin": -1.5,
+            "limitsMax": 1.5,
+            "motorSettings": {
+              "springSettings": {
+                "frequency": 0.6,
+                "damping": 0.12
+              },
+              "minForceLimit": -80,
+              "maxForceLimit": 80
+            }
+          },
+          "motor": {
+            "states": [2, 0, 0, 0, 0, 0],
+            "targetPosition": [1, 0, 0]
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 55,
+      "static": true,
+      "name": "10_rack_and_pinion",
+      "parent": 0,
+      "transform": {
+        "pos": [0, 0, 0],
+        "scl": [1, 1, 1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "rackAndPinionJoint",
+          "body1": 51,
+          "body2": 52,
+          "settings": {
+            "hingeAxis": [0, 0, 1],
+            "sliderAxis": [1, 0, 0],
+            "ratio": 2
+          },
+          "joint1": 53,
+          "joint2": 54
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 56,
+      "static": true,
+      "name": "10_rack_guide",
+      "parent": 0,
+      "transform": {
+        "pos": [-4, 2, -18.4],
+        "scl": [2.5, 0.05, 0.05],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 57,
+      "static": false,
+      "name": "11_pulley_heavy_weight",
+      "parent": 0,
+      "transform": {
+        "pos": [2.8, 2.5, -18],
+        "scl": [0.4, 0.5, 0.4],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        },
+        {
+          "type": "rigidbody",
+          "motionType": 2,
+          "layer": 1,
+          "friction": 0.5,
+          "restitution": 0,
+          "shape": {
+            "type": 1,
+            "halfExtent": [0.4, 0.5, 0.4]
+          },
+          "mass": 8
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 58,
+      "static": false,
+      "name": "11_pulley_light_weight",
+      "parent": 0,
+      "transform": {
+        "pos": [5.2, 2.5, -18],
+        "scl": [0.3, 0.4, 0.3],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        },
+        {
+          "type": "rigidbody",
+          "motionType": 2,
+          "layer": 1,
+          "friction": 0.5,
+          "restitution": 0,
+          "shape": {
+            "type": 1,
+            "halfExtent": [0.3, 0.4, 0.3]
+          },
+          "mass": 3
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 59,
+      "static": true,
+      "name": "11_pulley_vertical_guide_57",
+      "parent": 0,
+      "transform": {
+        "pos": [0, 0, 0],
+        "scl": [1, 1, 1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "sliderJoint",
+          "body1": 0,
+          "body2": 57,
+          "settings": {
+            "point1": [2.8, 2.5, -18],
+            "point2": [0, 0, 0],
+            "sliderAxis1": [0, 1, 0],
+            "sliderAxis2": [0, 1, 0],
+            "normalAxis1": [1, 0, 0],
+            "normalAxis2": [1, 0, 0],
+            "limitsMin": -1.5,
+            "limitsMax": 1.5
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 60,
+      "static": true,
+      "name": "11_pulley_vertical_guide_58",
+      "parent": 0,
+      "transform": {
+        "pos": [0, 0, 0],
+        "scl": [1, 1, 1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "sliderJoint",
+          "body1": 0,
+          "body2": 58,
+          "settings": {
+            "point1": [5.2, 2.5, -18],
+            "point2": [0, 0, 0],
+            "sliderAxis1": [0, 1, 0],
+            "sliderAxis2": [0, 1, 0],
+            "normalAxis1": [1, 0, 0],
+            "normalAxis2": [1, 0, 0],
+            "limitsMin": -1.5,
+            "limitsMax": 1.5
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 61,
+      "static": true,
+      "name": "11_pulley_counterweights",
+      "parent": 0,
+      "transform": {
+        "pos": [0, 0, 0],
+        "scl": [1, 1, 1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "pulleyJoint",
+          "body1": 57,
+          "body2": 58,
+          "settings": {
+            "bodyPoint1": [0, 0, 0],
+            "bodyPoint2": [0, 0, 0],
+            "fixedPoint1": [2.8, 4.5, -18],
+            "fixedPoint2": [5.2, 4.5, -18],
+            "ratio": 1,
+            "minLength": 4,
+            "maxLength": 4
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 62,
+      "static": false,
+      "name": "12_restitution_0",
+      "parent": 0,
+      "transform": {
+        "pos": [11, 3.7, -18],
+        "scl": [0.4, 0.4, 0.4],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 3
+        },
+        {
+          "type": "rigidbody",
+          "motionType": 2,
+          "layer": 1,
+          "friction": 0.5,
+          "restitution": 0,
+          "shape": {
+            "type": 0,
+            "radius": 0.4
+          },
+          "mass": 2
+        },
+        {
+          "type": "script",
+          "className": "TestProj.ContactLoggerScript",
+          "data": {}
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 63,
+      "static": false,
+      "name": "12_restitution_0.85",
+      "parent": 0,
+      "transform": {
+        "pos": [13, 3.7, -18],
+        "scl": [0.4, 0.4, 0.4],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 3
+        },
+        {
+          "type": "rigidbody",
+          "motionType": 2,
+          "layer": 1,
+          "friction": 0.5,
+          "restitution": 0.85,
+          "shape": {
+            "type": 0,
+            "radius": 0.4
+          },
+          "mass": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 64,
+      "static": true,
+      "name": "friction_ramp_0.02",
+      "parent": 0,
+      "transform": {
+        "pos": [-16, 0.95, 5],
+        "scl": [0.8, 0.12, 2.5],
+        "rot": [0.17364817766693033, 0, 0, 0.984807753012208]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        },
+        {
+          "type": "rigidbody",
+          "motionType": 0,
+          "layer": 0,
+          "friction": 0.02,
+          "restitution": 0,
+          "shape": {
+            "type": 1,
+            "halfExtent": [0.8, 0.12, 2.5]
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 65,
+      "static": false,
+      "name": "friction_sample_0.02",
+      "parent": 0,
+      "transform": {
+        "pos": [-16, 1.90468574675788, 3.7512105361842023],
+        "scl": [0.35, 0.3, 0.35],
+        "rot": [0.17364817766693033, 0, 0, 0.984807753012208]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        },
+        {
+          "type": "rigidbody",
+          "motionType": 2,
+          "layer": 1,
+          "friction": 0.02,
+          "restitution": 0,
+          "shape": {
+            "type": 1,
+            "halfExtent": [0.35, 0.3, 0.35]
+          },
+          "mass": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 66,
+      "static": true,
+      "name": "friction_ramp_0.9",
+      "parent": 0,
+      "transform": {
+        "pos": [-18, 0.95, 5],
+        "scl": [0.8, 0.12, 2.5],
+        "rot": [0.17364817766693033, 0, 0, 0.984807753012208]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        },
+        {
+          "type": "rigidbody",
+          "motionType": 0,
+          "layer": 0,
+          "friction": 0.9,
+          "restitution": 0,
+          "shape": {
+            "type": 1,
+            "halfExtent": [0.8, 0.12, 2.5]
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 67,
+      "static": false,
+      "name": "friction_sample_0.9",
+      "parent": 0,
+      "transform": {
+        "pos": [-18, 1.90468574675788, 3.7512105361842023],
+        "scl": [0.35, 0.3, 0.35],
+        "rot": [0.17364817766693033, 0, 0, 0.984807753012208]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        },
+        {
+          "type": "rigidbody",
+          "motionType": 2,
+          "layer": 1,
+          "friction": 0.9,
+          "restitution": 0,
+          "shape": {
+            "type": 1,
+            "halfExtent": [0.35, 0.3, 0.35]
+          },
+          "mass": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 68,
+      "static": true,
+      "name": "sensor_gate_post_-1.5",
+      "parent": 0,
+      "transform": {
+        "pos": [-1.5, 1.5, 5],
+        "scl": [0.1, 1.5, 0.1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 69,
+      "static": true,
+      "name": "sensor_gate_post_1.5",
+      "parent": 0,
+      "transform": {
+        "pos": [1.5, 1.5, 5],
+        "scl": [0.1, 1.5, 0.1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 70,
+      "static": true,
+      "name": "sensor_gate_header",
+      "parent": 0,
+      "transform": {
+        "pos": [0, 3, 5],
+        "scl": [1.6, 0.1, 0.1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 71,
+      "static": true,
+      "name": "walk_through_sensor",
+      "parent": 0,
+      "transform": {
+        "pos": [0, 1.5, 5],
+        "scl": [1, 1, 1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "sensor",
+          "isStatic": true,
+          "layer": 0,
+          "shape": {
+            "type": 1,
+            "halfExtent": [1.4, 1.5, 0.3]
+          }
+        },
+        {
+          "type": "script",
+          "className": "TestProj.ContactLoggerScript",
+          "data": {}
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 72,
+      "static": true,
+      "name": "physics_lab_guide",
+      "parent": 0,
+      "transform": {
+        "pos": [0, 0, 0],
+        "scl": [1, 1, 1],
+        "rot": [0, 0, 0, 1]
       },
       "components": [
         {
@@ -684,16 +1848,123 @@
           "children": [
             {
               "type": "uiText",
-              "text": "FPS: 0.0",
-              "color": [0.95, 0.95, 0.95, 1.0],
-              "material": 0,
               "name": "Text",
+              "text": "FPS: 0.0",
+              "fontSize": 24,
+              "color": [0.95, 0.95, 0.95, 1],
+              "material": 0,
               "rectTransform": {
-                "offsetMin": [60.0, 60.0],
-                "offsetMax": [860.0, 160.0],
-                "pivot": [0, 0],
-                "scale": [1.0, 1.0],
-                "rotation": 0.0
+                "anchorMin": [1, 0],
+                "anchorMax": [1, 0],
+                "offsetMin": [-220, 24],
+                "offsetMax": [-28, 56],
+                "pivot": [0, 0]
+              }
+            },
+            {
+              "type": "uiText",
+              "name": "Guide0",
+              "text": "JOLT PHYSICS LAB   |   WASD move / Mouse look / Space jump / LMB impulse / Esc exit",
+              "fontSize": 24,
+              "color": [0.95, 0.95, 0.95, 1],
+              "material": 0,
+              "rectTransform": {
+                "offsetMin": [28, 24],
+                "offsetMax": [1860, 52],
+                "pivot": [0, 0]
+              }
+            },
+            {
+              "type": "uiText",
+              "name": "Guide1",
+              "text": "Walk between exhibits. Shoot off-centre to test rotation, limits and spring recovery.",
+              "fontSize": 20,
+              "color": [0.95, 0.95, 0.95, 1],
+              "material": 0,
+              "rectTransform": {
+                "offsetMin": [28, 53],
+                "offsetMax": [1860, 81],
+                "pivot": [0, 0]
+              }
+            },
+            {
+              "type": "uiText",
+              "name": "Guide2",
+              "text": "Facing forward, left > right:",
+              "fontSize": 20,
+              "color": [0.95, 0.95, 0.95, 1],
+              "material": 0,
+              "rectTransform": {
+                "offsetMin": [28, 82],
+                "offsetMax": [1860, 110],
+                "pivot": [0, 0]
+              }
+            },
+            {
+              "type": "uiText",
+              "name": "Guide3",
+              "text": "FRONT   01 Fixed mount   |   02 Point pendulum   |   03 Hinge door (+/-75 deg)   |   04 Slider servo",
+              "fontSize": 20,
+              "color": [0.95, 0.95, 0.95, 1],
+              "material": 0,
+              "rectTransform": {
+                "offsetMin": [28, 111],
+                "offsetMax": [1860, 139],
+                "pivot": [0, 0]
+              }
+            },
+            {
+              "type": "uiText",
+              "name": "Guide4",
+              "text": "MIDDLE  05 Distance spring   |   06 Cone (30 deg)   |   07 Swing / twist limits   |   08 SixDOF suspension",
+              "fontSize": 20,
+              "color": [0.95, 0.95, 0.95, 1],
+              "material": 0,
+              "rectTransform": {
+                "offsetMin": [28, 140],
+                "offsetMax": [1860, 168],
+                "pivot": [0, 0]
+              }
+            },
+            {
+              "type": "uiText",
+              "name": "Guide5",
+              "text": "BACK    09 Gear (2:1)   |   10 Rack / pinion   |   11 Pulley (8kg / 3kg)   |   12 Bounce (0 / 0.85)",
+              "fontSize": 20,
+              "color": [0.95, 0.95, 0.95, 1],
+              "material": 0,
+              "rectTransform": {
+                "offsetMin": [28, 169],
+                "offsetMax": [1860, 197],
+                "pivot": [0, 0]
+              }
+            },
+            {
+              "type": "uiText",
+              "name": "Guide6",
+              "text": "LEFT SIDE: friction ramps (0.02 / 0.9). ENTRY ARCH: sensor events in console. Restart to replay drops.",
+              "fontSize": 20,
+              "color": [0.95, 0.95, 0.95, 1],
+              "material": 0,
+              "rectTransform": {
+                "offsetMin": [28, 198],
+                "offsetMax": [1860, 226],
+                "pivot": [0, 0]
+              }
+            },
+            {
+              "type": "uiText",
+              "name": "Crosshair",
+              "text": "+",
+              "fontSize": 24,
+              "color": [1, 1, 1, 1],
+              "material": 0,
+              "rectTransform": {
+                "anchorMin": [0.5, 0.5],
+                "anchorMax": [0.5, 0.5],
+                "offsetMin": [-7, -15],
+                "offsetMax": [17, 15],
+                "pivot": [0, 0]
               }
             }
           ]

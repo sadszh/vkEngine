@@ -38,6 +38,7 @@ namespace vke_editor
         bodyInterface.AddBody(body.bodyID, JPH::EActivation::Activate);
         body.SetGravityFactor(settings.mGravityFactor);
         body.SetMotionQuality(settings.mMotionQuality);
+        vke_physics::PhysicsManager::RefreshBodyJoints(static_cast<entt::entity>(settings.mUserData));
         vke_common::ScriptManager::GetPhysicsFunctions().rebindRigidBody(
             oldBodyID.GetIndexAndSequenceNumber(), body.bodyID.GetIndexAndSequenceNumber());
         return {};

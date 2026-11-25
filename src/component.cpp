@@ -51,7 +51,7 @@ namespace vke_component
 namespace vke_common
 {
     Result<void> SceneData::loadComponent(const entt::entity entity,
-                                               const nlohmann::json &component)
+                                          const nlohmann::json &component)
     {
         const std::string type = component["type"];
         auto load = [&]<typename T>() -> Result<void>
@@ -69,6 +69,28 @@ namespace vke_common
             return load.operator()<vke_component::CanvasData>();
         if (type == "animator")
             return load.operator()<vke_component::SkeletonAnimatorData>();
+        if (type == "fixedJoint")
+            return load.operator()<vke_component::FixedJointData>();
+        if (type == "pointJoint")
+            return load.operator()<vke_component::PointJointData>();
+        if (type == "hingeJoint")
+            return load.operator()<vke_component::HingeJointData>();
+        if (type == "sliderJoint")
+            return load.operator()<vke_component::SliderJointData>();
+        if (type == "distanceJoint")
+            return load.operator()<vke_component::DistanceJointData>();
+        if (type == "coneJoint")
+            return load.operator()<vke_component::ConeJointData>();
+        if (type == "swingTwistJoint")
+            return load.operator()<vke_component::SwingTwistJointData>();
+        if (type == "sixDOFJoint")
+            return load.operator()<vke_component::SixDOFJointData>();
+        if (type == "gearJoint")
+            return load.operator()<vke_component::GearJointData>();
+        if (type == "rackAndPinionJoint")
+            return load.operator()<vke_component::RackAndPinionJointData>();
+        if (type == "pulleyJoint")
+            return load.operator()<vke_component::PulleyJointData>();
         if (type == "rigidbody")
             return load.operator()<vke_component::RigidBodyData>();
         if (type == "sensor")
@@ -94,7 +116,8 @@ namespace vke_common
         if (type == "script")
         {
             auto script = vke_component::ScriptStateData::FromJSON(component);
-            if (!script) return std::unexpected(script.error());
+            if (!script)
+                return std::unexpected(script.error());
             if (!registry.all_of<ScriptDataList>(entity))
                 registry.emplace<ScriptDataList>(entity);
             registry.get<ScriptDataList>(entity).push_back(std::move(*script));
@@ -103,7 +126,7 @@ namespace vke_common
         return std::unexpected("unknown component type: " + type);
     }
 
-    Result<void> SceneData::componentToJSON(entt::entity entity, nlohmann::json &components) const
+    Result<void> SceneData::componentToJSON(entt::entity entity, nlohmann::json &components, const std::unordered_map<entt::entity, vke_ds::id32_t> &ids) const
     {
         if (registry.all_of<vke_component::CameraData>(entity))
             components.push_back(registry.get<vke_component::CameraData>(entity).ToJSON());
@@ -155,9 +178,45 @@ namespace vke_common
                  registry.get<ScriptDataList>(entity))
             {
                 auto json = script.ToJSON();
-                if (!json) return std::unexpected(json.error());
+                if (!json)
+                    return std::unexpected(json.error());
                 components.push_back(std::move(*json));
             }
+
+        // Preserve the native null value until remapping: zero is a valid registry handle.
+        const auto firstJoint = components.size();
+        auto appendJoint = [&]<typename Data>()
+        {
+            if (const auto *joint = registry.try_get<Data>(entity))
+                components.push_back(joint->ToJSON(entt::to_integral(entt::entity{entt::null})));
+        };
+        appendJoint.operator()<vke_component::FixedJointData>();
+        appendJoint.operator()<vke_component::PointJointData>();
+        appendJoint.operator()<vke_component::HingeJointData>();
+        appendJoint.operator()<vke_component::SliderJointData>();
+        appendJoint.operator()<vke_component::DistanceJointData>();
+        appendJoint.operator()<vke_component::ConeJointData>();
+        appendJoint.operator()<vke_component::SwingTwistJointData>();
+        appendJoint.operator()<vke_component::SixDOFJointData>();
+        appendJoint.operator()<vke_component::GearJointData>();
+        appendJoint.operator()<vke_component::RackAndPinionJointData>();
+        appendJoint.operator()<vke_component::PulleyJointData>();
+
+        for (auto i = firstJoint; i < components.size(); ++i)
+        {
+            auto &joint = components[i];
+            for (const auto *key : {"body1", "body2", "joint1", "joint2"})
+            {
+                auto field = joint.find(key);
+                if (field == joint.end())
+                    continue;
+                const auto reference = static_cast<entt::entity>(field->get<uint32_t>());
+                const auto it = ids.find(reference);
+                if (it == ids.end())
+                    return std::unexpected("joint references an entity outside the saved scene");
+                *field = it->second;
+            }
+        }
         return {};
     }
 
@@ -182,7 +241,11 @@ namespace vke_common
         if (registry.all_of<Component>(entity))
             return std::unexpected("component already exists");
         if constexpr (requires { data.Validate(); })
-            if (auto valid = data.Validate(); !valid) return valid;
+            if (auto valid = data.Validate(); !valid)
+                return valid;
+        if constexpr (std::is_base_of_v<vke_component::Joint, Component>)
+            if (auto valid = vke_physics::PhysicsManager::ValidateJointReferences(registry, entity, Component::Type, data); !valid)
+                return valid;
         if constexpr (requires { data.ValidateAssets(); })
         {
             if (auto valid = data.ValidateAssets(); !valid)
@@ -214,7 +277,98 @@ namespace vke_common
 
     Result<void> SceneManager::AddComponent(entt::entity entity, const vke_component::RigidBodyData &data)
     {
-        return addComponent<vke_component::RigidBody>(entity, data);
+        auto result = addComponent<vke_component::RigidBody>(entity, data);
+        if (result)
+            vke_physics::PhysicsManager::RefreshBodyJoints(entity);
+        return result;
+    }
+
+    Result<void> SceneManager::AddComponent(entt::entity entity, const vke_component::FixedJointData &data)
+    {
+        auto result = addComponent<vke_component::FixedJoint>(entity, data);
+        if (result)
+            vke_physics::PhysicsManager::RefreshJoint(entity, ComponentType::FixedJoint);
+        return result;
+    }
+
+    Result<void> SceneManager::AddComponent(entt::entity entity, const vke_component::PointJointData &data)
+    {
+        auto result = addComponent<vke_component::PointJoint>(entity, data);
+        if (result)
+            vke_physics::PhysicsManager::RefreshJoint(entity, ComponentType::PointJoint);
+        return result;
+    }
+
+    Result<void> SceneManager::AddComponent(entt::entity entity, const vke_component::HingeJointData &data)
+    {
+        auto result = addComponent<vke_component::HingeJoint>(entity, data);
+        if (result)
+            vke_physics::PhysicsManager::RefreshJoint(entity, ComponentType::HingeJoint);
+        return result;
+    }
+
+    Result<void> SceneManager::AddComponent(entt::entity entity, const vke_component::SliderJointData &data)
+    {
+        auto result = addComponent<vke_component::SliderJoint>(entity, data);
+        if (result)
+            vke_physics::PhysicsManager::RefreshJoint(entity, ComponentType::SliderJoint);
+        return result;
+    }
+
+    Result<void> SceneManager::AddComponent(entt::entity entity, const vke_component::DistanceJointData &data)
+    {
+        auto result = addComponent<vke_component::DistanceJoint>(entity, data);
+        if (result)
+            vke_physics::PhysicsManager::RefreshJoint(entity, ComponentType::DistanceJoint);
+        return result;
+    }
+
+    Result<void> SceneManager::AddComponent(entt::entity entity, const vke_component::ConeJointData &data)
+    {
+        auto result = addComponent<vke_component::ConeJoint>(entity, data);
+        if (result)
+            vke_physics::PhysicsManager::RefreshJoint(entity, ComponentType::ConeJoint);
+        return result;
+    }
+
+    Result<void> SceneManager::AddComponent(entt::entity entity, const vke_component::SwingTwistJointData &data)
+    {
+        auto result = addComponent<vke_component::SwingTwistJoint>(entity, data);
+        if (result)
+            vke_physics::PhysicsManager::RefreshJoint(entity, ComponentType::SwingTwistJoint);
+        return result;
+    }
+
+    Result<void> SceneManager::AddComponent(entt::entity entity, const vke_component::SixDOFJointData &data)
+    {
+        auto result = addComponent<vke_component::SixDOFJoint>(entity, data);
+        if (result)
+            vke_physics::PhysicsManager::RefreshJoint(entity, ComponentType::SixDOFJoint);
+        return result;
+    }
+
+    Result<void> SceneManager::AddComponent(entt::entity entity, const vke_component::GearJointData &data)
+    {
+        auto result = addComponent<vke_component::GearJoint>(entity, data);
+        if (result)
+            vke_physics::PhysicsManager::RefreshJoint(entity, ComponentType::GearJoint);
+        return result;
+    }
+
+    Result<void> SceneManager::AddComponent(entt::entity entity, const vke_component::RackAndPinionJointData &data)
+    {
+        auto result = addComponent<vke_component::RackAndPinionJoint>(entity, data);
+        if (result)
+            vke_physics::PhysicsManager::RefreshJoint(entity, ComponentType::RackAndPinionJoint);
+        return result;
+    }
+
+    Result<void> SceneManager::AddComponent(entt::entity entity, const vke_component::PulleyJointData &data)
+    {
+        auto result = addComponent<vke_component::PulleyJoint>(entity, data);
+        if (result)
+            vke_physics::PhysicsManager::RefreshJoint(entity, ComponentType::PulleyJoint);
+        return result;
     }
 
     Result<void> SceneManager::AddComponent(entt::entity entity, const vke_component::SensorData &data)
@@ -263,10 +417,14 @@ namespace vke_common
     }
 
     Result<void> SceneManager::AddComponent(entt::entity entity, const vke_component::NavMeshTileData &data)
-    { return addComponent<vke_component::NavMeshTile>(entity, data); }
+    {
+        return addComponent<vke_component::NavMeshTile>(entity, data);
+    }
 
     Result<void> SceneManager::AddComponent(entt::entity entity, const vke_component::NavMeshAgentData &data)
-    { return addComponent<vke_component::NavMeshAgent>(entity, data); }
+    {
+        return addComponent<vke_component::NavMeshAgent>(entity, data);
+    }
 
     Result<void> SceneManager::AddComponent(entt::entity entity, ComponentType componentType)
     {
@@ -281,6 +439,28 @@ namespace vke_common
             return AddComponent(entity, CameraData{});
         case ComponentType::RenderableObject:
             return AddComponent(entity, RenderableObjectData::Default());
+        case ComponentType::FixedJoint:
+            return AddComponent(entity, FixedJointData{});
+        case ComponentType::PointJoint:
+            return AddComponent(entity, PointJointData{});
+        case ComponentType::HingeJoint:
+            return AddComponent(entity, HingeJointData{});
+        case ComponentType::SliderJoint:
+            return AddComponent(entity, SliderJointData{});
+        case ComponentType::DistanceJoint:
+            return AddComponent(entity, DistanceJointData{});
+        case ComponentType::ConeJoint:
+            return AddComponent(entity, ConeJointData{});
+        case ComponentType::SwingTwistJoint:
+            return AddComponent(entity, SwingTwistJointData{});
+        case ComponentType::SixDOFJoint:
+            return AddComponent(entity, SixDOFJointData{});
+        case ComponentType::GearJoint:
+            return AddComponent(entity, GearJointData{});
+        case ComponentType::RackAndPinionJoint:
+            return AddComponent(entity, RackAndPinionJointData{});
+        case ComponentType::PulleyJoint:
+            return AddComponent(entity, PulleyJointData{});
         case ComponentType::RigidBody:
             return AddComponent(entity, RigidBodyData{});
         case ComponentType::Sensor:
@@ -368,6 +548,39 @@ namespace vke_common
         case ComponentType::SkeletonAnimator:
             remove.operator()<vke_component::SkeletonAnimator>();
             break;
+        case ComponentType::FixedJoint:
+            remove.operator()<vke_component::FixedJoint>();
+            break;
+        case ComponentType::PointJoint:
+            remove.operator()<vke_component::PointJoint>();
+            break;
+        case ComponentType::HingeJoint:
+            remove.operator()<vke_component::HingeJoint>();
+            break;
+        case ComponentType::SliderJoint:
+            remove.operator()<vke_component::SliderJoint>();
+            break;
+        case ComponentType::DistanceJoint:
+            remove.operator()<vke_component::DistanceJoint>();
+            break;
+        case ComponentType::ConeJoint:
+            remove.operator()<vke_component::ConeJoint>();
+            break;
+        case ComponentType::SwingTwistJoint:
+            remove.operator()<vke_component::SwingTwistJoint>();
+            break;
+        case ComponentType::SixDOFJoint:
+            remove.operator()<vke_component::SixDOFJoint>();
+            break;
+        case ComponentType::GearJoint:
+            remove.operator()<vke_component::GearJoint>();
+            break;
+        case ComponentType::RackAndPinionJoint:
+            remove.operator()<vke_component::RackAndPinionJoint>();
+            break;
+        case ComponentType::PulleyJoint:
+            remove.operator()<vke_component::PulleyJoint>();
+            break;
         case ComponentType::RigidBody:
             remove.operator()<vke_component::RigidBody>();
             break;
@@ -424,6 +637,28 @@ namespace vke_common
             return registry.all_of<vke_component::RenderableObject>(entity);
         case ComponentType::SkeletonAnimator:
             return registry.all_of<vke_component::SkeletonAnimator>(entity);
+        case ComponentType::FixedJoint:
+            return registry.all_of<vke_component::FixedJoint>(entity);
+        case ComponentType::PointJoint:
+            return registry.all_of<vke_component::PointJoint>(entity);
+        case ComponentType::HingeJoint:
+            return registry.all_of<vke_component::HingeJoint>(entity);
+        case ComponentType::SliderJoint:
+            return registry.all_of<vke_component::SliderJoint>(entity);
+        case ComponentType::DistanceJoint:
+            return registry.all_of<vke_component::DistanceJoint>(entity);
+        case ComponentType::ConeJoint:
+            return registry.all_of<vke_component::ConeJoint>(entity);
+        case ComponentType::SwingTwistJoint:
+            return registry.all_of<vke_component::SwingTwistJoint>(entity);
+        case ComponentType::SixDOFJoint:
+            return registry.all_of<vke_component::SixDOFJoint>(entity);
+        case ComponentType::GearJoint:
+            return registry.all_of<vke_component::GearJoint>(entity);
+        case ComponentType::RackAndPinionJoint:
+            return registry.all_of<vke_component::RackAndPinionJoint>(entity);
+        case ComponentType::PulleyJoint:
+            return registry.all_of<vke_component::PulleyJoint>(entity);
         case ComponentType::RigidBody:
             return registry.all_of<vke_component::RigidBody>(entity);
         case ComponentType::Sensor:

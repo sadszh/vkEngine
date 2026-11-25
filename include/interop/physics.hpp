@@ -112,6 +112,188 @@ namespace vke_interop
         int32_t IsSensor;
     };
 
+    struct JointEntityPair
+    {
+        uint32_t first, second;
+    };
+    struct JointLimits
+    {
+        float min, max;
+    };
+    struct JointVectorLimits
+    {
+        Vector3<float> min, max;
+    };
+
+    struct JointInfo
+    {
+        int32_t type, enabled, loaded;
+        uint32_t body1, body2, joint1, joint2;
+    };
+
+    struct JointCommonSettings
+    {
+        int32_t enabled;
+        uint32_t constraintPriority, numVelocityStepsOverride, numPositionStepsOverride;
+        float drawConstraintSize;
+        uint64_t userData;
+    };
+    struct JointSpringSettings
+    {
+        int32_t mode;
+        float frequency, damping;
+    };
+    struct JointMotorSettings
+    {
+        JointSpringSettings springSettings;
+        float minForceLimit, maxForceLimit, minTorqueLimit, maxTorqueLimit;
+    };
+    struct FixedJointSettings
+    {
+        uint32_t body1, body2;
+        JointCommonSettings common;
+        Vector3<double> point1;
+        Vector3<float> axisX1;
+        Vector3<float> axisY1;
+        Vector3<double> point2;
+        Vector3<float> axisX2;
+        Vector3<float> axisY2;
+    };
+    struct PointJointSettings
+    {
+        uint32_t body1, body2;
+        JointCommonSettings common;
+        Vector3<double> point1;
+        Vector3<double> point2;
+    };
+    struct HingeJointSettings
+    {
+        uint32_t body1, body2;
+        JointCommonSettings common;
+        Vector3<double> point1;
+        Vector3<float> hingeAxis1;
+        Vector3<float> normalAxis1;
+        Vector3<double> point2;
+        Vector3<float> hingeAxis2;
+        Vector3<float> normalAxis2;
+        float limitsMin;
+        float limitsMax;
+        JointSpringSettings limitsSpringSettings;
+        float maxFrictionTorque;
+        JointMotorSettings motorSettings;
+    };
+    struct SliderJointSettings
+    {
+        uint32_t body1, body2;
+        JointCommonSettings common;
+        Vector3<double> point1;
+        Vector3<float> sliderAxis1;
+        Vector3<float> normalAxis1;
+        Vector3<double> point2;
+        Vector3<float> sliderAxis2;
+        Vector3<float> normalAxis2;
+        float limitsMin;
+        float limitsMax;
+        JointSpringSettings limitsSpringSettings;
+        float maxFrictionForce;
+        JointMotorSettings motorSettings;
+    };
+    struct DistanceJointSettings
+    {
+        uint32_t body1, body2;
+        JointCommonSettings common;
+        Vector3<double> point1;
+        Vector3<double> point2;
+        float minDistance;
+        float maxDistance;
+        JointSpringSettings limitsSpringSettings;
+    };
+    struct ConeJointSettings
+    {
+        uint32_t body1, body2;
+        JointCommonSettings common;
+        Vector3<double> point1;
+        Vector3<float> twistAxis1;
+        Vector3<double> point2;
+        Vector3<float> twistAxis2;
+        float halfConeAngle;
+    };
+    struct SwingTwistJointSettings
+    {
+        uint32_t body1, body2;
+        JointCommonSettings common;
+        Vector3<double> position1;
+        Vector3<float> twistAxis1;
+        Vector3<float> planeAxis1;
+        Vector3<double> position2;
+        Vector3<float> twistAxis2;
+        Vector3<float> planeAxis2;
+        int32_t swingType;
+        float normalHalfConeAngle;
+        float planeHalfConeAngle;
+        float twistMinAngle;
+        float twistMaxAngle;
+        float maxFrictionTorque;
+        JointMotorSettings swingMotorSettings;
+        JointMotorSettings twistMotorSettings;
+    };
+    struct SixDOFJointSettings
+    {
+        uint32_t body1, body2;
+        JointCommonSettings common;
+        Vector3<double> position1;
+        Vector3<float> axisX1;
+        Vector3<float> axisY1;
+        Vector3<double> position2;
+        Vector3<float> axisX2;
+        Vector3<float> axisY2;
+        float maxFriction[6];
+        int32_t swingType;
+        float limitMin[6];
+        float limitMax[6];
+        JointSpringSettings limitsSpringSettings[3];
+        JointMotorSettings motorSettings[6];
+    };
+    struct GearJointSettings
+    {
+        uint32_t body1, body2;
+        uint32_t joint1, joint2;
+        JointCommonSettings common;
+        Vector3<float> hingeAxis1;
+        Vector3<float> hingeAxis2;
+        float ratio;
+    };
+    struct RackAndPinionJointSettings
+    {
+        uint32_t body1, body2;
+        uint32_t joint1, joint2;
+        JointCommonSettings common;
+        Vector3<float> hingeAxis;
+        Vector3<float> sliderAxis;
+        float ratio;
+    };
+    struct PulleyJointSettings
+    {
+        uint32_t body1, body2;
+        JointCommonSettings common;
+        Vector3<double> bodyPoint1;
+        Vector3<double> fixedPoint1;
+        Vector3<double> bodyPoint2;
+        Vector3<double> fixedPoint2;
+        float ratio;
+        float minLength;
+        float maxLength;
+    };
+
+    struct JointMotor
+    {
+        int32_t states[6];
+        Vector3<float> targetPosition;
+        Quaternion<float> targetOrientation;
+        Vector3<float> targetVelocity;
+        Vector3<float> targetAngularVelocity;
+    };
+
     using GetRigidBodyBodyIDFn = uint32_t(VKE_INTEROP_CDECL *)(uint32_t);
     using GetSensorBodyIDFn = uint32_t(VKE_INTEROP_CDECL *)(uint32_t);
     using ActivateBodyFn = void(VKE_INTEROP_CDECL *)(uint32_t);
@@ -163,7 +345,91 @@ namespace vke_interop
     using PhysicsCollidePointFn = uint32_t(VKE_INTEROP_CDECL *)(const Vector3<float> *, uint32_t, uint32_t, CollidePointHit *, uint32_t);
     using PhysicsCollideShapeFn = uint32_t(VKE_INTEROP_CDECL *)(int32_t, const void *, const Vector3<float> *, const Quaternion<float> *, const Vector3<float> *, uint32_t, uint32_t, CollideShapeHit *, uint32_t);
     using PhysicsCastShapeFn = uint32_t(VKE_INTEROP_CDECL *)(int32_t, const void *, const Vector3<float> *, const Quaternion<float> *, const Vector3<float> *, const Vector3<float> *, float, uint32_t, uint32_t, ShapeCastHit *, uint32_t);
+    using GetJointInfoFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, JointInfo *);
+    using SetJointEnabledFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, int32_t);
+    using GetJointMotorFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, JointMotor *);
+    using SetJointMotorFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, const JointMotor *);
 
+    using GetJointSettingsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, void *);
+    using ConfigureJointFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, const void *);
+
+    using GetJointConstraintPriorityFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, uint32_t *);
+    using SetJointConstraintPriorityFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, uint32_t);
+    using GetJointNumVelocityStepsOverrideFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, uint32_t *);
+    using SetJointNumVelocityStepsOverrideFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, uint32_t);
+    using GetJointNumPositionStepsOverrideFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, uint32_t *);
+    using SetJointNumPositionStepsOverrideFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, uint32_t);
+    using GetJointDrawConstraintSizeFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, float *);
+    using SetJointDrawConstraintSizeFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, float);
+    using GetJointUserDataFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, uint64_t *);
+    using SetJointUserDataFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, uint64_t);
+    using GetJointPoint1Fn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, Vector3<double> *);
+    using SetJointPoint1Fn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, const Vector3<double> *);
+    using GetJointPoint2Fn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, Vector3<double> *);
+    using SetJointPoint2Fn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, const Vector3<double> *);
+    using GetJointLimitsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, JointLimits *);
+    using SetJointLimitsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, const JointLimits *);
+    using GetJointDistanceFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, JointLimits *);
+    using SetJointDistanceFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, const JointLimits *);
+    using GetJointLengthFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, JointLimits *);
+    using SetJointLengthFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, const JointLimits *);
+    using GetJointLimitsSpringSettingsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, JointSpringSettings *);
+    using SetJointLimitsSpringSettingsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, const JointSpringSettings *);
+    using GetJointMaxFrictionTorqueFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, float *);
+    using SetJointMaxFrictionTorqueFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, float);
+    using GetJointMaxFrictionForceFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, float *);
+    using SetJointMaxFrictionForceFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, float);
+    using GetJointMotorSettingsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, JointMotorSettings *);
+    using SetJointMotorSettingsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, const JointMotorSettings *);
+    using GetJointSwingMotorSettingsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, JointMotorSettings *);
+    using SetJointSwingMotorSettingsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, const JointMotorSettings *);
+    using GetJointTwistMotorSettingsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, JointMotorSettings *);
+    using SetJointTwistMotorSettingsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, const JointMotorSettings *);
+    using GetJointHalfConeAngleFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, float *);
+    using SetJointHalfConeAngleFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, float);
+    using GetJointNormalHalfConeAngleFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, float *);
+    using SetJointNormalHalfConeAngleFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, float);
+    using GetJointPlaneHalfConeAngleFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, float *);
+    using SetJointPlaneHalfConeAngleFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, float);
+    using GetJointTwistLimitsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, JointLimits *);
+    using SetJointTwistLimitsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, const JointLimits *);
+    using GetJointTranslationLimitsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, JointVectorLimits *);
+    using SetJointTranslationLimitsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, const JointVectorLimits *);
+    using GetJointRotationLimitsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, JointVectorLimits *);
+    using SetJointRotationLimitsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, const JointVectorLimits *);
+    using GetJointAxisLimitsSpringSettingsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, uint32_t, JointSpringSettings *);
+    using SetJointAxisLimitsSpringSettingsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, uint32_t, const JointSpringSettings *);
+    using GetJointMaxFrictionFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, uint32_t, float *);
+    using SetJointMaxFrictionFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, uint32_t, float);
+    using GetJointAxisMotorSettingsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, uint32_t, JointMotorSettings *);
+    using SetJointAxisMotorSettingsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, uint32_t, const JointMotorSettings *);
+    using GetJointMotorStateFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, int32_t *);
+    using SetJointMotorStateFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, int32_t);
+    using GetJointSwingMotorStateFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, int32_t *);
+    using SetJointSwingMotorStateFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, int32_t);
+    using GetJointTwistMotorStateFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, int32_t *);
+    using SetJointTwistMotorStateFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, int32_t);
+    using GetJointAxisMotorStateFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, uint32_t, int32_t *);
+    using SetJointAxisMotorStateFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, uint32_t, int32_t);
+    using GetJointTargetAngleFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, float *);
+    using SetJointTargetAngleFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, float);
+    using GetJointTargetAngularVelocityFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, float *);
+    using SetJointTargetAngularVelocityFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, float);
+    using GetJointTargetPositionFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, float *);
+    using SetJointTargetPositionFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, float);
+    using GetJointTargetVelocityFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, float *);
+    using SetJointTargetVelocityFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, float);
+    using GetJointTargetPositionCSFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, Vector3<float> *);
+    using SetJointTargetPositionCSFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, const Vector3<float> *);
+    using GetJointTargetVelocityCSFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, Vector3<float> *);
+    using SetJointTargetVelocityCSFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, const Vector3<float> *);
+    using GetJointTargetAngularVelocityCSFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, Vector3<float> *);
+    using SetJointTargetAngularVelocityCSFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, const Vector3<float> *);
+    using GetJointTargetOrientationCSFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, Quaternion<float> *);
+    using SetJointTargetOrientationCSFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, const Quaternion<float> *);
+
+    using SetJointBodiesFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, const JointEntityPair *);
+    using SetJointConstraintsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, const JointEntityPair *);
     uint32_t VKE_INTEROP_CDECL GetRigidBodyBodyID(uint32_t entity);
     uint32_t VKE_INTEROP_CDECL GetSensorBodyID(uint32_t entity);
     void VKE_INTEROP_CDECL ActivateBody(uint32_t bodyID);
@@ -215,6 +481,89 @@ namespace vke_interop
     uint32_t VKE_INTEROP_CDECL PhysicsCollidePoint(const Vector3<float> *point, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, CollidePointHit *hits, uint32_t maxHits);
     uint32_t VKE_INTEROP_CDECL PhysicsCollideShape(int32_t shapeType, const void *shapeParams, const Vector3<float> *position, const Quaternion<float> *rotation, const Vector3<float> *scale, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, CollideShapeHit *hits, uint32_t maxHits);
     uint32_t VKE_INTEROP_CDECL PhysicsCastShape(int32_t shapeType, const void *shapeParams, const Vector3<float> *position, const Quaternion<float> *rotation, const Vector3<float> *scale, const Vector3<float> *direction, float maxDistance, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, ShapeCastHit *hits, uint32_t maxHits);
+    int32_t VKE_INTEROP_CDECL GetJointInfo(uint32_t entity, int32_t type, JointInfo *info);
+    int32_t VKE_INTEROP_CDECL SetJointEnabled(uint32_t entity, int32_t type, int32_t enabled);
+    int32_t VKE_INTEROP_CDECL GetJointMotor(uint32_t entity, int32_t type, JointMotor *motor);
+    int32_t VKE_INTEROP_CDECL SetJointMotor(uint32_t entity, int32_t type, const JointMotor *motor);
+    int32_t VKE_INTEROP_CDECL GetJointSettings(uint32_t entity, int32_t type, void *settings);
+    int32_t VKE_INTEROP_CDECL ConfigureJoint(uint32_t entity, int32_t type, const void *settings);
+    int32_t VKE_INTEROP_CDECL GetJointConstraintPriority(uint32_t entity, int32_t type, uint32_t *value);
+    int32_t VKE_INTEROP_CDECL SetJointConstraintPriority(uint32_t entity, int32_t type, uint32_t value);
+    int32_t VKE_INTEROP_CDECL GetJointNumVelocityStepsOverride(uint32_t entity, int32_t type, uint32_t *value);
+    int32_t VKE_INTEROP_CDECL SetJointNumVelocityStepsOverride(uint32_t entity, int32_t type, uint32_t value);
+    int32_t VKE_INTEROP_CDECL GetJointNumPositionStepsOverride(uint32_t entity, int32_t type, uint32_t *value);
+    int32_t VKE_INTEROP_CDECL SetJointNumPositionStepsOverride(uint32_t entity, int32_t type, uint32_t value);
+    int32_t VKE_INTEROP_CDECL GetJointDrawConstraintSize(uint32_t entity, int32_t type, float *value);
+    int32_t VKE_INTEROP_CDECL SetJointDrawConstraintSize(uint32_t entity, int32_t type, float value);
+    int32_t VKE_INTEROP_CDECL GetJointUserData(uint32_t entity, int32_t type, uint64_t *value);
+    int32_t VKE_INTEROP_CDECL SetJointUserData(uint32_t entity, int32_t type, uint64_t value);
+    int32_t VKE_INTEROP_CDECL GetJointPoint1(uint32_t entity, int32_t type, Vector3<double> *value);
+    int32_t VKE_INTEROP_CDECL SetJointPoint1(uint32_t entity, int32_t type, const Vector3<double> *value);
+    int32_t VKE_INTEROP_CDECL GetJointPoint2(uint32_t entity, int32_t type, Vector3<double> *value);
+    int32_t VKE_INTEROP_CDECL SetJointPoint2(uint32_t entity, int32_t type, const Vector3<double> *value);
+    int32_t VKE_INTEROP_CDECL GetJointLimits(uint32_t entity, int32_t type, JointLimits *value);
+    int32_t VKE_INTEROP_CDECL SetJointLimits(uint32_t entity, int32_t type, const JointLimits *value);
+    int32_t VKE_INTEROP_CDECL GetJointDistance(uint32_t entity, int32_t type, JointLimits *value);
+    int32_t VKE_INTEROP_CDECL SetJointDistance(uint32_t entity, int32_t type, const JointLimits *value);
+    int32_t VKE_INTEROP_CDECL GetJointLength(uint32_t entity, int32_t type, JointLimits *value);
+    int32_t VKE_INTEROP_CDECL SetJointLength(uint32_t entity, int32_t type, const JointLimits *value);
+    int32_t VKE_INTEROP_CDECL GetJointLimitsSpringSettings(uint32_t entity, int32_t type, JointSpringSettings *value);
+    int32_t VKE_INTEROP_CDECL SetJointLimitsSpringSettings(uint32_t entity, int32_t type, const JointSpringSettings *value);
+    int32_t VKE_INTEROP_CDECL GetJointMaxFrictionTorque(uint32_t entity, int32_t type, float *value);
+    int32_t VKE_INTEROP_CDECL SetJointMaxFrictionTorque(uint32_t entity, int32_t type, float value);
+    int32_t VKE_INTEROP_CDECL GetJointMaxFrictionForce(uint32_t entity, int32_t type, float *value);
+    int32_t VKE_INTEROP_CDECL SetJointMaxFrictionForce(uint32_t entity, int32_t type, float value);
+    int32_t VKE_INTEROP_CDECL GetJointMotorSettings(uint32_t entity, int32_t type, JointMotorSettings *value);
+    int32_t VKE_INTEROP_CDECL SetJointMotorSettings(uint32_t entity, int32_t type, const JointMotorSettings *value);
+    int32_t VKE_INTEROP_CDECL GetJointSwingMotorSettings(uint32_t entity, int32_t type, JointMotorSettings *value);
+    int32_t VKE_INTEROP_CDECL SetJointSwingMotorSettings(uint32_t entity, int32_t type, const JointMotorSettings *value);
+    int32_t VKE_INTEROP_CDECL GetJointTwistMotorSettings(uint32_t entity, int32_t type, JointMotorSettings *value);
+    int32_t VKE_INTEROP_CDECL SetJointTwistMotorSettings(uint32_t entity, int32_t type, const JointMotorSettings *value);
+    int32_t VKE_INTEROP_CDECL GetJointHalfConeAngle(uint32_t entity, int32_t type, float *value);
+    int32_t VKE_INTEROP_CDECL SetJointHalfConeAngle(uint32_t entity, int32_t type, float value);
+    int32_t VKE_INTEROP_CDECL GetJointNormalHalfConeAngle(uint32_t entity, int32_t type, float *value);
+    int32_t VKE_INTEROP_CDECL SetJointNormalHalfConeAngle(uint32_t entity, int32_t type, float value);
+    int32_t VKE_INTEROP_CDECL GetJointPlaneHalfConeAngle(uint32_t entity, int32_t type, float *value);
+    int32_t VKE_INTEROP_CDECL SetJointPlaneHalfConeAngle(uint32_t entity, int32_t type, float value);
+    int32_t VKE_INTEROP_CDECL GetJointTwistLimits(uint32_t entity, int32_t type, JointLimits *value);
+    int32_t VKE_INTEROP_CDECL SetJointTwistLimits(uint32_t entity, int32_t type, const JointLimits *value);
+    int32_t VKE_INTEROP_CDECL GetJointTranslationLimits(uint32_t entity, int32_t type, JointVectorLimits *value);
+    int32_t VKE_INTEROP_CDECL SetJointTranslationLimits(uint32_t entity, int32_t type, const JointVectorLimits *value);
+    int32_t VKE_INTEROP_CDECL GetJointRotationLimits(uint32_t entity, int32_t type, JointVectorLimits *value);
+    int32_t VKE_INTEROP_CDECL SetJointRotationLimits(uint32_t entity, int32_t type, const JointVectorLimits *value);
+    int32_t VKE_INTEROP_CDECL GetJointAxisLimitsSpringSettings(uint32_t entity, int32_t type, uint32_t axis, JointSpringSettings *value);
+    int32_t VKE_INTEROP_CDECL SetJointAxisLimitsSpringSettings(uint32_t entity, int32_t type, uint32_t axis, const JointSpringSettings *value);
+    int32_t VKE_INTEROP_CDECL GetJointMaxFriction(uint32_t entity, int32_t type, uint32_t axis, float *value);
+    int32_t VKE_INTEROP_CDECL SetJointMaxFriction(uint32_t entity, int32_t type, uint32_t axis, float value);
+    int32_t VKE_INTEROP_CDECL GetJointAxisMotorSettings(uint32_t entity, int32_t type, uint32_t axis, JointMotorSettings *value);
+    int32_t VKE_INTEROP_CDECL SetJointAxisMotorSettings(uint32_t entity, int32_t type, uint32_t axis, const JointMotorSettings *value);
+    int32_t VKE_INTEROP_CDECL GetJointMotorState(uint32_t entity, int32_t type, int32_t *value);
+    int32_t VKE_INTEROP_CDECL SetJointMotorState(uint32_t entity, int32_t type, int32_t value);
+    int32_t VKE_INTEROP_CDECL GetJointSwingMotorState(uint32_t entity, int32_t type, int32_t *value);
+    int32_t VKE_INTEROP_CDECL SetJointSwingMotorState(uint32_t entity, int32_t type, int32_t value);
+    int32_t VKE_INTEROP_CDECL GetJointTwistMotorState(uint32_t entity, int32_t type, int32_t *value);
+    int32_t VKE_INTEROP_CDECL SetJointTwistMotorState(uint32_t entity, int32_t type, int32_t value);
+    int32_t VKE_INTEROP_CDECL GetJointAxisMotorState(uint32_t entity, int32_t type, uint32_t axis, int32_t *value);
+    int32_t VKE_INTEROP_CDECL SetJointAxisMotorState(uint32_t entity, int32_t type, uint32_t axis, int32_t value);
+    int32_t VKE_INTEROP_CDECL GetJointTargetAngle(uint32_t entity, int32_t type, float *value);
+    int32_t VKE_INTEROP_CDECL SetJointTargetAngle(uint32_t entity, int32_t type, float value);
+    int32_t VKE_INTEROP_CDECL GetJointTargetAngularVelocity(uint32_t entity, int32_t type, float *value);
+    int32_t VKE_INTEROP_CDECL SetJointTargetAngularVelocity(uint32_t entity, int32_t type, float value);
+    int32_t VKE_INTEROP_CDECL GetJointTargetPosition(uint32_t entity, int32_t type, float *value);
+    int32_t VKE_INTEROP_CDECL SetJointTargetPosition(uint32_t entity, int32_t type, float value);
+    int32_t VKE_INTEROP_CDECL GetJointTargetVelocity(uint32_t entity, int32_t type, float *value);
+    int32_t VKE_INTEROP_CDECL SetJointTargetVelocity(uint32_t entity, int32_t type, float value);
+    int32_t VKE_INTEROP_CDECL GetJointTargetPositionCS(uint32_t entity, int32_t type, Vector3<float> *value);
+    int32_t VKE_INTEROP_CDECL SetJointTargetPositionCS(uint32_t entity, int32_t type, const Vector3<float> *value);
+    int32_t VKE_INTEROP_CDECL GetJointTargetVelocityCS(uint32_t entity, int32_t type, Vector3<float> *value);
+    int32_t VKE_INTEROP_CDECL SetJointTargetVelocityCS(uint32_t entity, int32_t type, const Vector3<float> *value);
+    int32_t VKE_INTEROP_CDECL GetJointTargetAngularVelocityCS(uint32_t entity, int32_t type, Vector3<float> *value);
+    int32_t VKE_INTEROP_CDECL SetJointTargetAngularVelocityCS(uint32_t entity, int32_t type, const Vector3<float> *value);
+    int32_t VKE_INTEROP_CDECL GetJointTargetOrientationCS(uint32_t entity, int32_t type, Quaternion<float> *value);
+    int32_t VKE_INTEROP_CDECL SetJointTargetOrientationCS(uint32_t entity, int32_t type, const Quaternion<float> *value);
+
+    int32_t VKE_INTEROP_CDECL SetJointBodies(uint32_t entity, int32_t type, const JointEntityPair *value);
+    int32_t VKE_INTEROP_CDECL SetJointConstraints(uint32_t entity, int32_t type, const JointEntityPair *value);
 }
 
 #endif
