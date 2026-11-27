@@ -132,6 +132,9 @@ namespace vkEngine.EngineCore
         public delegate* unmanaged[Cdecl]<nint, NVec3*, void> GetTriangleVertex3;
         public delegate* unmanaged[Cdecl]<nint, NVec3*, void> GetPlaneNormal;
         public delegate* unmanaged[Cdecl]<nint, float> GetPlaneConstant;
+        public delegate* unmanaged[Cdecl]<NativeCompoundChild*, uint, nint> CreateCompoundShape;
+        public delegate* unmanaged[Cdecl]<nint, uint> GetCompoundChildCount;
+        public delegate* unmanaged[Cdecl]<nint, uint, NVec3*, NQuat*, PhysicsShapeType*, nint> GetCompoundChild;
         public delegate* unmanaged[Cdecl]<UInt32, PhysicsShapeType*, nint> GetBodyShape;
         public delegate* unmanaged[Cdecl]<UInt32, UInt32, nint, Int32> SetRigidBodyShape;
         public delegate* unmanaged[Cdecl]<nint, NVec3*, NQuat*, NVec3*, UInt32, UInt32, CollideShapeHit*, UInt32, UInt32> PhysicsCollideShape;

@@ -9,7 +9,8 @@ namespace vkEngine.EngineCore
         Capsule,
         Cylinder,
         Triangle,
-        Plane
+        Plane,
+        Compound
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -53,6 +54,16 @@ namespace vkEngine.EngineCore
         public float Constant;
     }
 
+    [StructLayout(LayoutKind.Sequential)]
+    public struct NativeCompoundChild
+    {
+        public nint Shape;
+        public NVec3 Position;
+        public NQuat Rotation;
+    }
+
+    public readonly record struct CompoundShapeChild(PhysicsShape Shape, NVec3 Position, NQuat Rotation);
+
     public class PhysicsShape
     {
         internal NativeReferenceHandle Reference { get; }
@@ -66,6 +77,11 @@ namespace vkEngine.EngineCore
         {
             PhysicsShapeType type;
             var reference = new NativeReferenceHandle(NativeFunctionRegistry.Functions.GetBodyShape(bodyID, &type));
+            return Wrap(reference, type);
+        }
+
+        internal static PhysicsShape Wrap(NativeReferenceHandle reference, PhysicsShapeType type)
+        {
             return type switch
             {
                 PhysicsShapeType.Sphere => new SphereShape(reference),
@@ -74,6 +90,7 @@ namespace vkEngine.EngineCore
                 PhysicsShapeType.Cylinder => new CylinderShape(reference),
                 PhysicsShapeType.Triangle => new TriangleShape(reference),
                 PhysicsShapeType.Plane => new PlaneShape(reference),
+                PhysicsShapeType.Compound => new CompoundShape(reference),
                 _ => new PhysicsShape(reference)
             };
         }
@@ -155,4 +172,43 @@ namespace vkEngine.EngineCore
         public PlaneShape(NVec3 normal, float constant)
             : base(Create(PhysicsShapeType.Plane, new NativePlaneShape { Normal = normal, Constant = constant })) { }
     }
+    public sealed class CompoundShape : PhysicsShape
+    {
+        internal CompoundShape(NativeReferenceHandle reference) : base(reference) { }
+
+        public CompoundShape(params CompoundShapeChild[] children) : base(CreateCompound(children)) { }
+
+        private static unsafe NativeReferenceHandle CreateCompound(CompoundShapeChild[] children)
+        {
+            ArgumentNullException.ThrowIfNull(children);
+            if (children.Length < 2) throw new ArgumentException("A compound requires at least two children.", nameof(children));
+            var native = new NativeCompoundChild[children.Length];
+            var held = new bool[children.Length];
+            try
+            {
+                for (int i = 0; i < children.Length; ++i)
+                {
+                    ArgumentNullException.ThrowIfNull(children[i].Shape);
+                    children[i].Shape.Reference.DangerousAddRef(ref held[i]);
+                    native[i] = new NativeCompoundChild { Shape = children[i].Shape.Reference.DangerousGetHandle(), Position = children[i].Position, Rotation = children[i].Rotation };
+                }
+                fixed (NativeCompoundChild* ptr = native)
+                    return new NativeReferenceHandle(NativeFunctionRegistry.Functions.CreateCompoundShape(ptr, (uint)native.Length));
+            }
+            finally
+            {
+                for (int i = 0; i < children.Length; ++i)
+                    if (held[i]) children[i].Shape.Reference.DangerousRelease();
+            }
+        }
+
+        public int Count => checked((int)PhysicsShapeInterop.GetCompoundChildCount(Reference));
+
+        public CompoundShapeChild GetChild(int index)
+        {
+            if (index < 0 || index >= Count) throw new ArgumentOutOfRangeException(nameof(index));
+            return PhysicsShapeInterop.GetCompoundChild(Reference, (uint)index);
+        }
+    }
+
 }

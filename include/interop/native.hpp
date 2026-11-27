@@ -186,6 +186,9 @@ namespace vke_interop
         GetTriangleVertex3Fn GetTriangleVertex3;
         GetPlaneNormalFn GetPlaneNormal;
         GetPlaneConstantFn GetPlaneConstant;
+        CreateCompoundShapeFn CreateCompoundShape;
+        GetCompoundChildCountFn GetCompoundChildCount;
+        GetCompoundChildFn GetCompoundChild;
         GetBodyShapeFn GetBodyShape;
         SetRigidBodyShapeFn SetRigidBodyShape;
         PhysicsCollideShapeFn PhysicsCollideShape;

@@ -136,7 +136,9 @@ namespace vke_component
             if (settings.GetShape() == shape.GetPtr())
                 return true;
 
-            const bool hasVolume = !shape->MustBeStatic() && shape->GetSubType() != JPH::EShapeSubType::Triangle;
+            const auto subtype = shape->GetSubType();
+            const bool hasVolume = !shape->MustBeStatic() && subtype != JPH::EShapeSubType::Triangle &&
+                                   (subtype != JPH::EShapeSubType::StaticCompound || shape->GetMassProperties().mMass > 0.0f);
             if (settings.mMotionType != JPH::EMotionType::Static && !hasVolume)
                 return false;
 

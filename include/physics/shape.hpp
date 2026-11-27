@@ -9,7 +9,11 @@
 #include <Jolt/Physics/Collision/Shape/CylinderShape.h>
 #include <Jolt/Physics/Collision/Shape/TriangleShape.h>
 #include <Jolt/Physics/Collision/Shape/PlaneShape.h>
+#include <Jolt/Physics/Collision/Shape/StaticCompoundShape.h>
 #include <glm/vec3.hpp>
+#include <glm/vec4.hpp>
+#include <vector>
+#include <bit>
 #include <optional>
 
 namespace vke_physics
@@ -22,6 +26,7 @@ namespace vke_physics
         PHYSICS_SHAPE_CYLINDER,
         PHYSICS_SHAPE_TRIANGLE,
         PHYSICS_SHAPE_PLANE,
+        PHYSICS_SHAPE_COMPOUND,
     };
 
     struct PhyscisShapeData
@@ -35,28 +40,56 @@ namespace vke_physics
         glm::vec3 v3{0.0f};
         glm::vec3 normal{0.0f, 1.0f, 0.0f};
         float c = 0.0f;
+        glm::vec3 position{0.0f};
+        glm::vec4 rotation{0.0f, 0.0f, 0.0f, 1.0f};
+        std::vector<PhyscisShapeData> children;
 
         // Call before constructing from JSON; asset checks happen in LoadAssets where applicable.
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json, unsigned int subShapeBits = 0)
         {
             using namespace vke_common::json_validation;
-            if (!json.is_object() || !json.contains("type") || !Unsigned(json["type"], 5))
+            if (!json.is_object() || !json.contains("type") || !Unsigned(json["type"], 6))
                 return std::unexpected("invalid physics shape type");
             const int type = json["type"].get<int>();
             for (const auto *key : {"radius", "halfHeight", "c"})
-                if (json.contains(key) && !Number(json[key])) return std::unexpected(std::string("invalid shape ") + key);
+                if (json.contains(key) && !Number(json[key]))
+                    return std::unexpected(std::string("invalid shape ") + key);
             for (const auto *key : {"halfExtent", "v1", "v2", "v3", "normal"})
-                if (json.contains(key) && !Vector(json[key], 3)) return std::unexpected(std::string("invalid shape ") + key);
+                if (json.contains(key) && !Vector(json[key], 3))
+                    return std::unexpected(std::string("invalid shape ") + key);
             if ((type == 0 || type == 2 || type == 3) && (!json.contains("radius") || json["radius"].get<float>() <= 0))
                 return std::unexpected("shape requires positive radius");
             if ((type == 2 || type == 3) && (!json.contains("halfHeight") || json["halfHeight"].get<float>() < 0))
                 return std::unexpected("shape requires nonnegative halfHeight");
-            if (type == 1 && (!json.contains("halfExtent") || std::any_of(json["halfExtent"].begin(), json["halfExtent"].end(), [](const auto &x) { return x.template get<float>() <= 0; })))
+            if (type == 1 && (!json.contains("halfExtent") || std::any_of(json["halfExtent"].begin(), json["halfExtent"].end(), [](const auto &x)
+                                                                          { return x.template get<float>() <= 0; })))
                 return std::unexpected("box requires positive halfExtent");
             if (type == 4 && (!json.contains("v1") || !json.contains("v2") || !json.contains("v3")))
                 return std::unexpected("triangle requires v1, v2 and v3");
             if (type == 5 && (!json.contains("normal") || !json.contains("c")))
                 return std::unexpected("plane requires normal and c");
+            if (type == PHYSICS_SHAPE_COMPOUND)
+            {
+                if (!json.contains("children") || !json["children"].is_array() || json["children"].size() < 2)
+                    return std::unexpected("compound requires at least two children");
+                subShapeBits += static_cast<unsigned int>(std::bit_width(json["children"].size() - 1));
+                if (subShapeBits > JPH::SubShapeID::MaxBits)
+                    return std::unexpected("compound hierarchy exceeds subshape ID capacity");
+                for (const auto &child : json["children"])
+                {
+                    if (!child.is_object() || !child.contains("shape") || !child.contains("position") || !child.contains("rotation") ||
+                        !Vector(child["position"], 3) || !Vector(child["rotation"], 4))
+                        return std::unexpected("invalid compound child");
+                    auto result = ValidateJSON(child["shape"], subShapeBits);
+                    if (!result)
+                        return result;
+                    float length = 0.0f;
+                    for (const auto &v : child["rotation"])
+                        length += v.get<float>() * v.get<float>();
+                    if (!std::isfinite(length) || length < 1.0e-12f)
+                        return std::unexpected("invalid compound child rotation");
+                }
+            }
             return {};
         }
 
@@ -101,6 +134,15 @@ namespace vke_physics
                     json["normal"][2].get<float>());
                 c = json["c"];
                 break;
+            case PHYSICS_SHAPE_COMPOUND:
+                for (const auto &child : json["children"])
+                {
+                    PhyscisShapeData data(child["shape"]);
+                    data.position = {child["position"][0], child["position"][1], child["position"][2]};
+                    data.rotation = {child["rotation"][0], child["rotation"][1], child["rotation"][2], child["rotation"][3]};
+                    children.push_back(std::move(data));
+                }
+                break;
             default:
                 break;
             }
@@ -131,6 +173,11 @@ namespace vke_physics
                 json["normal"] = {normal.x, normal.y, normal.z};
                 json["c"] = c;
                 break;
+            case PHYSICS_SHAPE_COMPOUND:
+                json["children"] = nlohmann::json::array();
+                for (const auto &child : children)
+                    json["children"].push_back({{"shape", child.ToJSON()}, {"position", {child.position.x, child.position.y, child.position.z}}, {"rotation", {child.rotation.x, child.rotation.y, child.rotation.z, child.rotation.w}}});
+                break;
             default:
                 break;
             }
@@ -142,13 +189,22 @@ namespace vke_physics
     {
         switch (subtype)
         {
-        case JPH::EShapeSubType::Sphere: return PHYSICS_SHAPE_SPHERE;
-        case JPH::EShapeSubType::Box: return PHYSICS_SHAPE_BOX;
-        case JPH::EShapeSubType::Capsule: return PHYSICS_SHAPE_CAPSULE;
-        case JPH::EShapeSubType::Cylinder: return PHYSICS_SHAPE_CYLINDER;
-        case JPH::EShapeSubType::Triangle: return PHYSICS_SHAPE_TRIANGLE;
-        case JPH::EShapeSubType::Plane: return PHYSICS_SHAPE_PLANE;
-        default: return std::nullopt;
+        case JPH::EShapeSubType::Sphere:
+            return PHYSICS_SHAPE_SPHERE;
+        case JPH::EShapeSubType::Box:
+            return PHYSICS_SHAPE_BOX;
+        case JPH::EShapeSubType::Capsule:
+            return PHYSICS_SHAPE_CAPSULE;
+        case JPH::EShapeSubType::Cylinder:
+            return PHYSICS_SHAPE_CYLINDER;
+        case JPH::EShapeSubType::Triangle:
+            return PHYSICS_SHAPE_TRIANGLE;
+        case JPH::EShapeSubType::Plane:
+            return PHYSICS_SHAPE_PLANE;
+        case JPH::EShapeSubType::StaticCompound:
+            return PHYSICS_SHAPE_COMPOUND;
+        default:
+            return std::nullopt;
         }
     }
 
@@ -196,6 +252,20 @@ namespace vke_physics
                 shapeRef = new JPH::PlaneShape(
                     JPH::Plane(JPH::Vec3Arg(data.normal.x, data.normal.y, data.normal.z), data.c));
                 break;
+            case PHYSICS_SHAPE_COMPOUND:
+            {
+                JPH::StaticCompoundShapeSettings settings;
+                for (const auto &child : data.children)
+                {
+                    PhyscisShape shape(child);
+                    settings.AddShape(JPH::Vec3(child.position.x, child.position.y, child.position.z),
+                                      JPH::Quat(child.rotation.x, child.rotation.y, child.rotation.z, child.rotation.w).Normalized(), shape.shapeRef);
+                }
+                auto result = settings.Create();
+                VKE_FATAL_IF(result.HasError(), "Failed to create compound shape: {}", result.GetError().c_str())
+                shapeRef = result.Get();
+                break;
+            }
             default:
                 break;
             }
@@ -256,6 +326,21 @@ namespace vke_physics
                 const JPH::Vec3 normal = plane.GetNormal();
                 data.normal = {normal.GetX(), normal.GetY(), normal.GetZ()};
                 data.c = plane.GetConstant();
+                break;
+            }
+            case PHYSICS_SHAPE_COMPOUND:
+            {
+                const auto *compound = static_cast<const JPH::CompoundShape *>(shapeRef.GetPtr());
+                for (const auto &child : compound->GetSubShapes())
+                {
+                    PhyscisShapeData childData;
+                    PhyscisShape(child.mShape).FillData(childData);
+                    const auto rotation = child.GetRotation();
+                    const auto position = child.GetPositionCOM() + compound->GetCenterOfMass() - rotation * child.mShape->GetCenterOfMass();
+                    childData.position = {position.GetX(), position.GetY(), position.GetZ()};
+                    childData.rotation = {rotation.GetX(), rotation.GetY(), rotation.GetZ(), rotation.GetW()};
+                    data.children.push_back(std::move(childData));
+                }
                 break;
             }
             default:

@@ -79,6 +79,22 @@ namespace vkEngine.EngineCore
             return call(shape);
         }
 
+        internal static uint GetCompoundChildCount(NativeReferenceHandle shape)
+        {
+            var call = (delegate* unmanaged[Cdecl]<NativeReferenceHandle, uint>)NativeFunctionRegistry.Functions.GetCompoundChildCount;
+            return call(shape);
+        }
+
+        internal static CompoundShapeChild GetCompoundChild(NativeReferenceHandle shape, uint index)
+        {
+            var call = (delegate* unmanaged[Cdecl]<NativeReferenceHandle, uint, NVec3*, NQuat*, PhysicsShapeType*, nint>)NativeFunctionRegistry.Functions.GetCompoundChild;
+            NVec3 position;
+            NQuat rotation;
+            PhysicsShapeType type;
+            var reference = new NativeReferenceHandle(call(shape, index, &position, &rotation, &type));
+            return new CompoundShapeChild(PhysicsShape.Wrap(reference, type), position, rotation);
+        }
+
         internal static int SetRigidBodyShape(uint entity, uint bodyID, NativeReferenceHandle shape)
         {
             var call = (delegate* unmanaged[Cdecl]<uint, uint, NativeReferenceHandle, int>)NativeFunctionRegistry.Functions.SetRigidBodyShape;

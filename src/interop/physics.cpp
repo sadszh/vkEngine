@@ -152,6 +152,45 @@ namespace vke_interop
         return static_cast<const JPH::PlaneShape *>((*reference)->GetPtr())->GetPlane().GetConstant();
     }
 
+    ShapeReference *VKE_INTEROP_CDECL CreateCompoundShape(const NativeCompoundChild *children, uint32_t count)
+    {
+        if (!children || count < 2)
+            return nullptr;
+        JPH::StaticCompoundShapeSettings settings;
+        for (uint32_t i = 0; i < count; ++i)
+        {
+            if (!children[i].Shape || !(**children[i].Shape))
+                return nullptr;
+            const auto &r = children[i].Rotation;
+            JPH::Quat rotation(r.x, r.y, r.z, r.w);
+            if (!std::isfinite(rotation.LengthSq()) || rotation.LengthSq() < 1.0e-12f ||
+                !std::isfinite(children[i].Position.x) || !std::isfinite(children[i].Position.y) || !std::isfinite(children[i].Position.z))
+                return nullptr;
+            settings.AddShape(ToJoltVec3(children[i].Position), rotation.Normalized(), (**children[i].Shape).GetPtr());
+        }
+        auto result = settings.Create();
+        return result.HasError() ? nullptr : ShapeReference::Create(result.Get());
+    }
+
+    uint32_t VKE_INTEROP_CDECL GetCompoundChildCount(const ShapeReference *reference)
+    {
+        return static_cast<const JPH::CompoundShape *>((*reference)->GetPtr())->GetNumSubShapes();
+    }
+
+    ShapeReference *VKE_INTEROP_CDECL GetCompoundChild(const ShapeReference *reference, uint32_t index, Vector3<float> *position, Quaternion<float> *rotation, int32_t *type)
+    {
+        const auto *compound = static_cast<const JPH::CompoundShape *>((*reference)->GetPtr());
+        if (index >= compound->GetNumSubShapes())
+            return nullptr;
+        const auto &child = compound->GetSubShape(index);
+        const auto q = child.GetRotation();
+        *position = ToInterop(child.GetPositionCOM() + compound->GetCenterOfMass() - q * child.mShape->GetCenterOfMass());
+        *rotation = {q.GetX(), q.GetY(), q.GetZ(), q.GetW()};
+        const auto shapeType = vke_physics::GetPhysicsShapeType(child.mShape->GetSubType());
+        *type = shapeType ? static_cast<int32_t>(*shapeType) : -1;
+        return ShapeReference::Create(child.mShape);
+    }
+
     ShapeReference *VKE_INTEROP_CDECL GetBodyShape(uint32_t bodyID, int32_t *shapeType)
     {
         const auto shape = vke_physics::PhysicsManager::GetBodyInterface().GetShape(ToBodyID(bodyID));

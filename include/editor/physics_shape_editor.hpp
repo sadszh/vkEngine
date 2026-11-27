@@ -24,6 +24,15 @@ namespace vke_editor
             return new JPH::TriangleShape(JPH::Vec3(0.0f, 0.0f, 0.0f), JPH::Vec3(1.0f, 0.0f, 0.0f), JPH::Vec3(0.0f, 1.0f, 0.0f));
         case vke_physics::PHYSICS_SHAPE_PLANE:
             return new JPH::PlaneShape(JPH::Plane(JPH::Vec3(0.0f, 1.0f, 0.0f), 0.0f));
+        case vke_physics::PHYSICS_SHAPE_COMPOUND:
+        {
+            vke_physics::PhyscisShapeData data;
+            data.type = type;
+            data.children.resize(2);
+            data.children[0].position.x = -0.5f;
+            data.children[1].position.x = 0.5f;
+            return vke_physics::PhyscisShape(data).shapeRef;
+        }
         default:
             return nullptr;
         }
@@ -34,7 +43,8 @@ namespace vke_editor
         return type == vke_physics::PHYSICS_SHAPE_SPHERE ||
                type == vke_physics::PHYSICS_SHAPE_BOX ||
                type == vke_physics::PHYSICS_SHAPE_CAPSULE ||
-               type == vke_physics::PHYSICS_SHAPE_CYLINDER;
+               type == vke_physics::PHYSICS_SHAPE_CYLINDER ||
+               type == vke_physics::PHYSICS_SHAPE_COMPOUND;
     }
 
     static JPH::ShapeRefC DrawPhysicsShapeEditor(const char *id, const JPH::Shape *currentShape,
@@ -44,20 +54,27 @@ namespace vke_editor
         ImGui::PushID(id);
 
         int shapeType = static_cast<int>(shape.type);
-        const char *shapeTypeItems[] = {"Sphere", "Box", "Capsule", "Cylinder", "Triangle", "Plane"};
-        const int shapeTypeCount = allowStaticOnlyShapes ? IM_ARRAYSIZE(shapeTypeItems) : 4;
-        if (!allowStaticOnlyShapes && !IsDynamicBodyShape(shape.type))
+        const char *shapeTypeItems[] = {"Sphere", "Box", "Capsule", "Cylinder", "Triangle", "Plane", "Compound"};
+        if (!allowStaticOnlyShapes && (!IsDynamicBodyShape(shape.type) || shape.shapeRef->MustBeStatic()))
         {
             shape.type = vke_physics::PHYSICS_SHAPE_BOX;
             shape.shapeRef = CreateEditorShape(shape.type);
             shapeType = static_cast<int>(shape.type);
         }
 
-        if (ImGui::Combo("Shape Type", &shapeType, shapeTypeItems, shapeTypeCount))
+        if (ImGui::BeginCombo("Shape Type", shapeTypeItems[shapeType]))
         {
-            shapeType = std::clamp(shapeType, 0, static_cast<int>(vke_physics::PHYSICS_SHAPE_PLANE));
-            shape.type = static_cast<vke_physics::PhyscisShapeType>(shapeType);
-            shape.shapeRef = CreateEditorShape(shape.type);
+            for (int i = 0; i < IM_ARRAYSIZE(shapeTypeItems); ++i)
+            {
+                if (!allowStaticOnlyShapes && !IsDynamicBodyShape(static_cast<vke_physics::PhyscisShapeType>(i)))
+                    continue;
+                if (ImGui::Selectable(shapeTypeItems[i], i == shapeType))
+                {
+                    shape.type = static_cast<vke_physics::PhyscisShapeType>(i);
+                    shape.shapeRef = CreateEditorShape(shape.type);
+                }
+            }
+            ImGui::EndCombo();
         }
 
         const auto type = shape.type;
@@ -157,6 +174,59 @@ namespace vke_editor
                 }
                 shape.shapeRef = new JPH::PlaneShape(JPH::Plane(JPH::Vec3(normal[0] / length, normal[1] / length, normal[2] / length), constant));
             }
+            break;
+        }
+        case vke_physics::PHYSICS_SHAPE_COMPOUND:
+        {
+            vke_physics::PhyscisShapeData data;
+            shape.FillData(data);
+            bool changed = false;
+            int removeIndex = -1;
+            const auto *compound = static_cast<const JPH::CompoundShape *>(shape.shapeRef.GetPtr());
+            for (size_t i = 0; i < data.children.size(); ++i)
+            {
+                ImGui::PushID(static_cast<int>(i));
+                if (ImGui::TreeNode("Child", "Child %d", static_cast<int>(i)))
+                {
+                    auto &child = data.children[i];
+                    changed |= ImGui::InputFloat3("Position", &child.position.x);
+                    if (ImGui::InputFloat4("Rotation (x, y, z, w)", &child.rotation.x))
+                    {
+                        float length = std::sqrt(child.rotation.x * child.rotation.x + child.rotation.y * child.rotation.y +
+                                                 child.rotation.z * child.rotation.z + child.rotation.w * child.rotation.w);
+                        if (length > 0.0001f)
+                            child.rotation /= length;
+                        else
+                            child.rotation = {0.0f, 0.0f, 0.0f, 1.0f};
+                        changed = true;
+                    }
+                    if (auto replacement = DrawPhysicsShapeEditor("Shape", compound->GetSubShape(static_cast<JPH::uint>(i)).mShape, allowStaticOnlyShapes))
+                    {
+                        auto position = child.position;
+                        auto rotation = child.rotation;
+                        vke_physics::PhyscisShape(replacement).FillData(child);
+                        child.position = position;
+                        child.rotation = rotation;
+                        changed = true;
+                    }
+                    if (data.children.size() > 2 && ImGui::Button("Remove child"))
+                        removeIndex = static_cast<int>(i);
+                    ImGui::TreePop();
+                }
+                ImGui::PopID();
+            }
+            if (removeIndex >= 0)
+            {
+                data.children.erase(data.children.begin() + removeIndex);
+                changed = true;
+            }
+            if (ImGui::Button("Add child"))
+            {
+                data.children.emplace_back();
+                changed = true;
+            }
+            if (changed)
+                shape.shapeRef = vke_physics::PhyscisShape(data).shapeRef;
             break;
         }
         default:

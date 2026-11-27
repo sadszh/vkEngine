@@ -9,7 +9,8 @@
 namespace JPH
 {
     class Shape;
-    template <class T> class RefConst;
+    template <class T>
+    class RefConst;
 }
 
 namespace vke_interop
@@ -66,6 +67,13 @@ namespace vke_interop
     {
         Vector3<float> Normal;
         float Constant;
+    };
+
+    struct NativeCompoundChild
+    {
+        const ShapeReference *Shape;
+        Vector3<float> Position;
+        Quaternion<float> Rotation;
     };
 
     struct CollidePointHit
@@ -363,6 +371,9 @@ namespace vke_interop
     using GetTriangleVertex2Fn = void(VKE_INTEROP_CDECL *)(const ShapeReference *, Vector3<float> *);
     using GetTriangleVertex3Fn = void(VKE_INTEROP_CDECL *)(const ShapeReference *, Vector3<float> *);
     using GetPlaneNormalFn = void(VKE_INTEROP_CDECL *)(const ShapeReference *, Vector3<float> *);
+    using CreateCompoundShapeFn = ShapeReference *(VKE_INTEROP_CDECL *)(const NativeCompoundChild *, uint32_t);
+    using GetCompoundChildCountFn = uint32_t(VKE_INTEROP_CDECL *)(const ShapeReference *);
+    using GetCompoundChildFn = ShapeReference *(VKE_INTEROP_CDECL *)(const ShapeReference *, uint32_t, Vector3<float> *, Quaternion<float> *, int32_t *);
     using GetPlaneConstantFn = float(VKE_INTEROP_CDECL *)(const ShapeReference *);
     using GetBodyShapeFn = ShapeReference *(VKE_INTEROP_CDECL *)(uint32_t, int32_t *);
     using SetRigidBodyShapeFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, uint32_t, const ShapeReference *);
@@ -513,6 +524,9 @@ namespace vke_interop
     void VKE_INTEROP_CDECL GetTriangleVertex2(const ShapeReference *reference, Vector3<float> *value);
     void VKE_INTEROP_CDECL GetTriangleVertex3(const ShapeReference *reference, Vector3<float> *value);
     void VKE_INTEROP_CDECL GetPlaneNormal(const ShapeReference *reference, Vector3<float> *value);
+    ShapeReference *VKE_INTEROP_CDECL CreateCompoundShape(const NativeCompoundChild *children, uint32_t count);
+    uint32_t VKE_INTEROP_CDECL GetCompoundChildCount(const ShapeReference *reference);
+    ShapeReference *VKE_INTEROP_CDECL GetCompoundChild(const ShapeReference *reference, uint32_t index, Vector3<float> *position, Quaternion<float> *rotation, int32_t *type);
     float VKE_INTEROP_CDECL GetPlaneConstant(const ShapeReference *reference);
     ShapeReference *VKE_INTEROP_CDECL GetBodyShape(uint32_t bodyID, int32_t *shapeType);
     int32_t VKE_INTEROP_CDECL SetRigidBodyShape(uint32_t entity, uint32_t bodyID, const ShapeReference *shape);
