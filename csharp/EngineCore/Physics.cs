@@ -125,8 +125,8 @@ namespace vkEngine.EngineCore
         private static delegate* unmanaged[Cdecl]<UInt32, UInt32, Int32> getObjectVsBroadPhaseLayerCollision;
         private static delegate* unmanaged[Cdecl]<UInt32> getContactEventCount;
         private static delegate* unmanaged[Cdecl]<NativeContactEvent*, UInt32, UInt32> getContactEvents;
-        private static delegate* unmanaged[Cdecl]<NVec3*, NVec3*, float, UInt32, UInt32, RaycastHit*, Int32> raycast;
-        private static delegate* unmanaged[Cdecl]<NVec3*, NVec3*, float, UInt32, UInt32, RaycastHit*, UInt32, UInt32> raycastAll;
+        private static delegate* unmanaged[Cdecl]<NVec3*, NVec3*, float, UInt32, UInt32, UInt32, Int32, RaycastHit*, Int32> raycast;
+        private static delegate* unmanaged[Cdecl]<NVec3*, NVec3*, float, UInt32, UInt32, UInt32, Int32, RaycastHit*, UInt32, UInt32> raycastAll;
         private static delegate* unmanaged[Cdecl]<NVec3*, UInt32, UInt32, CollidePointHit*, UInt32, UInt32> collidePoint;
 
         internal static void RegisterNativeFunctions(NativeFunctions* functions)
@@ -253,17 +253,17 @@ namespace vkEngine.EngineCore
             };
         }
 
-        public static bool Raycast(NVec3 origin, NVec3 direction, float maxDistance, out RaycastHit hit, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static bool Raycast(NVec3 origin, NVec3 direction, float maxDistance, out RaycastHit hit, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
             NVec3 nativeOrigin = origin;
             NVec3 nativeDirection = direction;
             RaycastHit nativeHit = default;
-            bool hadHit = raycast(&nativeOrigin, &nativeDirection, maxDistance, broadPhaseLayerMask, objectLayerMask, &nativeHit) != 0;
+            bool hadHit = raycast(&nativeOrigin, &nativeDirection, maxDistance, broadPhaseLayerMask, objectLayerMask, ignoreEntity ?? UInt32.MaxValue, includeSensors ? 1 : 0, &nativeHit) != 0;
             hit = nativeHit;
             return hadHit;
         }
 
-        public static RaycastHit[] RaycastAll(NVec3 origin, NVec3 direction, float maxDistance, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static RaycastHit[] RaycastAll(NVec3 origin, NVec3 direction, float maxDistance, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
             if (maxHits <= 0)
                 return Array.Empty<RaycastHit>();
@@ -274,7 +274,7 @@ namespace vkEngine.EngineCore
             int count;
             fixed (RaycastHit* nativeResults = results)
             {
-                count = (int)raycastAll(&nativeOrigin, &nativeDirection, maxDistance, broadPhaseLayerMask, objectLayerMask, nativeResults, (UInt32)results.Length);
+                count = (int)raycastAll(&nativeOrigin, &nativeDirection, maxDistance, broadPhaseLayerMask, objectLayerMask, ignoreEntity ?? UInt32.MaxValue, includeSensors ? 1 : 0, nativeResults, (UInt32)results.Length);
             }
 
             if (count == results.Length)
@@ -425,12 +425,12 @@ namespace vkEngine.EngineCore
             return results.Length > 0;
         }
 
-        public static ShapeCastHit[] CastShape(PhysicsShape shape, NVec3 position, NQuat rotation, NVec3 direction, float maxDistance, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static ShapeCastHit[] CastShape(PhysicsShape shape, NVec3 position, NQuat rotation, NVec3 direction, float maxDistance, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
-            return CastShape(shape, position, rotation, NVec3.One, direction, maxDistance, maxHits, broadPhaseLayerMask, objectLayerMask);
+            return CastShape(shape, position, rotation, NVec3.One, direction, maxDistance, maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors);
         }
 
-        public static ShapeCastHit[] CastShape(PhysicsShape shape, NVec3 position, NQuat rotation, NVec3 scale, NVec3 direction, float maxDistance, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static ShapeCastHit[] CastShape(PhysicsShape shape, NVec3 position, NQuat rotation, NVec3 scale, NVec3 direction, float maxDistance, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
             if (maxHits <= 0)
                 return Array.Empty<ShapeCastHit>();
@@ -445,7 +445,7 @@ namespace vkEngine.EngineCore
             NVec3 nativeDirection = direction;
             int count;
             fixed (ShapeCastHit* nativeResults = results)
-                count = (int)PhysicsShapeInterop.CastShape(shape.Reference, &nativePosition, &nativeRotation, &nativeScale, &nativeDirection, maxDistance, broadPhaseLayerMask, objectLayerMask, nativeResults, (UInt32)results.Length);
+                count = (int)PhysicsShapeInterop.CastShape(shape.Reference, &nativePosition, &nativeRotation, &nativeScale, &nativeDirection, maxDistance, broadPhaseLayerMask, objectLayerMask, ignoreEntity ?? UInt32.MaxValue, includeSensors ? 1 : 0, nativeResults, (UInt32)results.Length);
 
             if (count == results.Length)
                 return results;
@@ -454,41 +454,41 @@ namespace vkEngine.EngineCore
             return results;
         }
 
-        public static ShapeCastHit[] CastSphere(NVec3 position, float radius, NVec3 direction, float maxDistance, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static ShapeCastHit[] CastSphere(NVec3 position, float radius, NVec3 direction, float maxDistance, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
             if (maxHits <= 0)
                 return Array.Empty<ShapeCastHit>();
 
             var shape = new SphereShape(radius);
-            return CastShape(shape, position, NQuat.Identity, direction, maxDistance, maxHits, broadPhaseLayerMask, objectLayerMask);
+            return CastShape(shape, position, NQuat.Identity, direction, maxDistance, maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors);
         }
 
-        public static ShapeCastHit[] CastBox(NVec3 position, NVec3 halfExtent, NVec3 direction, float maxDistance, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static ShapeCastHit[] CastBox(NVec3 position, NVec3 halfExtent, NVec3 direction, float maxDistance, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
-            return CastBox(position, halfExtent, NQuat.Identity, direction, maxDistance, maxHits, broadPhaseLayerMask, objectLayerMask);
+            return CastBox(position, halfExtent, NQuat.Identity, direction, maxDistance, maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors);
         }
 
-        public static ShapeCastHit[] CastBox(NVec3 position, NVec3 halfExtent, NQuat rotation, NVec3 direction, float maxDistance, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static ShapeCastHit[] CastBox(NVec3 position, NVec3 halfExtent, NQuat rotation, NVec3 direction, float maxDistance, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
             if (maxHits <= 0)
                 return Array.Empty<ShapeCastHit>();
 
             var shape = new BoxShape(halfExtent);
-            return CastShape(shape, position, rotation, direction, maxDistance, maxHits, broadPhaseLayerMask, objectLayerMask);
+            return CastShape(shape, position, rotation, direction, maxDistance, maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors);
         }
 
-        public static ShapeCastHit[] CastCapsule(NVec3 position, float halfHeight, float radius, NVec3 direction, float maxDistance, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static ShapeCastHit[] CastCapsule(NVec3 position, float halfHeight, float radius, NVec3 direction, float maxDistance, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
-            return CastCapsule(position, halfHeight, radius, NQuat.Identity, direction, maxDistance, maxHits, broadPhaseLayerMask, objectLayerMask);
+            return CastCapsule(position, halfHeight, radius, NQuat.Identity, direction, maxDistance, maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors);
         }
 
-        public static ShapeCastHit[] CastCapsule(NVec3 position, float halfHeight, float radius, NQuat rotation, NVec3 direction, float maxDistance, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static ShapeCastHit[] CastCapsule(NVec3 position, float halfHeight, float radius, NQuat rotation, NVec3 direction, float maxDistance, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
             if (maxHits <= 0)
                 return Array.Empty<ShapeCastHit>();
 
             var shape = new CapsuleShape(halfHeight, radius);
-            return CastShape(shape, position, rotation, direction, maxDistance, maxHits, broadPhaseLayerMask, objectLayerMask);
+            return CastShape(shape, position, rotation, direction, maxDistance, maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors);
         }
     }
 }

@@ -93,10 +93,10 @@ namespace vkEngine.EngineCore
         }
 
         internal static uint CastShape(NativeReferenceHandle shape, NVec3* position, NQuat* rotation, NVec3* scale, NVec3* direction, float maxDistance,
-            uint broadPhaseLayerMask, uint objectLayerMask, ShapeCastHit* hits, uint maxHits)
+            uint broadPhaseLayerMask, uint objectLayerMask, uint ignoreEntity, int includeSensors, ShapeCastHit* hits, uint maxHits)
         {
-            var call = (delegate* unmanaged[Cdecl]<NativeReferenceHandle, NVec3*, NQuat*, NVec3*, NVec3*, float, uint, uint, ShapeCastHit*, uint, uint>)NativeFunctionRegistry.Functions.PhysicsCastShape;
-            return call(shape, position, rotation, scale, direction, maxDistance, broadPhaseLayerMask, objectLayerMask, hits, maxHits);
+            var call = (delegate* unmanaged[Cdecl]<NativeReferenceHandle, NVec3*, NQuat*, NVec3*, NVec3*, float, uint, uint, uint, int, ShapeCastHit*, uint, uint>)NativeFunctionRegistry.Functions.PhysicsCastShape;
+            return call(shape, position, rotation, scale, direction, maxDistance, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors, hits, maxHits);
         }
     }
 }

@@ -322,7 +322,7 @@ namespace vke_physics
         return count;
     }
 
-    bool PhysicsManager::raycast(JPH::RVec3Arg origin, JPH::Vec3Arg direction, float maxDistance, RaycastHit &outHit, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask)
+    bool PhysicsManager::raycast(JPH::RVec3Arg origin, JPH::Vec3Arg direction, float maxDistance, RaycastHit &outHit, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, bool includeSensors)
     {
         if (maxDistance <= 0.0f)
             return false;
@@ -335,15 +335,16 @@ namespace vke_physics
         const JPH::RRayCast ray(origin, castDirection);
         const MaskBroadPhaseLayerFilter broadPhaseLayerFilter(broadPhaseLayerMask);
         const MaskObjectLayerFilter objectLayerFilter(objectLayerMask);
+        const QueryBodyFilter bodyFilter(ignoreEntity, includeSensors);
 
         JPH::RayCastResult rayHit;
-        if (!physicsSystem.GetNarrowPhaseQuery().CastRay(ray, rayHit, broadPhaseLayerFilter, objectLayerFilter))
+        if (!physicsSystem.GetNarrowPhaseQuery().CastRay(ray, rayHit, broadPhaseLayerFilter, objectLayerFilter, bodyFilter))
             return false;
 
         return FillRaycastHit(physicsSystem, ray, rayHit, outHit);
     }
 
-    uint32_t PhysicsManager::raycastAll(JPH::RVec3Arg origin, JPH::Vec3Arg direction, float maxDistance, RaycastHit *outHits, uint32_t maxHits, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask)
+    uint32_t PhysicsManager::raycastAll(JPH::RVec3Arg origin, JPH::Vec3Arg direction, float maxDistance, RaycastHit *outHits, uint32_t maxHits, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, bool includeSensors)
     {
         if (outHits == nullptr || maxHits == 0 || maxDistance <= 0.0f)
             return 0;
@@ -357,8 +358,9 @@ namespace vke_physics
         const JPH::RayCastSettings settings;
         const MaskBroadPhaseLayerFilter broadPhaseLayerFilter(broadPhaseLayerMask);
         const MaskObjectLayerFilter objectLayerFilter(objectLayerMask);
+        const QueryBodyFilter bodyFilter(ignoreEntity, includeSensors);
         JPH::AllHitCollisionCollector<JPH::CastRayCollector> collector;
-        physicsSystem.GetNarrowPhaseQuery().CastRay(ray, settings, collector, broadPhaseLayerFilter, objectLayerFilter);
+        physicsSystem.GetNarrowPhaseQuery().CastRay(ray, settings, collector, broadPhaseLayerFilter, objectLayerFilter, bodyFilter);
         collector.Sort();
 
         uint32_t written = 0;
@@ -433,7 +435,7 @@ namespace vke_physics
         return written;
     }
 
-    uint32_t PhysicsManager::castShape(const JPH::Shape *shape, JPH::Vec3Arg scale, JPH::RVec3Arg position, JPH::QuatArg rotation, JPH::Vec3Arg direction, float maxDistance, ShapeCastHit *outHits, uint32_t maxHits, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask)
+    uint32_t PhysicsManager::castShape(const JPH::Shape *shape, JPH::Vec3Arg scale, JPH::RVec3Arg position, JPH::QuatArg rotation, JPH::Vec3Arg direction, float maxDistance, ShapeCastHit *outHits, uint32_t maxHits, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, bool includeSensors)
     {
         if (shape == nullptr || outHits == nullptr || maxHits == 0 || maxDistance <= 0.0f)
             return 0;
@@ -448,8 +450,9 @@ namespace vke_physics
         const JPH::ShapeCastSettings settings;
         const MaskBroadPhaseLayerFilter broadPhaseLayerFilter(broadPhaseLayerMask);
         const MaskObjectLayerFilter objectLayerFilter(objectLayerMask);
+        const QueryBodyFilter bodyFilter(ignoreEntity, includeSensors);
         JPH::AllHitCollisionCollector<JPH::CastShapeCollector> collector;
-        physicsSystem.GetNarrowPhaseQuery().CastShape(shapeCast, settings, JPH::RVec3::sZero(), collector, broadPhaseLayerFilter, objectLayerFilter);
+        physicsSystem.GetNarrowPhaseQuery().CastShape(shapeCast, settings, JPH::RVec3::sZero(), collector, broadPhaseLayerFilter, objectLayerFilter, bodyFilter);
         collector.Sort();
 
         uint32_t written = 0;

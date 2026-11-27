@@ -520,26 +520,26 @@ namespace vke_interop
         return 1;
     }
 
-    int32_t VKE_INTEROP_CDECL PhysicsRaycast(const Vector3<float> *origin, const Vector3<float> *direction, float maxDistance, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, RaycastHit *hit)
+    int32_t VKE_INTEROP_CDECL PhysicsRaycast(const Vector3<float> *origin, const Vector3<float> *direction, float maxDistance, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, int32_t includeSensors, RaycastHit *hit)
     {
         if (origin == nullptr || direction == nullptr || hit == nullptr)
             return 0;
 
         vke_physics::RaycastHit physicsHit;
-        if (!vke_physics::PhysicsManager::Raycast(ToJoltRVec3(*origin), ToJoltVec3(*direction), maxDistance, physicsHit, broadPhaseLayerMask, objectLayerMask))
+        if (!vke_physics::PhysicsManager::Raycast(ToJoltRVec3(*origin), ToJoltVec3(*direction), maxDistance, physicsHit, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors != 0))
             return 0;
 
         *hit = ToInterop(physicsHit);
         return 1;
     }
 
-    uint32_t VKE_INTEROP_CDECL PhysicsRaycastAll(const Vector3<float> *origin, const Vector3<float> *direction, float maxDistance, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, RaycastHit *hits, uint32_t maxHits)
+    uint32_t VKE_INTEROP_CDECL PhysicsRaycastAll(const Vector3<float> *origin, const Vector3<float> *direction, float maxDistance, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, int32_t includeSensors, RaycastHit *hits, uint32_t maxHits)
     {
         if (origin == nullptr || direction == nullptr || hits == nullptr || maxHits == 0)
             return 0;
 
         std::vector<vke_physics::RaycastHit> physicsHits(maxHits);
-        const uint32_t hitCount = vke_physics::PhysicsManager::RaycastAll(ToJoltRVec3(*origin), ToJoltVec3(*direction), maxDistance, physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask);
+        const uint32_t hitCount = vke_physics::PhysicsManager::RaycastAll(ToJoltRVec3(*origin), ToJoltVec3(*direction), maxDistance, physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors != 0);
         for (uint32_t i = 0; i < hitCount; ++i)
             hits[i] = ToInterop(physicsHits[i]);
 
@@ -572,13 +572,13 @@ namespace vke_interop
         return hitCount;
     }
 
-    uint32_t VKE_INTEROP_CDECL PhysicsCastShape(const ShapeReference *shape, const Vector3<float> *position, const Quaternion<float> *rotation, const Vector3<float> *scale, const Vector3<float> *direction, float maxDistance, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, ShapeCastHit *hits, uint32_t maxHits)
+    uint32_t VKE_INTEROP_CDECL PhysicsCastShape(const ShapeReference *shape, const Vector3<float> *position, const Quaternion<float> *rotation, const Vector3<float> *scale, const Vector3<float> *direction, float maxDistance, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, int32_t includeSensors, ShapeCastHit *hits, uint32_t maxHits)
     {
         if (shape == nullptr || position == nullptr || rotation == nullptr || scale == nullptr || direction == nullptr || hits == nullptr || maxHits == 0)
             return 0;
 
         std::vector<vke_physics::ShapeCastHit> physicsHits(maxHits);
-        const uint32_t hitCount = vke_physics::PhysicsManager::CastShape((*shape)->GetPtr(), ToJoltVec3(*scale), ToJoltRVec3(*position), ToJoltQuat(*rotation), ToJoltVec3(*direction), maxDistance, physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask);
+        const uint32_t hitCount = vke_physics::PhysicsManager::CastShape((*shape)->GetPtr(), ToJoltVec3(*scale), ToJoltRVec3(*position), ToJoltQuat(*rotation), ToJoltVec3(*direction), maxDistance, physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors != 0);
         for (uint32_t i = 0; i < hitCount; ++i)
             hits[i] = ToInterop(physicsHits[i]);
 
