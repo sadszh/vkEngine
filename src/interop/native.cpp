@@ -478,6 +478,8 @@ namespace vke_common
     void ScriptManager::registerNativeFunctions()
     {
         vke_interop::NativeFunctions nativeFunctions{
+            &vke_interop::ReleaseNativeReference,
+
             &vke_interop::GetTransformLocalPosition,
             &vke_interop::SetTransformLocalPosition,
             &vke_interop::GetTransformLocalRotation,
@@ -591,6 +593,20 @@ namespace vke_common
             &vke_interop::PhysicsRaycast,
             &vke_interop::PhysicsRaycastAll,
             &vke_interop::PhysicsCollidePoint,
+            &vke_interop::CreatePhysicsShape,
+            &vke_interop::GetSphereRadius,
+            &vke_interop::GetBoxHalfExtent,
+            &vke_interop::GetCapsuleHalfHeight,
+            &vke_interop::GetCapsuleRadius,
+            &vke_interop::GetCylinderHalfHeight,
+            &vke_interop::GetCylinderRadius,
+            &vke_interop::GetTriangleVertex1,
+            &vke_interop::GetTriangleVertex2,
+            &vke_interop::GetTriangleVertex3,
+            &vke_interop::GetPlaneNormal,
+            &vke_interop::GetPlaneConstant,
+            &vke_interop::GetBodyShape,
+            &vke_interop::SetRigidBodyShape,
             &vke_interop::PhysicsCollideShape,
             &vke_interop::PhysicsCastShape,
             &vke_interop::GetJointInfo,

@@ -27,11 +27,11 @@ namespace vke_editor
         JPH::BodyInterface &bodyInterface = vke_physics::PhysicsManager::GetBodyInterface();
 
         auto settings = sensor.GetSettings();
-        vke_physics::PhyscisShape shape(settings.GetShape());
         const uint32_t objectLayer = settings.mObjectLayer;
         DrawReadOnlyUInt("Object Layer", objectLayer);
 
-        DrawPhysicsShapeEditor("SensorShape", shape, settings, bodyInterface, sensor.bodyID, false);
+        if (auto shape = DrawPhysicsShapeEditor("SensorShape", settings.GetShape()))
+            sensor.SetShape(shape);
 
         const JPH::EMotionType currentMotionType = settings.mMotionType;
         int motionType = currentMotionType == JPH::EMotionType::Kinematic ? 1 : 0;

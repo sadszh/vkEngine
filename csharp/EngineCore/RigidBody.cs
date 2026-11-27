@@ -127,6 +127,16 @@ namespace vkEngine.EngineCore
         }
 
         public UInt32 Entity => entity;
+        public PhysicsShape GetShape() => PhysicsShape.GetBodyShape(bodyID);
+
+        public void SetShape(PhysicsShape shape)
+        {
+            ArgumentNullException.ThrowIfNull(shape);
+            var result = PhysicsShapeInterop.SetRigidBodyShape(Entity, bodyID, shape.Reference);
+            if (result == 0)
+                throw new InvalidOperationException("The rigid body is unavailable or incompatible with this shape.");
+        }
+
         public UInt32 BodyID => bodyID;
         public bool IsActive => isActive(bodyID) != 0;
         public Action<ContactEvent>? ContactAdded

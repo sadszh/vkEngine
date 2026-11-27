@@ -53,126 +53,106 @@ namespace vkEngine.EngineCore
         public float Constant;
     }
 
-    public abstract class PhysicsShape
+    public class PhysicsShape
     {
-        internal abstract PhysicsShapeType Type { get; }
-        internal abstract object ToNativeParameters();
+        internal NativeReferenceHandle Reference { get; }
+
+        private protected PhysicsShape(NativeReferenceHandle reference)
+        {
+            Reference = reference;
+        }
+
+        internal static unsafe PhysicsShape GetBodyShape(uint bodyID)
+        {
+            PhysicsShapeType type;
+            var reference = new NativeReferenceHandle(NativeFunctionRegistry.Functions.GetBodyShape(bodyID, &type));
+            return type switch
+            {
+                PhysicsShapeType.Sphere => new SphereShape(reference),
+                PhysicsShapeType.Box => new BoxShape(reference),
+                PhysicsShapeType.Capsule => new CapsuleShape(reference),
+                PhysicsShapeType.Cylinder => new CylinderShape(reference),
+                PhysicsShapeType.Triangle => new TriangleShape(reference),
+                PhysicsShapeType.Plane => new PlaneShape(reference),
+                _ => new PhysicsShape(reference)
+            };
+        }
+
+        private protected static unsafe NativeReferenceHandle Create<T>(PhysicsShapeType type, T parameters)
+            where T : unmanaged
+        {
+            var reference = NativeFunctionRegistry.Functions.CreatePhysicsShape((int)type, &parameters);
+            return new NativeReferenceHandle(reference);
+        }
     }
 
     public sealed class SphereShape : PhysicsShape
     {
-        public float Radius { get; }
+        public float Radius => PhysicsShapeInterop.GetSphereRadius(Reference);
+
+        internal SphereShape(NativeReferenceHandle reference) : base(reference) { }
 
         public SphereShape(float radius)
-        {
-            Radius = radius;
-        }
-
-        internal override PhysicsShapeType Type => PhysicsShapeType.Sphere;
-
-        internal override object ToNativeParameters() => new NativeSphereShape
-        {
-            Radius = Radius
-        };
+            : base(Create(PhysicsShapeType.Sphere, new NativeSphereShape { Radius = radius })) { }
     }
 
     public sealed class BoxShape : PhysicsShape
     {
-        public NVec3 HalfExtent { get; }
+        public NVec3 HalfExtent => PhysicsShapeInterop.GetBoxHalfExtent(Reference);
+
+        internal BoxShape(NativeReferenceHandle reference) : base(reference) { }
 
         public BoxShape(NVec3 halfExtent)
-        {
-            HalfExtent = halfExtent;
-        }
-
-        internal override PhysicsShapeType Type => PhysicsShapeType.Box;
-
-        internal override object ToNativeParameters() => new NativeBoxShape
-        {
-            HalfExtent = HalfExtent
-        };
+            : base(Create(PhysicsShapeType.Box, new NativeBoxShape { HalfExtent = halfExtent })) { }
     }
 
     public sealed class CapsuleShape : PhysicsShape
     {
-        public float HalfHeight { get; }
-        public float Radius { get; }
+        public float HalfHeight => PhysicsShapeInterop.GetCapsuleHalfHeight(Reference);
+
+        public float Radius => PhysicsShapeInterop.GetCapsuleRadius(Reference);
+
+        internal CapsuleShape(NativeReferenceHandle reference) : base(reference) { }
 
         public CapsuleShape(float halfHeight, float radius)
-        {
-            HalfHeight = halfHeight;
-            Radius = radius;
-        }
-
-        internal override PhysicsShapeType Type => PhysicsShapeType.Capsule;
-
-        internal override object ToNativeParameters() => new NativeCapsuleShape
-        {
-            HalfHeight = HalfHeight,
-            Radius = Radius
-        };
+            : base(Create(PhysicsShapeType.Capsule, new NativeCapsuleShape { HalfHeight = halfHeight, Radius = radius })) { }
     }
 
     public sealed class CylinderShape : PhysicsShape
     {
-        public float HalfHeight { get; }
-        public float Radius { get; }
+        public float HalfHeight => PhysicsShapeInterop.GetCylinderHalfHeight(Reference);
+
+        public float Radius => PhysicsShapeInterop.GetCylinderRadius(Reference);
+
+        internal CylinderShape(NativeReferenceHandle reference) : base(reference) { }
 
         public CylinderShape(float halfHeight, float radius)
-        {
-            HalfHeight = halfHeight;
-            Radius = radius;
-        }
-
-        internal override PhysicsShapeType Type => PhysicsShapeType.Cylinder;
-
-        internal override object ToNativeParameters() => new NativeCylinderShape
-        {
-            HalfHeight = HalfHeight,
-            Radius = Radius
-        };
+            : base(Create(PhysicsShapeType.Cylinder, new NativeCylinderShape { HalfHeight = halfHeight, Radius = radius })) { }
     }
 
     public sealed class TriangleShape : PhysicsShape
     {
-        public NVec3 V1 { get; }
-        public NVec3 V2 { get; }
-        public NVec3 V3 { get; }
+        public NVec3 V1 => PhysicsShapeInterop.GetTriangleVertex1(Reference);
+
+        public NVec3 V2 => PhysicsShapeInterop.GetTriangleVertex2(Reference);
+
+        public NVec3 V3 => PhysicsShapeInterop.GetTriangleVertex3(Reference);
+
+        internal TriangleShape(NativeReferenceHandle reference) : base(reference) { }
 
         public TriangleShape(NVec3 v1, NVec3 v2, NVec3 v3)
-        {
-            V1 = v1;
-            V2 = v2;
-            V3 = v3;
-        }
-
-        internal override PhysicsShapeType Type => PhysicsShapeType.Triangle;
-
-        internal override object ToNativeParameters() => new NativeTriangleShape
-        {
-            V1 = V1,
-            V2 = V2,
-            V3 = V3
-        };
+            : base(Create(PhysicsShapeType.Triangle, new NativeTriangleShape { V1 = v1, V2 = v2, V3 = v3 })) { }
     }
 
     public sealed class PlaneShape : PhysicsShape
     {
-        public NVec3 Normal { get; }
-        public float Constant { get; }
+        public NVec3 Normal => PhysicsShapeInterop.GetPlaneNormal(Reference);
+
+        public float Constant => PhysicsShapeInterop.GetPlaneConstant(Reference);
+
+        internal PlaneShape(NativeReferenceHandle reference) : base(reference) { }
 
         public PlaneShape(NVec3 normal, float constant)
-        {
-            Normal = normal;
-            Constant = constant;
-        }
-
-        internal override PhysicsShapeType Type => PhysicsShapeType.Plane;
-
-        internal override object ToNativeParameters() => new NativePlaneShape
-        {
-            Normal = Normal,
-            Constant = Constant
-        };
+            : base(Create(PhysicsShapeType.Plane, new NativePlaneShape { Normal = normal, Constant = constant })) { }
     }
 }

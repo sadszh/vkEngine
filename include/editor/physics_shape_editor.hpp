@@ -2,13 +2,6 @@
 #define EDITOR_PHYSICS_SHAPE_EDITOR_H
 
 #include <physics/shape.hpp>
-#include <Jolt/Physics/PhysicsSystem.h>
-#include <Jolt/Physics/Body/Body.h>
-#include <Jolt/Physics/Body/BodyCreationSettings.h>
-#include <Jolt/Physics/Body/BodyInterface.h>
-#include <Jolt/Physics/Body/BodyID.h>
-#include <Jolt/Physics/Body/BodyLock.h>
-#include <Jolt/Physics/Body/MotionProperties.h>
 #include <imgui.h>
 #include <algorithm>
 #include <cmath>
@@ -44,47 +37,10 @@ namespace vke_editor
                type == vke_physics::PHYSICS_SHAPE_CYLINDER;
     }
 
-    static void ApplyEditorMassProperties(const JPH::BodyCreationSettings &settings, JPH::BodyID bodyID)
+    static JPH::ShapeRefC DrawPhysicsShapeEditor(const char *id, const JPH::Shape *currentShape,
+                                                 bool allowStaticOnlyShapes = true)
     {
-        JPH::BodyLockWrite lock(vke_physics::PhysicsManager::GetPhysicsSystem().GetBodyLockInterface(), bodyID);
-        if (!lock.Succeeded())
-            return;
-
-        JPH::MotionProperties *motionProperties = lock.GetBody().GetMotionPropertiesUnchecked();
-        if (motionProperties == nullptr)
-            return;
-
-        motionProperties->SetMassProperties(settings.mAllowedDOFs, settings.GetMassProperties());
-    }
-
-    static void ApplyEditorShape(vke_physics::PhyscisShape &shape,
-                                 JPH::BodyCreationSettings &settings,
-                                 JPH::BodyInterface &bodyInterface,
-                                 JPH::BodyID bodyID,
-                                 bool updateMassProperties,
-                                 vke_physics::PhyscisShapeType type,
-                                 const JPH::ShapeRefC &shapeRef)
-    {
-        shape.type = type;
-        shape.shapeRef = shapeRef;
-        settings.SetShape(shapeRef.GetPtr());
-
-        const auto entity = static_cast<entt::entity>(bodyInterface.GetUserData(bodyID));
-        vke_physics::PhysicsManager::SuspendBodyJoints(entity);
-        bodyInterface.SetShape(bodyID, shapeRef.GetPtr(), false, JPH::EActivation::Activate);
-        if (updateMassProperties)
-            ApplyEditorMassProperties(settings, bodyID);
-        vke_physics::PhysicsManager::RefreshBodyJoints(entity);
-    }
-
-    static void DrawPhysicsShapeEditor(const char *id,
-                                       vke_physics::PhyscisShape &shape,
-                                       JPH::BodyCreationSettings &settings,
-                                       JPH::BodyInterface &bodyInterface,
-                                       JPH::BodyID bodyID,
-                                       bool updateMassProperties,
-                                       bool allowStaticOnlyShapes = true)
-    {
+        vke_physics::PhyscisShape shape(currentShape);
         ImGui::PushID(id);
 
         int shapeType = static_cast<int>(shape.type);
@@ -92,15 +48,16 @@ namespace vke_editor
         const int shapeTypeCount = allowStaticOnlyShapes ? IM_ARRAYSIZE(shapeTypeItems) : 4;
         if (!allowStaticOnlyShapes && !IsDynamicBodyShape(shape.type))
         {
-            ApplyEditorShape(shape, settings, bodyInterface, bodyID, updateMassProperties, vke_physics::PHYSICS_SHAPE_BOX, CreateEditorShape(vke_physics::PHYSICS_SHAPE_BOX));
+            shape.type = vke_physics::PHYSICS_SHAPE_BOX;
+            shape.shapeRef = CreateEditorShape(shape.type);
             shapeType = static_cast<int>(shape.type);
         }
 
         if (ImGui::Combo("Shape Type", &shapeType, shapeTypeItems, shapeTypeCount))
         {
             shapeType = std::clamp(shapeType, 0, static_cast<int>(vke_physics::PHYSICS_SHAPE_PLANE));
-            const auto type = static_cast<vke_physics::PhyscisShapeType>(shapeType);
-            ApplyEditorShape(shape, settings, bodyInterface, bodyID, updateMassProperties, type, CreateEditorShape(type));
+            shape.type = static_cast<vke_physics::PhyscisShapeType>(shapeType);
+            shape.shapeRef = CreateEditorShape(shape.type);
         }
 
         const auto type = shape.type;
@@ -113,7 +70,7 @@ namespace vke_editor
             if (ImGui::InputFloat("Radius", &radius, 0.05f, 0.25f, "%.3f"))
             {
                 radius = std::max(radius, 0.001f);
-                ApplyEditorShape(shape, settings, bodyInterface, bodyID, updateMassProperties, type, new JPH::SphereShape(radius));
+                shape.shapeRef = new JPH::SphereShape(radius);
             }
             break;
         }
@@ -127,7 +84,7 @@ namespace vke_editor
                 halfExtent[0] = std::max(halfExtent[0], 0.001f);
                 halfExtent[1] = std::max(halfExtent[1], 0.001f);
                 halfExtent[2] = std::max(halfExtent[2], 0.001f);
-                ApplyEditorShape(shape, settings, bodyInterface, bodyID, updateMassProperties, type, new JPH::BoxShape(JPH::Vec3(halfExtent[0], halfExtent[1], halfExtent[2])));
+                shape.shapeRef = new JPH::BoxShape(JPH::Vec3(halfExtent[0], halfExtent[1], halfExtent[2]));
             }
             break;
         }
@@ -142,7 +99,7 @@ namespace vke_editor
             {
                 halfHeight = std::max(halfHeight, 0.001f);
                 radius = std::max(radius, 0.001f);
-                ApplyEditorShape(shape, settings, bodyInterface, bodyID, updateMassProperties, type, new JPH::CapsuleShape(halfHeight, radius));
+                shape.shapeRef = new JPH::CapsuleShape(halfHeight, radius);
             }
             break;
         }
@@ -157,7 +114,7 @@ namespace vke_editor
             {
                 halfHeight = std::max(halfHeight, 0.001f);
                 radius = std::max(radius, 0.001f);
-                ApplyEditorShape(shape, settings, bodyInterface, bodyID, updateMassProperties, type, new JPH::CylinderShape(halfHeight, radius));
+                shape.shapeRef = new JPH::CylinderShape(halfHeight, radius);
             }
             break;
         }
@@ -175,7 +132,7 @@ namespace vke_editor
             valueChanged |= ImGui::InputFloat3("V3", v3, "%.3f");
             if (valueChanged)
             {
-                ApplyEditorShape(shape, settings, bodyInterface, bodyID, updateMassProperties, type, new JPH::TriangleShape(JPH::Vec3(v1[0], v1[1], v1[2]), JPH::Vec3(v2[0], v2[1], v2[2]), JPH::Vec3(v3[0], v3[1], v3[2])));
+                shape.shapeRef = new JPH::TriangleShape(JPH::Vec3(v1[0], v1[1], v1[2]), JPH::Vec3(v2[0], v2[1], v2[2]), JPH::Vec3(v3[0], v3[1], v3[2]));
             }
             break;
         }
@@ -198,7 +155,7 @@ namespace vke_editor
                     normal[2] = 0.0f;
                     length = 1.0f;
                 }
-                ApplyEditorShape(shape, settings, bodyInterface, bodyID, updateMassProperties, type, new JPH::PlaneShape(JPH::Plane(JPH::Vec3(normal[0] / length, normal[1] / length, normal[2] / length), constant)));
+                shape.shapeRef = new JPH::PlaneShape(JPH::Plane(JPH::Vec3(normal[0] / length, normal[1] / length, normal[2] / length), constant));
             }
             break;
         }
@@ -207,6 +164,7 @@ namespace vke_editor
         }
 
         ImGui::PopID();
+        return shape.shapeRef.GetPtr() == currentShape ? JPH::ShapeRefC{} : shape.shapeRef;
     }
 
 }

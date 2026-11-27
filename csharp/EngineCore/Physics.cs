@@ -128,8 +128,6 @@ namespace vkEngine.EngineCore
         private static delegate* unmanaged[Cdecl]<NVec3*, NVec3*, float, UInt32, UInt32, RaycastHit*, Int32> raycast;
         private static delegate* unmanaged[Cdecl]<NVec3*, NVec3*, float, UInt32, UInt32, RaycastHit*, UInt32, UInt32> raycastAll;
         private static delegate* unmanaged[Cdecl]<NVec3*, UInt32, UInt32, CollidePointHit*, UInt32, UInt32> collidePoint;
-        private static delegate* unmanaged[Cdecl]<Int32, void*, NVec3*, NQuat*, NVec3*, UInt32, UInt32, CollideShapeHit*, UInt32, UInt32> collideShape;
-        private static delegate* unmanaged[Cdecl]<Int32, void*, NVec3*, NQuat*, NVec3*, NVec3*, float, UInt32, UInt32, ShapeCastHit*, UInt32, UInt32> castShape;
 
         internal static void RegisterNativeFunctions(NativeFunctions* functions)
         {
@@ -145,14 +143,6 @@ namespace vkEngine.EngineCore
             raycast = functions->PhysicsRaycast;
             raycastAll = functions->PhysicsRaycastAll;
             collidePoint = functions->PhysicsCollidePoint;
-            collideShape = functions->PhysicsCollideShape;
-            castShape = functions->PhysicsCastShape;
-        }
-
-        private static void* PinShapeParameters(PhysicsShape shape, out GCHandle handle)
-        {
-            handle = GCHandle.Alloc(shape.ToNativeParameters(), GCHandleType.Pinned);
-            return (void*)handle.AddrOfPinnedObject();
         }
 
         public static UInt32 ObjectLayerCount => getObjectLayerCount();
@@ -332,18 +322,8 @@ namespace vkEngine.EngineCore
             NQuat nativeRotation = rotation;
             NVec3 nativeScale = scale;
             int count;
-            void* nativeShape = PinShapeParameters(shape, out GCHandle handle);
-            try
-            {
-                fixed (CollideShapeHit* nativeResults = results)
-                {
-                    count = (int)collideShape((Int32)shape.Type, nativeShape, &nativePosition, &nativeRotation, &nativeScale, broadPhaseLayerMask, objectLayerMask, nativeResults, (UInt32)results.Length);
-                }
-            }
-            finally
-            {
-                handle.Free();
-            }
+            fixed (CollideShapeHit* nativeResults = results)
+                count = (int)PhysicsShapeInterop.CollideShape(shape.Reference, &nativePosition, &nativeRotation, &nativeScale, broadPhaseLayerMask, objectLayerMask, nativeResults, (UInt32)results.Length);
 
             if (count == results.Length)
                 return results;
@@ -354,7 +334,11 @@ namespace vkEngine.EngineCore
 
         public static CollideShapeHit[] CollideSphere(NVec3 position, float radius, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
         {
-            return CollideShape(new SphereShape(radius), position, NQuat.Identity, maxHits, broadPhaseLayerMask, objectLayerMask);
+            if (maxHits <= 0)
+                return Array.Empty<CollideShapeHit>();
+
+            var shape = new SphereShape(radius);
+            return CollideShape(shape, position, NQuat.Identity, maxHits, broadPhaseLayerMask, objectLayerMask);
         }
 
         public static bool CollideSphereAny(NVec3 position, float radius, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
@@ -376,7 +360,11 @@ namespace vkEngine.EngineCore
 
         public static CollideShapeHit[] CollideBox(NVec3 position, NVec3 halfExtent, NQuat rotation, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
         {
-            return CollideShape(new BoxShape(halfExtent), position, rotation, maxHits, broadPhaseLayerMask, objectLayerMask);
+            if (maxHits <= 0)
+                return Array.Empty<CollideShapeHit>();
+
+            var shape = new BoxShape(halfExtent);
+            return CollideShape(shape, position, rotation, maxHits, broadPhaseLayerMask, objectLayerMask);
         }
 
         public static bool CollideBoxAny(NVec3 position, NVec3 halfExtent, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
@@ -408,7 +396,11 @@ namespace vkEngine.EngineCore
 
         public static CollideShapeHit[] CollideCapsule(NVec3 position, float halfHeight, float radius, NQuat rotation, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
         {
-            return CollideShape(new CapsuleShape(halfHeight, radius), position, rotation, maxHits, broadPhaseLayerMask, objectLayerMask);
+            if (maxHits <= 0)
+                return Array.Empty<CollideShapeHit>();
+
+            var shape = new CapsuleShape(halfHeight, radius);
+            return CollideShape(shape, position, rotation, maxHits, broadPhaseLayerMask, objectLayerMask);
         }
 
         public static bool CollideCapsuleAny(NVec3 position, float halfHeight, float radius, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
@@ -452,18 +444,8 @@ namespace vkEngine.EngineCore
             NVec3 nativeScale = scale;
             NVec3 nativeDirection = direction;
             int count;
-            void* nativeShape = PinShapeParameters(shape, out GCHandle handle);
-            try
-            {
-                fixed (ShapeCastHit* nativeResults = results)
-                {
-                    count = (int)castShape((Int32)shape.Type, nativeShape, &nativePosition, &nativeRotation, &nativeScale, &nativeDirection, maxDistance, broadPhaseLayerMask, objectLayerMask, nativeResults, (UInt32)results.Length);
-                }
-            }
-            finally
-            {
-                handle.Free();
-            }
+            fixed (ShapeCastHit* nativeResults = results)
+                count = (int)PhysicsShapeInterop.CastShape(shape.Reference, &nativePosition, &nativeRotation, &nativeScale, &nativeDirection, maxDistance, broadPhaseLayerMask, objectLayerMask, nativeResults, (UInt32)results.Length);
 
             if (count == results.Length)
                 return results;
@@ -474,7 +456,11 @@ namespace vkEngine.EngineCore
 
         public static ShapeCastHit[] CastSphere(NVec3 position, float radius, NVec3 direction, float maxDistance, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
         {
-            return CastShape(new SphereShape(radius), position, NQuat.Identity, direction, maxDistance, maxHits, broadPhaseLayerMask, objectLayerMask);
+            if (maxHits <= 0)
+                return Array.Empty<ShapeCastHit>();
+
+            var shape = new SphereShape(radius);
+            return CastShape(shape, position, NQuat.Identity, direction, maxDistance, maxHits, broadPhaseLayerMask, objectLayerMask);
         }
 
         public static ShapeCastHit[] CastBox(NVec3 position, NVec3 halfExtent, NVec3 direction, float maxDistance, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
@@ -484,7 +470,11 @@ namespace vkEngine.EngineCore
 
         public static ShapeCastHit[] CastBox(NVec3 position, NVec3 halfExtent, NQuat rotation, NVec3 direction, float maxDistance, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
         {
-            return CastShape(new BoxShape(halfExtent), position, rotation, direction, maxDistance, maxHits, broadPhaseLayerMask, objectLayerMask);
+            if (maxHits <= 0)
+                return Array.Empty<ShapeCastHit>();
+
+            var shape = new BoxShape(halfExtent);
+            return CastShape(shape, position, rotation, direction, maxDistance, maxHits, broadPhaseLayerMask, objectLayerMask);
         }
 
         public static ShapeCastHit[] CastCapsule(NVec3 position, float halfHeight, float radius, NVec3 direction, float maxDistance, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
@@ -494,7 +484,11 @@ namespace vkEngine.EngineCore
 
         public static ShapeCastHit[] CastCapsule(NVec3 position, float halfHeight, float radius, NQuat rotation, NVec3 direction, float maxDistance, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
         {
-            return CastShape(new CapsuleShape(halfHeight, radius), position, rotation, direction, maxDistance, maxHits, broadPhaseLayerMask, objectLayerMask);
+            if (maxHits <= 0)
+                return Array.Empty<ShapeCastHit>();
+
+            var shape = new CapsuleShape(halfHeight, radius);
+            return CastShape(shape, position, rotation, direction, maxDistance, maxHits, broadPhaseLayerMask, objectLayerMask);
         }
     }
 }

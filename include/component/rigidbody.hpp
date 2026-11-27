@@ -54,9 +54,6 @@ namespace vke_component
     {
     public:
         JPH::BodyID bodyID;
-        // Jolt stores the resulting mass, not whether it was explicitly overridden.
-        bool hasMassOverride = false;
-        float mass = 0.0f;
 
         RigidBody(const RigidBody &) = delete;
         RigidBody &operator=(const RigidBody &) = delete;
@@ -133,6 +130,40 @@ namespace vke_component
             vke_physics::PhyscisShape(settings.GetShape()).FillData(data.shape);
         }
 
+        bool SetShape(const JPH::ShapeRefC &shape)
+        {
+            auto settings = GetSettings();
+            if (settings.GetShape() == shape.GetPtr())
+                return true;
+
+            const bool hasVolume = !shape->MustBeStatic() && shape->GetSubType() != JPH::EShapeSubType::Triangle;
+            if (settings.mMotionType != JPH::EMotionType::Static && !hasVolume)
+                return false;
+
+            const auto entity = static_cast<entt::entity>(settings.mUserData);
+            vke_physics::PhysicsManager::SuspendBodyJoints(entity);
+            vke_physics::PhysicsManager::GetBodyInterface().SetShape(bodyID, shape.GetPtr(), false, JPH::EActivation::Activate);
+            if (hasVolume && settings.mAllowDynamicOrKinematic)
+            {
+                settings.SetShape(shape.GetPtr());
+                applyMassProperties(settings);
+            }
+            vke_physics::PhysicsManager::RefreshBodyJoints(entity);
+            return true;
+        }
+
+        bool HasMassOverride() const { return hasMassOverride; }
+        float GetMassOverride() const { return mass; }
+
+        void SetMassOverride(bool enabled, float value)
+        {
+            hasMassOverride = enabled;
+            mass = value;
+            const auto settings = GetSettings();
+            if (settings.mMotionType != JPH::EMotionType::Static)
+                applyMassProperties(settings);
+        }
+
         void SetGravityFactor(float factor)
         {
             staticGravityFactor = factor;
@@ -170,10 +201,21 @@ namespace vke_component
         }
 
     private:
+        // Jolt stores the resulting mass, not whether it was explicitly overridden.
+        bool hasMassOverride = false;
+        float mass = 0.0f;
+
         // Initially static bodies have no MotionProperties in Jolt. Preserve these
         // settings for serialization even though they do not affect a static body.
         JPH::EMotionQuality staticMotionQuality = JPH::EMotionQuality::Discrete;
         float staticGravityFactor = 1.0f;
+
+        void applyMassProperties(const JPH::BodyCreationSettings &settings)
+        {
+            JPH::BodyLockWrite lock(vke_physics::PhysicsManager::GetPhysicsSystem().GetBodyLockInterface(), bodyID);
+            if (lock.Succeeded())
+                lock.GetBody().GetMotionPropertiesUnchecked()->SetMassProperties(settings.mAllowedDOFs, settings.GetMassProperties());
+        }
 
         void applyMassOverride(JPH::BodyCreationSettings &settings) const
         {

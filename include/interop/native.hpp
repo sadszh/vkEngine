@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <interop/interop.hpp>
+#include <interop/native_reference.hpp>
 #include <interop/math.hpp>
 #include <interop/light.hpp>
 #include <interop/physics.hpp>
@@ -58,6 +59,8 @@ namespace vke_interop
 
     struct NativeFunctions
     {
+        decltype(&vke_interop::ReleaseNativeReference) ReleaseNativeReference;
+
         GetTransformLocalPositionFn GetTransformLocalPosition;
         SetTransformLocalPositionFn SetTransformLocalPosition;
         GetTransformLocalRotationFn GetTransformLocalRotation;
@@ -171,6 +174,20 @@ namespace vke_interop
         PhysicsRaycastFn PhysicsRaycast;
         PhysicsRaycastAllFn PhysicsRaycastAll;
         PhysicsCollidePointFn PhysicsCollidePoint;
+        CreatePhysicsShapeFn CreatePhysicsShape;
+        GetSphereRadiusFn GetSphereRadius;
+        GetBoxHalfExtentFn GetBoxHalfExtent;
+        GetCapsuleHalfHeightFn GetCapsuleHalfHeight;
+        GetCapsuleRadiusFn GetCapsuleRadius;
+        GetCylinderHalfHeightFn GetCylinderHalfHeight;
+        GetCylinderRadiusFn GetCylinderRadius;
+        GetTriangleVertex1Fn GetTriangleVertex1;
+        GetTriangleVertex2Fn GetTriangleVertex2;
+        GetTriangleVertex3Fn GetTriangleVertex3;
+        GetPlaneNormalFn GetPlaneNormal;
+        GetPlaneConstantFn GetPlaneConstant;
+        GetBodyShapeFn GetBodyShape;
+        SetRigidBodyShapeFn SetRigidBodyShape;
         PhysicsCollideShapeFn PhysicsCollideShape;
         PhysicsCastShapeFn PhysicsCastShape;
         GetJointInfoFn GetJointInfo;

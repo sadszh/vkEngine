@@ -70,6 +70,8 @@ namespace vkEngine.EngineCore
         }
 
         public UInt32 Entity => entity;
+        public PhysicsShape GetShape() => PhysicsShape.GetBodyShape(bodyID);
+
         public UInt32 BodyID => bodyID;
 
         public Action<ContactEvent>? ContactAdded

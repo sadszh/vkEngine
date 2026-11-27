@@ -6,6 +6,7 @@
 #include <physics/physics.hpp>
 #include <physics/shape.hpp>
 #include <scene.hpp>
+#include <algorithm>
 #include <vector>
 
 namespace vke_interop
@@ -55,17 +56,21 @@ namespace vke_interop
         case vke_physics::PHYSICS_SHAPE_BOX:
         {
             const auto *shape = static_cast<const NativeBoxShape *>(shapeParams);
-            return new JPH::BoxShape(ToJoltVec3(shape->HalfExtent));
+            const auto extent = ToJoltVec3(shape->HalfExtent);
+            return new JPH::BoxShape(extent, std::min(JPH::cDefaultConvexRadius, extent.ReduceMin()));
         }
         case vke_physics::PHYSICS_SHAPE_CAPSULE:
         {
             const auto *shape = static_cast<const NativeCapsuleShape *>(shapeParams);
+            if (shape->HalfHeight == 0)
+                return new JPH::SphereShape(shape->Radius);
             return new JPH::CapsuleShape(shape->HalfHeight, shape->Radius);
         }
         case vke_physics::PHYSICS_SHAPE_CYLINDER:
         {
             const auto *shape = static_cast<const NativeCylinderShape *>(shapeParams);
-            return new JPH::CylinderShape(shape->HalfHeight, shape->Radius);
+            const float convexRadius = std::min({JPH::cDefaultConvexRadius, shape->HalfHeight, shape->Radius});
+            return new JPH::CylinderShape(shape->HalfHeight, shape->Radius, convexRadius);
         }
         case vke_physics::PHYSICS_SHAPE_TRIANGLE:
         {
@@ -80,6 +85,89 @@ namespace vke_interop
         default:
             return nullptr;
         }
+    }
+
+    ShapeReference *VKE_INTEROP_CDECL CreatePhysicsShape(int32_t shapeType, const void *parameters)
+    {
+        return ShapeReference::Create(CreateJoltShape(shapeType, parameters));
+    }
+
+    float VKE_INTEROP_CDECL GetSphereRadius(const ShapeReference *reference)
+    {
+        return static_cast<const JPH::SphereShape *>((*reference)->GetPtr())->GetRadius();
+    }
+
+    void VKE_INTEROP_CDECL GetBoxHalfExtent(const ShapeReference *reference, Vector3<float> *value)
+    {
+        *value = ToInterop(static_cast<const JPH::BoxShape *>((*reference)->GetPtr())->GetHalfExtent());
+    }
+
+    float VKE_INTEROP_CDECL GetCapsuleHalfHeight(const ShapeReference *reference)
+    {
+        // Jolt represents a capsule with zero half-height as a sphere.
+        if ((**reference)->GetSubType() == JPH::EShapeSubType::Sphere)
+            return 0.0f;
+        return static_cast<const JPH::CapsuleShape *>((*reference)->GetPtr())->GetHalfHeightOfCylinder();
+    }
+
+    float VKE_INTEROP_CDECL GetCapsuleRadius(const ShapeReference *reference)
+    {
+        if ((**reference)->GetSubType() == JPH::EShapeSubType::Sphere)
+            return GetSphereRadius(reference);
+        return static_cast<const JPH::CapsuleShape *>((*reference)->GetPtr())->GetRadius();
+    }
+
+    float VKE_INTEROP_CDECL GetCylinderHalfHeight(const ShapeReference *reference)
+    {
+        return static_cast<const JPH::CylinderShape *>((*reference)->GetPtr())->GetHalfHeight();
+    }
+
+    float VKE_INTEROP_CDECL GetCylinderRadius(const ShapeReference *reference)
+    {
+        return static_cast<const JPH::CylinderShape *>((*reference)->GetPtr())->GetRadius();
+    }
+
+    void VKE_INTEROP_CDECL GetTriangleVertex1(const ShapeReference *reference, Vector3<float> *value)
+    {
+        *value = ToInterop(static_cast<const JPH::TriangleShape *>((*reference)->GetPtr())->GetVertex1());
+    }
+
+    void VKE_INTEROP_CDECL GetTriangleVertex2(const ShapeReference *reference, Vector3<float> *value)
+    {
+        *value = ToInterop(static_cast<const JPH::TriangleShape *>((*reference)->GetPtr())->GetVertex2());
+    }
+
+    void VKE_INTEROP_CDECL GetTriangleVertex3(const ShapeReference *reference, Vector3<float> *value)
+    {
+        *value = ToInterop(static_cast<const JPH::TriangleShape *>((*reference)->GetPtr())->GetVertex3());
+    }
+
+    void VKE_INTEROP_CDECL GetPlaneNormal(const ShapeReference *reference, Vector3<float> *value)
+    {
+        *value = ToInterop(static_cast<const JPH::PlaneShape *>((*reference)->GetPtr())->GetPlane().GetNormal());
+    }
+
+    float VKE_INTEROP_CDECL GetPlaneConstant(const ShapeReference *reference)
+    {
+        return static_cast<const JPH::PlaneShape *>((*reference)->GetPtr())->GetPlane().GetConstant();
+    }
+
+    ShapeReference *VKE_INTEROP_CDECL GetBodyShape(uint32_t bodyID, int32_t *shapeType)
+    {
+        const auto shape = vke_physics::PhysicsManager::GetBodyInterface().GetShape(ToBodyID(bodyID));
+        if (shape == nullptr)
+            return nullptr;
+        const auto type = vke_physics::GetPhysicsShapeType(shape->GetSubType());
+        *shapeType = type ? static_cast<int32_t>(*type) : -1;
+        return ShapeReference::Create(shape);
+    }
+
+    int32_t VKE_INTEROP_CDECL SetRigidBodyShape(uint32_t entity, uint32_t bodyID, const ShapeReference *reference)
+    {
+        auto *body = vke_common::SceneManager::GetInstance()->registry.try_get<vke_component::RigidBody>(static_cast<entt::entity>(entity));
+        if (!body || body->bodyID != ToBodyID(bodyID))
+            return 0;
+        return body->SetShape(**reference);
     }
 
     uint32_t VKE_INTEROP_CDECL GetRigidBodyBodyID(uint32_t entity)
@@ -471,34 +559,26 @@ namespace vke_interop
         return hitCount;
     }
 
-    uint32_t VKE_INTEROP_CDECL PhysicsCollideShape(int32_t shapeType, const void *shapeParams, const Vector3<float> *position, const Quaternion<float> *rotation, const Vector3<float> *scale, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, CollideShapeHit *hits, uint32_t maxHits)
+    uint32_t VKE_INTEROP_CDECL PhysicsCollideShape(const ShapeReference *shape, const Vector3<float> *position, const Quaternion<float> *rotation, const Vector3<float> *scale, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, CollideShapeHit *hits, uint32_t maxHits)
     {
-        if (shapeParams == nullptr || position == nullptr || rotation == nullptr || scale == nullptr || hits == nullptr || maxHits == 0)
-            return 0;
-
-        JPH::ShapeRefC shapeRef = CreateJoltShape(shapeType, shapeParams);
-        if (shapeRef == nullptr)
+        if (shape == nullptr || position == nullptr || rotation == nullptr || scale == nullptr || hits == nullptr || maxHits == 0)
             return 0;
 
         std::vector<vke_physics::CollideShapeHit> physicsHits(maxHits);
-        const uint32_t hitCount = vke_physics::PhysicsManager::CollideShape(shapeRef.GetPtr(), ToJoltVec3(*scale), ToJoltRVec3(*position), ToJoltQuat(*rotation), physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask);
+        const uint32_t hitCount = vke_physics::PhysicsManager::CollideShape((*shape)->GetPtr(), ToJoltVec3(*scale), ToJoltRVec3(*position), ToJoltQuat(*rotation), physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask);
         for (uint32_t i = 0; i < hitCount; ++i)
             hits[i] = ToInterop(physicsHits[i]);
 
         return hitCount;
     }
 
-    uint32_t VKE_INTEROP_CDECL PhysicsCastShape(int32_t shapeType, const void *shapeParams, const Vector3<float> *position, const Quaternion<float> *rotation, const Vector3<float> *scale, const Vector3<float> *direction, float maxDistance, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, ShapeCastHit *hits, uint32_t maxHits)
+    uint32_t VKE_INTEROP_CDECL PhysicsCastShape(const ShapeReference *shape, const Vector3<float> *position, const Quaternion<float> *rotation, const Vector3<float> *scale, const Vector3<float> *direction, float maxDistance, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, ShapeCastHit *hits, uint32_t maxHits)
     {
-        if (shapeParams == nullptr || position == nullptr || rotation == nullptr || scale == nullptr || direction == nullptr || hits == nullptr || maxHits == 0)
-            return 0;
-
-        JPH::ShapeRefC shapeRef = CreateJoltShape(shapeType, shapeParams);
-        if (shapeRef == nullptr)
+        if (shape == nullptr || position == nullptr || rotation == nullptr || scale == nullptr || direction == nullptr || hits == nullptr || maxHits == 0)
             return 0;
 
         std::vector<vke_physics::ShapeCastHit> physicsHits(maxHits);
-        const uint32_t hitCount = vke_physics::PhysicsManager::CastShape(shapeRef.GetPtr(), ToJoltVec3(*scale), ToJoltRVec3(*position), ToJoltQuat(*rotation), ToJoltVec3(*direction), maxDistance, physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask);
+        const uint32_t hitCount = vke_physics::PhysicsManager::CastShape((*shape)->GetPtr(), ToJoltVec3(*scale), ToJoltRVec3(*position), ToJoltQuat(*rotation), ToJoltVec3(*direction), maxDistance, physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask);
         for (uint32_t i = 0; i < hitCount; ++i)
             hits[i] = ToInterop(physicsHits[i]);
 

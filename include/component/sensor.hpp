@@ -97,6 +97,11 @@ namespace vke_component
             vke_physics::PhyscisShape(settings.GetShape()).FillData(data.shape);
         }
 
+        void SetShape(const JPH::ShapeRefC &shape)
+        {
+            vke_physics::PhysicsManager::GetBodyInterface().SetShape(bodyID, shape.GetPtr(), false, JPH::EActivation::Activate);
+        }
+
         void Unload()
         {
             if (bodyID.IsInvalid())

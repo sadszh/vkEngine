@@ -5,6 +5,8 @@ namespace vkEngine.EngineCore
     [StructLayout(LayoutKind.Sequential)]
     public unsafe struct NativeFunctions
     {
+        public delegate* unmanaged[Cdecl]<nint, void> ReleaseNativeReference;
+
         public delegate* unmanaged[Cdecl]<UInt32, NVec3*, void> GetTransformLocalPosition;
         public delegate* unmanaged[Cdecl]<UInt32, NVec3*, void> SetTransformLocalPosition;
         public delegate* unmanaged[Cdecl]<UInt32, NQuat*, void> GetTransformLocalRotation;
@@ -118,8 +120,22 @@ namespace vkEngine.EngineCore
         public delegate* unmanaged[Cdecl]<NVec3*, NVec3*, float, UInt32, UInt32, RaycastHit*, Int32> PhysicsRaycast;
         public delegate* unmanaged[Cdecl]<NVec3*, NVec3*, float, UInt32, UInt32, RaycastHit*, UInt32, UInt32> PhysicsRaycastAll;
         public delegate* unmanaged[Cdecl]<NVec3*, UInt32, UInt32, CollidePointHit*, UInt32, UInt32> PhysicsCollidePoint;
-        public delegate* unmanaged[Cdecl]<Int32, void*, NVec3*, NQuat*, NVec3*, UInt32, UInt32, CollideShapeHit*, UInt32, UInt32> PhysicsCollideShape;
-        public delegate* unmanaged[Cdecl]<Int32, void*, NVec3*, NQuat*, NVec3*, NVec3*, float, UInt32, UInt32, ShapeCastHit*, UInt32, UInt32> PhysicsCastShape;
+        public delegate* unmanaged[Cdecl]<Int32, void*, nint> CreatePhysicsShape;
+        public delegate* unmanaged[Cdecl]<nint, float> GetSphereRadius;
+        public delegate* unmanaged[Cdecl]<nint, NVec3*, void> GetBoxHalfExtent;
+        public delegate* unmanaged[Cdecl]<nint, float> GetCapsuleHalfHeight;
+        public delegate* unmanaged[Cdecl]<nint, float> GetCapsuleRadius;
+        public delegate* unmanaged[Cdecl]<nint, float> GetCylinderHalfHeight;
+        public delegate* unmanaged[Cdecl]<nint, float> GetCylinderRadius;
+        public delegate* unmanaged[Cdecl]<nint, NVec3*, void> GetTriangleVertex1;
+        public delegate* unmanaged[Cdecl]<nint, NVec3*, void> GetTriangleVertex2;
+        public delegate* unmanaged[Cdecl]<nint, NVec3*, void> GetTriangleVertex3;
+        public delegate* unmanaged[Cdecl]<nint, NVec3*, void> GetPlaneNormal;
+        public delegate* unmanaged[Cdecl]<nint, float> GetPlaneConstant;
+        public delegate* unmanaged[Cdecl]<UInt32, PhysicsShapeType*, nint> GetBodyShape;
+        public delegate* unmanaged[Cdecl]<UInt32, UInt32, nint, Int32> SetRigidBodyShape;
+        public delegate* unmanaged[Cdecl]<nint, NVec3*, NQuat*, NVec3*, UInt32, UInt32, CollideShapeHit*, UInt32, UInt32> PhysicsCollideShape;
+        public delegate* unmanaged[Cdecl]<nint, NVec3*, NQuat*, NVec3*, NVec3*, float, UInt32, UInt32, ShapeCastHit*, UInt32, UInt32> PhysicsCastShape;
         public delegate* unmanaged[Cdecl]<UInt32, Int32, JointInfo*, Int32> GetJointInfo;
         public delegate* unmanaged[Cdecl]<UInt32, Int32, Int32, Int32> SetJointEnabled;
         public delegate* unmanaged[Cdecl]<UInt32, Int32, JointMotor*, Int32> GetJointMotor;

@@ -100,3 +100,12 @@ SceneData 快照持有二进制脚本状态。`ScriptStateData::ToJSON` 在 `Sce
 生成的 applier 先解码全部字段并确认缓冲区完整消费，再向现有实例赋值。`SceneManager.SetScriptData` 捕获解析错误并返回 0，实例字段保持不变；成功返回 1。写回仅涉及导出成员，保持实例身份、未导出成员及生命周期状态。导出属性的 setter 会执行；setter 抛异常时写回返回失败，已经完成的赋值和外部副作用不会回滚。
 
 Inspector 在完成本帧字段绘制后提交二进制修改，仅在修改成功时写回实例。原生程序、EngineCore 和游戏程序集须一起构建，以保持函数表和生成代码一致。
+
+## 跨语言强引用
+
+`SharedReference<Owner>` 为托管包装持有一份原生强引用。C# 的 `NativeReferenceHandle`
+通过 `SafeHandle` 管理这份引用。形状属性读取、碰撞查询和刚体换形状由同名互操作方法调用原生函数表。
+调用时的函数指针签名将形状参数声明为 `NativeReferenceHandle`，由 .NET 在调用期间保护句柄并传递其原生地址。
+当 GC 回收句柄时，`ReleaseNativeReference` 析构其中的 `Owner`。底层对象的寿命由
+`Owner` 的所有权规则决定。句柄只在当前进程内有效，释放回调须在句柄的生命周期内保持有效。
+`Owner` 须支持在终结器线程上析构，或由其删除器将销毁工作交给所属子系统。

@@ -10,6 +10,7 @@
 #include <Jolt/Physics/Collision/Shape/TriangleShape.h>
 #include <Jolt/Physics/Collision/Shape/PlaneShape.h>
 #include <glm/vec3.hpp>
+#include <optional>
 
 namespace vke_physics
 {
@@ -137,6 +138,20 @@ namespace vke_physics
         }
     };
 
+    inline std::optional<PhyscisShapeType> GetPhysicsShapeType(JPH::EShapeSubType subtype)
+    {
+        switch (subtype)
+        {
+        case JPH::EShapeSubType::Sphere: return PHYSICS_SHAPE_SPHERE;
+        case JPH::EShapeSubType::Box: return PHYSICS_SHAPE_BOX;
+        case JPH::EShapeSubType::Capsule: return PHYSICS_SHAPE_CAPSULE;
+        case JPH::EShapeSubType::Cylinder: return PHYSICS_SHAPE_CYLINDER;
+        case JPH::EShapeSubType::Triangle: return PHYSICS_SHAPE_TRIANGLE;
+        case JPH::EShapeSubType::Plane: return PHYSICS_SHAPE_PLANE;
+        default: return std::nullopt;
+        }
+    }
+
     class PhyscisShape
     {
     public:
@@ -149,17 +164,9 @@ namespace vke_physics
         explicit PhyscisShape(const JPH::Shape *shape) : shapeRef(shape)
         {
             VKE_FATAL_IF(shape == nullptr, "Physics shape is null")
-            switch (shape->GetSubType())
-            {
-            case JPH::EShapeSubType::Sphere: type = PHYSICS_SHAPE_SPHERE; break;
-            case JPH::EShapeSubType::Box: type = PHYSICS_SHAPE_BOX; break;
-            case JPH::EShapeSubType::Capsule: type = PHYSICS_SHAPE_CAPSULE; break;
-            case JPH::EShapeSubType::Cylinder: type = PHYSICS_SHAPE_CYLINDER; break;
-            case JPH::EShapeSubType::Triangle: type = PHYSICS_SHAPE_TRIANGLE; break;
-            case JPH::EShapeSubType::Plane: type = PHYSICS_SHAPE_PLANE; break;
-            default:
-                VKE_FATAL("Unsupported physics shape subtype {}", static_cast<int>(shape->GetSubType()))
-            }
+            const auto shapeType = GetPhysicsShapeType(shape->GetSubType());
+            VKE_FATAL_IF(!shapeType, "Unsupported physics shape subtype {}", static_cast<int>(shape->GetSubType()))
+            type = *shapeType;
         }
 
         PhyscisShape(const PhyscisShapeData &data) : type(data.type)

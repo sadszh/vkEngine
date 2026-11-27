@@ -15,15 +15,6 @@ namespace vke_editor
         ImGui::EndDisabled();
     }
 
-    static void ApplyRigidBodyMassSettings(vke_component::RigidBody &body)
-    {
-        if (body.hasMassOverride)
-            body.mass = std::max(body.mass, 0.001f);
-        const auto settings = body.GetSettings();
-        if (settings.mMotionType != JPH::EMotionType::Static)
-            ApplyEditorMassProperties(settings, body.bodyID);
-    }
-
     void Editor::drawRigidBodyComponent()
     {
         if (selectedEntity == entt::null ||
@@ -36,13 +27,16 @@ namespace vke_editor
         vke_component::RigidBody &body = sceneManager->registry.get<vke_component::RigidBody>(selectedEntity);
         JPH::BodyInterface &bodyInterface = vke_physics::PhysicsManager::GetBodyInterface();
         auto settings = body.GetSettings();
-        vke_physics::PhyscisShape shape(settings.GetShape());
         const JPH::EMotionType currentMotionType = settings.mMotionType;
 
         const uint32_t objectLayer = settings.mObjectLayer;
         DrawReadOnlyUInt("Object Layer", objectLayer);
 
-        DrawPhysicsShapeEditor("RigidBodyShape", shape, settings, bodyInterface, body.bodyID, true, currentMotionType == JPH::EMotionType::Static);
+        if (auto shape = DrawPhysicsShapeEditor("RigidBodyShape", settings.GetShape(), currentMotionType == JPH::EMotionType::Static))
+        {
+            if (body.SetShape(shape))
+                settings.SetShape(shape.GetPtr());
+        }
 
         float restitution = settings.mRestitution;
         if (ImGui::InputFloat("Restitution", &restitution, 0.05f, 0.25f, "%.3f"))
@@ -62,22 +56,20 @@ namespace vke_editor
             body.SetGravityFactor(gravityFactor);
         }
 
-        bool hasMassOverride = body.hasMassOverride;
+        bool hasMassOverride = body.HasMassOverride();
+        float mass = body.GetMassOverride();
         if (ImGui::Checkbox("Override Mass", &hasMassOverride))
         {
-            body.hasMassOverride = hasMassOverride;
-            if (body.hasMassOverride && body.mass <= 0.0f)
-                body.mass = std::max(shape.shapeRef->MustBeStatic() ? 1.0f : settings.GetMassProperties().mMass, 0.001f);
-            ApplyRigidBodyMassSettings(body);
+            if (hasMassOverride && mass <= 0.0f)
+                mass = settings.GetShape()->MustBeStatic() ? 1.0f : settings.GetMassProperties().mMass;
+            if (hasMassOverride)
+                mass = std::max(mass, 0.001f);
+            body.SetMassOverride(hasMassOverride, mass);
         }
 
-        ImGui::BeginDisabled(!body.hasMassOverride);
-        float mass = body.mass;
+        ImGui::BeginDisabled(!hasMassOverride);
         if (ImGui::InputFloat("Mass", &mass, 0.1f, 1.0f, "%.3f"))
-        {
-            body.mass = std::max(mass, 0.001f);
-            ApplyRigidBodyMassSettings(body);
-        }
+            body.SetMassOverride(true, std::max(mass, 0.001f));
         ImGui::EndDisabled();
 
         int motionType = static_cast<int>(currentMotionType);
