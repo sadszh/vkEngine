@@ -127,7 +127,7 @@ namespace vkEngine.EngineCore
         private static delegate* unmanaged[Cdecl]<NativeContactEvent*, UInt32, UInt32> getContactEvents;
         private static delegate* unmanaged[Cdecl]<NVec3*, NVec3*, float, UInt32, UInt32, UInt32, Int32, RaycastHit*, Int32> raycast;
         private static delegate* unmanaged[Cdecl]<NVec3*, NVec3*, float, UInt32, UInt32, UInt32, Int32, RaycastHit*, UInt32, UInt32> raycastAll;
-        private static delegate* unmanaged[Cdecl]<NVec3*, UInt32, UInt32, CollidePointHit*, UInt32, UInt32> collidePoint;
+        private static delegate* unmanaged[Cdecl]<NVec3*, UInt32, UInt32, UInt32, Int32, CollidePointHit*, UInt32, UInt32> collidePoint;
 
         internal static void RegisterNativeFunctions(NativeFunctions* functions)
         {
@@ -284,7 +284,7 @@ namespace vkEngine.EngineCore
             return results;
         }
 
-        public static CollidePointHit[] CollidePoint(NVec3 point, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static CollidePointHit[] CollidePoint(NVec3 point, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
             if (maxHits <= 0)
                 return Array.Empty<CollidePointHit>();
@@ -294,7 +294,7 @@ namespace vkEngine.EngineCore
             int count;
             fixed (CollidePointHit* nativeResults = results)
             {
-                count = (int)collidePoint(&nativePoint, broadPhaseLayerMask, objectLayerMask, nativeResults, (UInt32)results.Length);
+                count = (int)collidePoint(&nativePoint, broadPhaseLayerMask, objectLayerMask, ignoreEntity ?? UInt32.MaxValue, includeSensors ? 1 : 0, nativeResults, (UInt32)results.Length);
             }
 
             if (count == results.Length)
@@ -304,12 +304,12 @@ namespace vkEngine.EngineCore
             return results;
         }
 
-        public static CollideShapeHit[] CollideShape(PhysicsShape shape, NVec3 position, NQuat rotation, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static CollideShapeHit[] CollideShape(PhysicsShape shape, NVec3 position, NQuat rotation, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
-            return CollideShape(shape, position, rotation, NVec3.One, maxHits, broadPhaseLayerMask, objectLayerMask);
+            return CollideShape(shape, position, rotation, NVec3.One, maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors);
         }
 
-        public static CollideShapeHit[] CollideShape(PhysicsShape shape, NVec3 position, NQuat rotation, NVec3 scale, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static CollideShapeHit[] CollideShape(PhysicsShape shape, NVec3 position, NQuat rotation, NVec3 scale, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
             if (maxHits <= 0)
                 return Array.Empty<CollideShapeHit>();
@@ -323,7 +323,7 @@ namespace vkEngine.EngineCore
             NVec3 nativeScale = scale;
             int count;
             fixed (CollideShapeHit* nativeResults = results)
-                count = (int)PhysicsShapeInterop.CollideShape(shape.Reference, &nativePosition, &nativeRotation, &nativeScale, broadPhaseLayerMask, objectLayerMask, nativeResults, (UInt32)results.Length);
+                count = (int)PhysicsShapeInterop.CollideShape(shape.Reference, &nativePosition, &nativeRotation, &nativeScale, broadPhaseLayerMask, objectLayerMask, ignoreEntity ?? UInt32.MaxValue, includeSensors ? 1 : 0, nativeResults, (UInt32)results.Length);
 
             if (count == results.Length)
                 return results;
@@ -332,95 +332,95 @@ namespace vkEngine.EngineCore
             return results;
         }
 
-        public static CollideShapeHit[] CollideSphere(NVec3 position, float radius, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static CollideShapeHit[] CollideSphere(NVec3 position, float radius, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
             if (maxHits <= 0)
                 return Array.Empty<CollideShapeHit>();
 
             var shape = new SphereShape(radius);
-            return CollideShape(shape, position, NQuat.Identity, maxHits, broadPhaseLayerMask, objectLayerMask);
+            return CollideShape(shape, position, NQuat.Identity, maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors);
         }
 
-        public static bool CollideSphereAny(NVec3 position, float radius, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static bool CollideSphereAny(NVec3 position, float radius, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
-            return CollideSphere(position, radius, 1, broadPhaseLayerMask, objectLayerMask).Length > 0;
+            return CollideSphere(position, radius, 1, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors).Length > 0;
         }
 
-        public static bool CollideSphereAny(NVec3 position, float radius, out CollideShapeHit hit, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static bool CollideSphereAny(NVec3 position, float radius, out CollideShapeHit hit, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
-            CollideShapeHit[] results = CollideSphere(position, radius, 1, broadPhaseLayerMask, objectLayerMask);
+            CollideShapeHit[] results = CollideSphere(position, radius, 1, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors);
             hit = results.Length > 0 ? results[0] : default;
             return results.Length > 0;
         }
 
-        public static CollideShapeHit[] CollideBox(NVec3 position, NVec3 halfExtent, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static CollideShapeHit[] CollideBox(NVec3 position, NVec3 halfExtent, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
-            return CollideBox(position, halfExtent, NQuat.Identity, maxHits, broadPhaseLayerMask, objectLayerMask);
+            return CollideBox(position, halfExtent, NQuat.Identity, maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors);
         }
 
-        public static CollideShapeHit[] CollideBox(NVec3 position, NVec3 halfExtent, NQuat rotation, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static CollideShapeHit[] CollideBox(NVec3 position, NVec3 halfExtent, NQuat rotation, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
             if (maxHits <= 0)
                 return Array.Empty<CollideShapeHit>();
 
             var shape = new BoxShape(halfExtent);
-            return CollideShape(shape, position, rotation, maxHits, broadPhaseLayerMask, objectLayerMask);
+            return CollideShape(shape, position, rotation, maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors);
         }
 
-        public static bool CollideBoxAny(NVec3 position, NVec3 halfExtent, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static bool CollideBoxAny(NVec3 position, NVec3 halfExtent, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
-            return CollideBoxAny(position, halfExtent, NQuat.Identity, broadPhaseLayerMask, objectLayerMask);
+            return CollideBoxAny(position, halfExtent, NQuat.Identity, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors);
         }
 
-        public static bool CollideBoxAny(NVec3 position, NVec3 halfExtent, NQuat rotation, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static bool CollideBoxAny(NVec3 position, NVec3 halfExtent, NQuat rotation, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
-            return CollideBox(position, halfExtent, rotation, 1, broadPhaseLayerMask, objectLayerMask).Length > 0;
+            return CollideBox(position, halfExtent, rotation, 1, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors).Length > 0;
         }
 
-        public static bool CollideBoxAny(NVec3 position, NVec3 halfExtent, out CollideShapeHit hit, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static bool CollideBoxAny(NVec3 position, NVec3 halfExtent, out CollideShapeHit hit, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
-            return CollideBoxAny(position, halfExtent, NQuat.Identity, out hit, broadPhaseLayerMask, objectLayerMask);
+            return CollideBoxAny(position, halfExtent, NQuat.Identity, out hit, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors);
         }
 
-        public static bool CollideBoxAny(NVec3 position, NVec3 halfExtent, NQuat rotation, out CollideShapeHit hit, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static bool CollideBoxAny(NVec3 position, NVec3 halfExtent, NQuat rotation, out CollideShapeHit hit, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
-            CollideShapeHit[] results = CollideBox(position, halfExtent, rotation, 1, broadPhaseLayerMask, objectLayerMask);
+            CollideShapeHit[] results = CollideBox(position, halfExtent, rotation, 1, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors);
             hit = results.Length > 0 ? results[0] : default;
             return results.Length > 0;
         }
 
-        public static CollideShapeHit[] CollideCapsule(NVec3 position, float halfHeight, float radius, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static CollideShapeHit[] CollideCapsule(NVec3 position, float halfHeight, float radius, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
-            return CollideCapsule(position, halfHeight, radius, NQuat.Identity, maxHits, broadPhaseLayerMask, objectLayerMask);
+            return CollideCapsule(position, halfHeight, radius, NQuat.Identity, maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors);
         }
 
-        public static CollideShapeHit[] CollideCapsule(NVec3 position, float halfHeight, float radius, NQuat rotation, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static CollideShapeHit[] CollideCapsule(NVec3 position, float halfHeight, float radius, NQuat rotation, int maxHits = 32, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
             if (maxHits <= 0)
                 return Array.Empty<CollideShapeHit>();
 
             var shape = new CapsuleShape(halfHeight, radius);
-            return CollideShape(shape, position, rotation, maxHits, broadPhaseLayerMask, objectLayerMask);
+            return CollideShape(shape, position, rotation, maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors);
         }
 
-        public static bool CollideCapsuleAny(NVec3 position, float halfHeight, float radius, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static bool CollideCapsuleAny(NVec3 position, float halfHeight, float radius, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
-            return CollideCapsuleAny(position, halfHeight, radius, NQuat.Identity, broadPhaseLayerMask, objectLayerMask);
+            return CollideCapsuleAny(position, halfHeight, radius, NQuat.Identity, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors);
         }
 
-        public static bool CollideCapsuleAny(NVec3 position, float halfHeight, float radius, NQuat rotation, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static bool CollideCapsuleAny(NVec3 position, float halfHeight, float radius, NQuat rotation, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
-            return CollideCapsule(position, halfHeight, radius, rotation, 1, broadPhaseLayerMask, objectLayerMask).Length > 0;
+            return CollideCapsule(position, halfHeight, radius, rotation, 1, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors).Length > 0;
         }
 
-        public static bool CollideCapsuleAny(NVec3 position, float halfHeight, float radius, out CollideShapeHit hit, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static bool CollideCapsuleAny(NVec3 position, float halfHeight, float radius, out CollideShapeHit hit, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
-            return CollideCapsuleAny(position, halfHeight, radius, NQuat.Identity, out hit, broadPhaseLayerMask, objectLayerMask);
+            return CollideCapsuleAny(position, halfHeight, radius, NQuat.Identity, out hit, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors);
         }
 
-        public static bool CollideCapsuleAny(NVec3 position, float halfHeight, float radius, NQuat rotation, out CollideShapeHit hit, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers)
+        public static bool CollideCapsuleAny(NVec3 position, float halfHeight, float radius, NQuat rotation, out CollideShapeHit hit, UInt32 broadPhaseLayerMask = AllLayers, UInt32 objectLayerMask = AllLayers, UInt32? ignoreEntity = null, bool includeSensors = true)
         {
-            CollideShapeHit[] results = CollideCapsule(position, halfHeight, radius, rotation, 1, broadPhaseLayerMask, objectLayerMask);
+            CollideShapeHit[] results = CollideCapsule(position, halfHeight, radius, rotation, 1, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors);
             hit = results.Length > 0 ? results[0] : default;
             return results.Length > 0;
         }

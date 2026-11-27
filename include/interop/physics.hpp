@@ -359,7 +359,7 @@ namespace vke_interop
     using GetMouseRayFn = int32_t(VKE_INTEROP_CDECL *)(Vector3<float> *, Vector3<float> *);
     using PhysicsRaycastFn = int32_t(VKE_INTEROP_CDECL *)(const Vector3<float> *, const Vector3<float> *, float, uint32_t, uint32_t, uint32_t, int32_t, RaycastHit *);
     using PhysicsRaycastAllFn = uint32_t(VKE_INTEROP_CDECL *)(const Vector3<float> *, const Vector3<float> *, float, uint32_t, uint32_t, uint32_t, int32_t, RaycastHit *, uint32_t);
-    using PhysicsCollidePointFn = uint32_t(VKE_INTEROP_CDECL *)(const Vector3<float> *, uint32_t, uint32_t, CollidePointHit *, uint32_t);
+    using PhysicsCollidePointFn = uint32_t(VKE_INTEROP_CDECL *)(const Vector3<float> *, uint32_t, uint32_t, uint32_t, int32_t, CollidePointHit *, uint32_t);
     using CreatePhysicsShapeFn = ShapeReference *(VKE_INTEROP_CDECL *)(int32_t, const void *);
     using GetSphereRadiusFn = float(VKE_INTEROP_CDECL *)(const ShapeReference *);
     using GetBoxHalfExtentFn = void(VKE_INTEROP_CDECL *)(const ShapeReference *, Vector3<float> *);
@@ -377,7 +377,7 @@ namespace vke_interop
     using GetPlaneConstantFn = float(VKE_INTEROP_CDECL *)(const ShapeReference *);
     using GetBodyShapeFn = ShapeReference *(VKE_INTEROP_CDECL *)(uint32_t, int32_t *);
     using SetRigidBodyShapeFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, uint32_t, const ShapeReference *);
-    using PhysicsCollideShapeFn = uint32_t(VKE_INTEROP_CDECL *)(const ShapeReference *, const Vector3<float> *, const Quaternion<float> *, const Vector3<float> *, uint32_t, uint32_t, CollideShapeHit *, uint32_t);
+    using PhysicsCollideShapeFn = uint32_t(VKE_INTEROP_CDECL *)(const ShapeReference *, const Vector3<float> *, const Quaternion<float> *, const Vector3<float> *, uint32_t, uint32_t, uint32_t, int32_t, CollideShapeHit *, uint32_t);
     using PhysicsCastShapeFn = uint32_t(VKE_INTEROP_CDECL *)(const ShapeReference *, const Vector3<float> *, const Quaternion<float> *, const Vector3<float> *, const Vector3<float> *, float, uint32_t, uint32_t, uint32_t, int32_t, ShapeCastHit *, uint32_t);
     using GetJointInfoFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, JointInfo *);
     using SetJointEnabledFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t, int32_t);
@@ -512,7 +512,7 @@ namespace vke_interop
     int32_t VKE_INTEROP_CDECL GetMouseRay(Vector3<float> *origin, Vector3<float> *direction);
     int32_t VKE_INTEROP_CDECL PhysicsRaycast(const Vector3<float> *origin, const Vector3<float> *direction, float maxDistance, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, int32_t includeSensors, RaycastHit *hit);
     uint32_t VKE_INTEROP_CDECL PhysicsRaycastAll(const Vector3<float> *origin, const Vector3<float> *direction, float maxDistance, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, int32_t includeSensors, RaycastHit *hits, uint32_t maxHits);
-    uint32_t VKE_INTEROP_CDECL PhysicsCollidePoint(const Vector3<float> *point, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, CollidePointHit *hits, uint32_t maxHits);
+    uint32_t VKE_INTEROP_CDECL PhysicsCollidePoint(const Vector3<float> *point, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, int32_t includeSensors, CollidePointHit *hits, uint32_t maxHits);
     ShapeReference *VKE_INTEROP_CDECL CreatePhysicsShape(int32_t shapeType, const void *parameters);
     float VKE_INTEROP_CDECL GetSphereRadius(const ShapeReference *reference);
     void VKE_INTEROP_CDECL GetBoxHalfExtent(const ShapeReference *reference, Vector3<float> *value);
@@ -530,7 +530,7 @@ namespace vke_interop
     float VKE_INTEROP_CDECL GetPlaneConstant(const ShapeReference *reference);
     ShapeReference *VKE_INTEROP_CDECL GetBodyShape(uint32_t bodyID, int32_t *shapeType);
     int32_t VKE_INTEROP_CDECL SetRigidBodyShape(uint32_t entity, uint32_t bodyID, const ShapeReference *shape);
-    uint32_t VKE_INTEROP_CDECL PhysicsCollideShape(const ShapeReference *shape, const Vector3<float> *position, const Quaternion<float> *rotation, const Vector3<float> *scale, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, CollideShapeHit *hits, uint32_t maxHits);
+    uint32_t VKE_INTEROP_CDECL PhysicsCollideShape(const ShapeReference *shape, const Vector3<float> *position, const Quaternion<float> *rotation, const Vector3<float> *scale, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, int32_t includeSensors, CollideShapeHit *hits, uint32_t maxHits);
     uint32_t VKE_INTEROP_CDECL PhysicsCastShape(const ShapeReference *shape, const Vector3<float> *position, const Quaternion<float> *rotation, const Vector3<float> *scale, const Vector3<float> *direction, float maxDistance, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, int32_t includeSensors, ShapeCastHit *hits, uint32_t maxHits);
     int32_t VKE_INTEROP_CDECL GetJointInfo(uint32_t entity, int32_t type, JointInfo *info);
     int32_t VKE_INTEROP_CDECL SetJointEnabled(uint32_t entity, int32_t type, int32_t enabled);

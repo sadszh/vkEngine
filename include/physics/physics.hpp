@@ -352,14 +352,14 @@ namespace vke_physics
             return instance->raycastAll(origin, direction, maxDistance, outHits, maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors);
         }
 
-        static uint32_t CollidePoint(JPH::RVec3Arg point, CollidePointHit *outHits, uint32_t maxHits, uint32_t broadPhaseLayerMask = AllPhysicsLayersMask, uint32_t objectLayerMask = AllPhysicsLayersMask)
+        static uint32_t CollidePoint(JPH::RVec3Arg point, CollidePointHit *outHits, uint32_t maxHits, uint32_t broadPhaseLayerMask = AllPhysicsLayersMask, uint32_t objectLayerMask = AllPhysicsLayersMask, uint32_t ignoreEntity = UINT32_MAX, bool includeSensors = true)
         {
-            return instance->collidePoint(point, outHits, maxHits, broadPhaseLayerMask, objectLayerMask);
+            return instance->collidePoint(point, outHits, maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors);
         }
 
-        static uint32_t CollideShape(const JPH::Shape *shape, JPH::Vec3Arg scale, JPH::RVec3Arg position, JPH::QuatArg rotation, CollideShapeHit *outHits, uint32_t maxHits, uint32_t broadPhaseLayerMask = AllPhysicsLayersMask, uint32_t objectLayerMask = AllPhysicsLayersMask)
+        static uint32_t CollideShape(const JPH::Shape *shape, JPH::Vec3Arg scale, JPH::RVec3Arg position, JPH::QuatArg rotation, CollideShapeHit *outHits, uint32_t maxHits, uint32_t broadPhaseLayerMask = AllPhysicsLayersMask, uint32_t objectLayerMask = AllPhysicsLayersMask, uint32_t ignoreEntity = UINT32_MAX, bool includeSensors = true)
         {
-            return instance->collideShape(shape, scale, position, rotation, outHits, maxHits, broadPhaseLayerMask, objectLayerMask);
+            return instance->collideShape(shape, scale, position, rotation, outHits, maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors);
         }
 
         static uint32_t CastShape(const JPH::Shape *shape, JPH::Vec3Arg scale, JPH::RVec3Arg position, JPH::QuatArg rotation, JPH::Vec3Arg direction, float maxDistance, ShapeCastHit *outHits, uint32_t maxHits, uint32_t broadPhaseLayerMask = AllPhysicsLayersMask, uint32_t objectLayerMask = AllPhysicsLayersMask, uint32_t ignoreEntity = UINT32_MAX, bool includeSensors = true)
@@ -394,8 +394,8 @@ namespace vke_physics
         void activateBodiesInLayers(uint32_t objectLayerMask);
         bool raycast(JPH::RVec3Arg origin, JPH::Vec3Arg direction, float maxDistance, RaycastHit &outHit, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, bool includeSensors);
         uint32_t raycastAll(JPH::RVec3Arg origin, JPH::Vec3Arg direction, float maxDistance, RaycastHit *outHits, uint32_t maxHits, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, bool includeSensors);
-        uint32_t collidePoint(JPH::RVec3Arg point, CollidePointHit *outHits, uint32_t maxHits, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask);
-        uint32_t collideShape(const JPH::Shape *shape, JPH::Vec3Arg scale, JPH::RVec3Arg position, JPH::QuatArg rotation, CollideShapeHit *outHits, uint32_t maxHits, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask);
+        uint32_t collidePoint(JPH::RVec3Arg point, CollidePointHit *outHits, uint32_t maxHits, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, bool includeSensors);
+        uint32_t collideShape(const JPH::Shape *shape, JPH::Vec3Arg scale, JPH::RVec3Arg position, JPH::QuatArg rotation, CollideShapeHit *outHits, uint32_t maxHits, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, bool includeSensors);
         uint32_t castShape(const JPH::Shape *shape, JPH::Vec3Arg scale, JPH::RVec3Arg position, JPH::QuatArg rotation, JPH::Vec3Arg direction, float maxDistance, ShapeCastHit *outHits, uint32_t maxHits, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, bool includeSensors);
         void recordContactEvent(ContactEventType type, const JPH::Body &body1, const JPH::Body &body2, const JPH::ContactManifold &manifold, const JPH::ContactSettings &settings);
         void recordContactRemoved(const JPH::SubShapeIDPair &subShapePair);

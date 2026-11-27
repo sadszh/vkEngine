@@ -585,26 +585,26 @@ namespace vke_interop
         return hitCount;
     }
 
-    uint32_t VKE_INTEROP_CDECL PhysicsCollidePoint(const Vector3<float> *point, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, CollidePointHit *hits, uint32_t maxHits)
+    uint32_t VKE_INTEROP_CDECL PhysicsCollidePoint(const Vector3<float> *point, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, int32_t includeSensors, CollidePointHit *hits, uint32_t maxHits)
     {
         if (point == nullptr || hits == nullptr || maxHits == 0)
             return 0;
 
         std::vector<vke_physics::CollidePointHit> physicsHits(maxHits);
-        const uint32_t hitCount = vke_physics::PhysicsManager::CollidePoint(ToJoltRVec3(*point), physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask);
+        const uint32_t hitCount = vke_physics::PhysicsManager::CollidePoint(ToJoltRVec3(*point), physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors != 0);
         for (uint32_t i = 0; i < hitCount; ++i)
             hits[i] = ToInterop(physicsHits[i]);
 
         return hitCount;
     }
 
-    uint32_t VKE_INTEROP_CDECL PhysicsCollideShape(const ShapeReference *shape, const Vector3<float> *position, const Quaternion<float> *rotation, const Vector3<float> *scale, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, CollideShapeHit *hits, uint32_t maxHits)
+    uint32_t VKE_INTEROP_CDECL PhysicsCollideShape(const ShapeReference *shape, const Vector3<float> *position, const Quaternion<float> *rotation, const Vector3<float> *scale, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, int32_t includeSensors, CollideShapeHit *hits, uint32_t maxHits)
     {
         if (shape == nullptr || position == nullptr || rotation == nullptr || scale == nullptr || hits == nullptr || maxHits == 0)
             return 0;
 
         std::vector<vke_physics::CollideShapeHit> physicsHits(maxHits);
-        const uint32_t hitCount = vke_physics::PhysicsManager::CollideShape((*shape)->GetPtr(), ToJoltVec3(*scale), ToJoltRVec3(*position), ToJoltQuat(*rotation), physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask);
+        const uint32_t hitCount = vke_physics::PhysicsManager::CollideShape((*shape)->GetPtr(), ToJoltVec3(*scale), ToJoltRVec3(*position), ToJoltQuat(*rotation), physicsHits.data(), maxHits, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors != 0);
         for (uint32_t i = 0; i < hitCount; ++i)
             hits[i] = ToInterop(physicsHits[i]);
 

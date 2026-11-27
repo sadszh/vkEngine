@@ -376,15 +376,16 @@ namespace vke_physics
         return written;
     }
 
-    uint32_t PhysicsManager::collidePoint(JPH::RVec3Arg point, CollidePointHit *outHits, uint32_t maxHits, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask)
+    uint32_t PhysicsManager::collidePoint(JPH::RVec3Arg point, CollidePointHit *outHits, uint32_t maxHits, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, bool includeSensors)
     {
         if (outHits == nullptr || maxHits == 0)
             return 0;
 
+        const QueryBodyFilter bodyFilter(ignoreEntity, includeSensors);
         JPH::AllHitCollisionCollector<JPH::CollidePointCollector> collector;
         const MaskBroadPhaseLayerFilter broadPhaseLayerFilter(broadPhaseLayerMask);
         const MaskObjectLayerFilter objectLayerFilter(objectLayerMask);
-        physicsSystem.GetNarrowPhaseQuery().CollidePoint(point, collector, broadPhaseLayerFilter, objectLayerFilter);
+        physicsSystem.GetNarrowPhaseQuery().CollidePoint(point, collector, broadPhaseLayerFilter, objectLayerFilter, bodyFilter);
 
         uint32_t written = 0;
         for (const JPH::CollidePointResult &hit : collector.mHits)
@@ -401,7 +402,7 @@ namespace vke_physics
         return written;
     }
 
-    uint32_t PhysicsManager::collideShape(const JPH::Shape *shape, JPH::Vec3Arg scale, JPH::RVec3Arg position, JPH::QuatArg rotation, CollideShapeHit *outHits, uint32_t maxHits, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask)
+    uint32_t PhysicsManager::collideShape(const JPH::Shape *shape, JPH::Vec3Arg scale, JPH::RVec3Arg position, JPH::QuatArg rotation, CollideShapeHit *outHits, uint32_t maxHits, uint32_t broadPhaseLayerMask, uint32_t objectLayerMask, uint32_t ignoreEntity, bool includeSensors)
     {
         if (shape == nullptr || outHits == nullptr || maxHits == 0)
             return 0;
@@ -411,8 +412,9 @@ namespace vke_physics
         const JPH::CollideShapeSettings settings;
         const MaskBroadPhaseLayerFilter broadPhaseLayerFilter(broadPhaseLayerMask);
         const MaskObjectLayerFilter objectLayerFilter(objectLayerMask);
+        const QueryBodyFilter bodyFilter(ignoreEntity, includeSensors);
         JPH::AllHitCollisionCollector<JPH::CollideShapeCollector> collector;
-        physicsSystem.GetNarrowPhaseQuery().CollideShape(shape, scale, centerOfMassTransform, settings, JPH::RVec3::sZero(), collector, broadPhaseLayerFilter, objectLayerFilter);
+        physicsSystem.GetNarrowPhaseQuery().CollideShape(shape, scale, centerOfMassTransform, settings, JPH::RVec3::sZero(), collector, broadPhaseLayerFilter, objectLayerFilter, bodyFilter);
         collector.Sort();
 
         uint32_t written = 0;

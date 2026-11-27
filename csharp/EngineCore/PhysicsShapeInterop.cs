@@ -102,10 +102,10 @@ namespace vkEngine.EngineCore
         }
 
         internal static uint CollideShape(NativeReferenceHandle shape, NVec3* position, NQuat* rotation, NVec3* scale,
-            uint broadPhaseLayerMask, uint objectLayerMask, CollideShapeHit* hits, uint maxHits)
+            uint broadPhaseLayerMask, uint objectLayerMask, uint ignoreEntity, int includeSensors, CollideShapeHit* hits, uint maxHits)
         {
-            var call = (delegate* unmanaged[Cdecl]<NativeReferenceHandle, NVec3*, NQuat*, NVec3*, uint, uint, CollideShapeHit*, uint, uint>)NativeFunctionRegistry.Functions.PhysicsCollideShape;
-            return call(shape, position, rotation, scale, broadPhaseLayerMask, objectLayerMask, hits, maxHits);
+            var call = (delegate* unmanaged[Cdecl]<NativeReferenceHandle, NVec3*, NQuat*, NVec3*, uint, uint, uint, int, CollideShapeHit*, uint, uint>)NativeFunctionRegistry.Functions.PhysicsCollideShape;
+            return call(shape, position, rotation, scale, broadPhaseLayerMask, objectLayerMask, ignoreEntity, includeSensors, hits, maxHits);
         }
 
         internal static uint CastShape(NativeReferenceHandle shape, NVec3* position, NQuat* rotation, NVec3* scale, NVec3* direction, float maxDistance,
