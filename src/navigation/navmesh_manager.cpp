@@ -82,7 +82,7 @@ namespace vke_navmesh
             if (entry.agent != agent || expected != settings)
                 return fail("navmesh resources require matching agent, build settings and vertical bounds");
         }
-        Registration registration;
+        NavMeshState::Registration registration;
         const bool hadCache = bool(entry.tileCache);
         auto rollback = [&]()
         {
@@ -178,7 +178,7 @@ namespace vke_navmesh
         return {};
     }
 
-    void NavMeshManager::Mesh::removeTiles(const Registration &registration)
+    void NavMeshState::removeTiles(const Registration &registration)
     {
         for (const auto &tile : registration.tiles)
         {
@@ -216,7 +216,7 @@ namespace vke_navmesh
             VKE_LOG_ERROR("Cannot attach navigation obstacles: {}", attached.error());
     }
 
-    Result<void> NavMeshManager::Mesh::flushObstacles()
+    Result<void> NavMeshState::flushObstacles()
     {
         bool done = false;
         bool failed = false;
@@ -229,15 +229,23 @@ namespace vke_navmesh
         return {};
     }
 
-    Result<void> NavMeshManager::Mesh::attachObstacle(Obstacle &obstacle)
+    Result<void> NavMeshState::attachObstacle(Obstacle &obstacle)
     {
         if (!tileCache)
             return {};
         auto &cache = *tileCache->cache;
-        const auto &data = obstacle.data;
+        const auto *params = cache.getParams();
+        auto data = obstacle.data;
+        data.halfExtents.x += params->walkableRadius;
+        data.halfExtents.z += params->walkableRadius;
+        data.center.y -= params->walkableHeight * 0.5f;
+        data.halfExtents.y += params->walkableHeight * 0.5f;
         const auto queryExtents = obstacleQueryExtents(data);
         const glm::vec3 lo = data.center - queryExtents;
         const glm::vec3 hi = data.center + queryExtents;
+        if (!finite(lo) || !finite(hi) ||
+            (data.shape == ObstacleShape::Cylinder && !std::isfinite(data.halfExtents.y * 2)))
+            return std::unexpected("agent-expanded obstacle bounds exceed the supported range");
         const double width = settings.cellSize * settings.tileSize;
         for (int axis : {0, 2})
         {
@@ -268,7 +276,7 @@ namespace vke_navmesh
         return flushObstacles();
     }
 
-    Result<void> NavMeshManager::Mesh::detachObstacles()
+    Result<void> NavMeshState::detachObstacles()
     {
         Result<void> result;
         for (auto &[handle, obstacle] : obstacles)
@@ -284,7 +292,7 @@ namespace vke_navmesh
         return result;
     }
 
-    Result<void> NavMeshManager::Mesh::attachObstacles()
+    Result<void> NavMeshState::attachObstacles()
     {
         for (auto &[handle, obstacle] : obstacles)
             if (auto result = attachObstacle(obstacle); !result)
@@ -305,7 +313,7 @@ namespace vke_navmesh
         if (entry.obstacles.size() >= 128 || nextObstacle == 0)
             return std::unexpected("navigation obstacle capacity exhausted");
         const auto handle = nextObstacle++;
-        auto &record = entry.obstacles.emplace(handle, Mesh::Obstacle{obstacle}).first->second;
+        auto &record = entry.obstacles.emplace(handle, NavMeshState::Obstacle{obstacle}).first->second;
         if (auto attached = entry.attachObstacle(record); !attached)
         {
             RemoveObstacle(id, handle);

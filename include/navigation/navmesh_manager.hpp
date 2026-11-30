@@ -42,6 +42,41 @@ namespace vke_navmesh
         float yRadians = 0;
     };
 
+    class NavMeshState
+    {
+        friend class NavMeshManager;
+
+        struct Registration
+        {
+            struct Tile
+            {
+                int x, y, layer;
+                dtCompressedTileRef cacheRef = 0;
+            };
+            size_t users = 1;
+            std::vector<Tile> tiles;
+        };
+
+        std::unique_ptr<dtNavMesh, decltype(&dtFreeNavMesh)> mesh{nullptr, dtFreeNavMesh};
+        std::unique_ptr<dtNavMeshQuery, decltype(&dtFreeNavMeshQuery)> query{nullptr, dtFreeNavMeshQuery};
+        std::unique_ptr<NavMeshTileCache> tileCache;
+        vke_common::AssetHandle agent = 0;
+        NavMeshBuildSettings settings;
+        std::unordered_map<vke_common::AssetHandle, Registration> resources;
+
+        struct Obstacle
+        {
+            NavObstacle data;
+            dtObstacleRef ref = 0;
+        };
+        std::unordered_map<ObstacleHandle, Obstacle> obstacles;
+        vke_common::Result<void> flushObstacles();
+        vke_common::Result<void> attachObstacle(Obstacle &obstacle);
+        vke_common::Result<void> detachObstacles();
+        vke_common::Result<void> attachObstacles();
+        void removeTiles(const Registration &registration);
+    };
+
     class NavMeshManager
     {
     public:
@@ -76,38 +111,7 @@ namespace vke_navmesh
         NavMeshManager(const NavMeshManager &) = delete;
         NavMeshManager &operator=(const NavMeshManager &) = delete;
 
-        struct Registration
-        {
-            struct Tile
-            {
-                int x, y, layer;
-                dtCompressedTileRef cacheRef = 0;
-            };
-            size_t users = 1;
-            std::vector<Tile> tiles;
-        };
-        struct Mesh
-        {
-            std::unique_ptr<dtNavMesh, decltype(&dtFreeNavMesh)> mesh{nullptr, dtFreeNavMesh};
-            std::unique_ptr<dtNavMeshQuery, decltype(&dtFreeNavMeshQuery)> query{nullptr, dtFreeNavMeshQuery};
-            std::unique_ptr<NavMeshTileCache> tileCache;
-            vke_common::AssetHandle agent = 0;
-            NavMeshBuildSettings settings;
-            std::unordered_map<vke_common::AssetHandle, Registration> resources;
-
-            struct Obstacle
-            {
-                NavObstacle data;
-                dtObstacleRef ref = 0;
-            };
-            std::unordered_map<ObstacleHandle, Obstacle> obstacles;
-            vke_common::Result<void> flushObstacles();
-            vke_common::Result<void> attachObstacle(Obstacle &obstacle);
-            vke_common::Result<void> detachObstacles();
-            vke_common::Result<void> attachObstacles();
-            void removeTiles(const Registration &registration);
-        };
-        std::unordered_map<uint32_t, Mesh> meshes;
+        std::unordered_map<uint32_t, NavMeshState> meshes;
         ObstacleHandle nextObstacle = 1;
         vke_common::Result<dtNavMeshQuery *> getQuery(uint32_t id, const glm::vec3 &position, const glm::vec3 &extent);
     };

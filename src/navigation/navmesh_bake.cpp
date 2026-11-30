@@ -1,4 +1,5 @@
 #include <navigation/navmesh_bake.hpp>
+#include <component/navmesh_obstacle.hpp>
 #include <component/navmesh_region.hpp>
 #include <component/skeleton_animator.hpp>
 #include <scene.hpp>
@@ -92,6 +93,9 @@ namespace vke_navmesh
                 const vke_common::GameObject *object = registry.try_get<vke_common::GameObject>(entity);
                 const vke_common::Transform *transform = registry.try_get<vke_common::Transform>(entity);
                 if (object == nullptr || transform == nullptr || !object->isStatic)
+                    continue;
+
+                if (registry.all_of<vke_component::NavMeshObstacle>(entity))
                     continue;
 
                 const vke_component::RigidBody *rigidBody = registry.try_get<vke_component::RigidBody>(entity);
