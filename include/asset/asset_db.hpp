@@ -56,19 +56,9 @@ public:
         virtual Result<void> BulkLoad(const std::filesystem::path &pth) = 0;
         virtual Result<void> SyncAll() = 0;
 
-        DB_ASSET_OP_FUNCS(TextureAsset)
-        DB_ASSET_OP_FUNCS(MeshAsset)
-        DB_ASSET_OP_FUNCS(VFShaderAsset)
-        DB_ASSET_OP_FUNCS(ComputeShaderAsset)
-        DB_ASSET_OP_FUNCS(MaterialAsset)
-        DB_ASSET_OP_FUNCS(SkeletonAsset)
-        DB_ASSET_OP_FUNCS(AnimationAsset)
-        DB_ASSET_OP_FUNCS(SceneAsset)
-        DB_ASSET_OP_FUNCS(FontAsset)
-        DB_ASSET_OP_FUNCS(AudioClipAsset)
-        DB_ASSET_OP_FUNCS(NavAgentConfigAsset)
-        DB_ASSET_OP_FUNCS(NavMeshTilesAsset)
-        DB_ASSET_OP_FUNCS(PhysicsShapeAsset)
+#define VKE_DECLARE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) DB_ASSET_OP_FUNCS(tp)
+        VKE_ASSET_TYPES(VKE_DECLARE_ASSET)
+#undef VKE_DECLARE_ASSET
 
         std::filesystem::path path;
 

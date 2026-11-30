@@ -83,35 +83,15 @@ public:
         virtual Result<void> BulkLoad(const std::filesystem::path &pth) override { return bulkLoad(pth); }
         virtual Result<void> SyncAll() override { return saveAll(path); }
 
-        DBJSON_ASSET_OP_FUNCS(TextureAsset, textureCache)
-        DBJSON_ASSET_OP_FUNCS(MeshAsset, meshCache)
-        DBJSON_ASSET_OP_FUNCS(VFShaderAsset, vfShaderCache)
-        DBJSON_ASSET_OP_FUNCS(ComputeShaderAsset, computeShaderCache)
-        DBJSON_ASSET_OP_FUNCS(MaterialAsset, materialCache)
-        DBJSON_ASSET_OP_FUNCS(SkeletonAsset, skeletonCache)
-        DBJSON_ASSET_OP_FUNCS(AnimationAsset, animationCache)
-        DBJSON_ASSET_OP_FUNCS(SceneAsset, sceneCache)
-        DBJSON_ASSET_OP_FUNCS(FontAsset, fontCache)
-        DBJSON_ASSET_OP_FUNCS(AudioClipAsset, audioCache)
-        DBJSON_ASSET_OP_FUNCS(NavAgentConfigAsset, navAgentConfigCache)
-        DBJSON_ASSET_OP_FUNCS(NavMeshTilesAsset, navMeshCache)
-        DBJSON_ASSET_OP_FUNCS(PhysicsShapeAsset, physicsShapeCache)
+#define VKE_DECLARE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) DBJSON_ASSET_OP_FUNCS(tp, cache)
+        VKE_ASSET_TYPES(VKE_DECLARE_ASSET)
+#undef VKE_DECLARE_ASSET
 
     private:
         AssetHandle ids[ASSET_CNT_FLAG] = {};
-        std::map<AssetHandle, TextureAsset> textureCache;
-        std::map<AssetHandle, MeshAsset> meshCache;
-        std::map<AssetHandle, VFShaderAsset> vfShaderCache;
-        std::map<AssetHandle, ComputeShaderAsset> computeShaderCache;
-        std::map<AssetHandle, MaterialAsset> materialCache;
-        std::map<AssetHandle, SkeletonAsset> skeletonCache;
-        std::map<AssetHandle, AnimationAsset> animationCache;
-        std::map<AssetHandle, SceneAsset> sceneCache;
-        std::map<AssetHandle, FontAsset> fontCache;
-        std::map<AssetHandle, AudioClipAsset> audioCache;
-        std::map<AssetHandle, NavAgentConfigAsset> navAgentConfigCache;
-        std::map<AssetHandle, NavMeshTilesAsset> navMeshCache;
-        std::map<AssetHandle, PhysicsShapeAsset> physicsShapeCache;
+#define VKE_ASSET_CACHE(numericId, typeId, tp, label, cache, suffix, table, loader, field) std::map<AssetHandle, tp> cache;
+        VKE_ASSET_TYPES(VKE_ASSET_CACHE)
+#undef VKE_ASSET_CACHE
 
         Result<void> bulkLoad(const std::filesystem::path &pth);
         Result<void> saveAll(const std::filesystem::path &pth);

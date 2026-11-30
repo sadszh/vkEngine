@@ -85,19 +85,9 @@ namespace vke_common
         return found;                                                                                \
     }
 
-    AM_GET_IMPL(TextureAsset)
-    AM_GET_IMPL(MeshAsset)
-    AM_GET_IMPL(VFShaderAsset)
-    AM_GET_IMPL(ComputeShaderAsset)
-    AM_GET_IMPL(MaterialAsset)
-    AM_GET_IMPL(SkeletonAsset)
-    AM_GET_IMPL(AnimationAsset)
-    AM_GET_IMPL(SceneAsset)
-    AM_GET_IMPL(FontAsset)
-    AM_GET_IMPL(AudioClipAsset)
-    AM_GET_IMPL(NavAgentConfigAsset)
-    AM_GET_IMPL(NavMeshTilesAsset)
-    AM_GET_IMPL(PhysicsShapeAsset)
+#define VKE_DECLARE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) AM_GET_IMPL(tp)
+    VKE_ASSET_TYPES(VKE_DECLARE_ASSET)
+#undef VKE_DECLARE_ASSET
 
 #undef AM_GET_IMPL
 
@@ -109,19 +99,9 @@ namespace vke_common
         return instance->assetDB->Iterate##tp(op);                             \
     }
 
-    AM_ITERATE_IMPL(TextureAsset)
-    AM_ITERATE_IMPL(MeshAsset)
-    AM_ITERATE_IMPL(VFShaderAsset)
-    AM_ITERATE_IMPL(ComputeShaderAsset)
-    AM_ITERATE_IMPL(MaterialAsset)
-    AM_ITERATE_IMPL(SkeletonAsset)
-    AM_ITERATE_IMPL(AnimationAsset)
-    AM_ITERATE_IMPL(SceneAsset)
-    AM_ITERATE_IMPL(FontAsset)
-    AM_ITERATE_IMPL(AudioClipAsset)
-    AM_ITERATE_IMPL(NavAgentConfigAsset)
-    AM_ITERATE_IMPL(NavMeshTilesAsset)
-    AM_ITERATE_IMPL(PhysicsShapeAsset)
+#define VKE_DECLARE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) AM_ITERATE_IMPL(tp)
+    VKE_ASSET_TYPES(VKE_DECLARE_ASSET)
+#undef VKE_DECLARE_ASSET
 
 #undef AM_ITERATE_IMPL
 };

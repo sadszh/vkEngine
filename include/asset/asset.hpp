@@ -1,6 +1,7 @@
 #ifndef ASSET_H
 #define ASSET_H
 #include <asset/texture_data.hpp>
+#include <asset/catalog.hpp>
 #include <common.hpp>
 #include <functional>
 #include <memory>
@@ -69,43 +70,19 @@ namespace vke_common
 
     enum AssetType
     {
-        ASSET_TEXTURE,
-        ASSET_MESH,
-        ASSET_VF_SHADER,
-        ASSET_COMPUTE_SHADER,
-        ASSET_MATERIAL,
-        ASSET_SKELETON,
-        ASSET_ANIMATION,
-        ASSET_SCENE,
-        ASSET_FONT,
-        ASSET_AUDIO_CLIP,
-        ASSET_NAV_AGENT,
-        ASSET_NAV_MESH_TILES,
-        ASSET_PHYSICS_SHAPE,
+#define VKE_ASSET_ENUM(numericId, typeId, tp, label, cache, suffix, table, loader, field) typeId = numericId,
+        VKE_ASSET_TYPES(VKE_ASSET_ENUM)
+#undef VKE_ASSET_ENUM
         ASSET_CNT_FLAG
     };
 
     using LoadBatch = std::unordered_map<AssetType, std::unordered_set<AssetHandle>>;
 
-    struct BatchResult
-    {
-        std::unordered_map<AssetHandle, Result<std::shared_ptr<vke_render::Texture2D>>> textures;
-        std::unordered_map<AssetHandle, Result<std::shared_ptr<vke_render::Mesh>>> meshes;
-        std::unordered_map<AssetHandle, Result<std::shared_ptr<vke_render::ShaderModuleSet>>> vertFragShaders;
-        std::unordered_map<AssetHandle, Result<std::shared_ptr<vke_render::ShaderModuleSet>>> computeShaders;
-        std::unordered_map<AssetHandle, Result<std::shared_ptr<vke_render::Material>>> materials;
-        std::unordered_map<AssetHandle, Result<std::shared_ptr<Skeleton>>> skeletons;
-        std::unordered_map<AssetHandle, Result<std::shared_ptr<Animation>>> animations;
-        std::unordered_map<AssetHandle, Result<std::shared_ptr<Font>>> fonts;
-        std::unordered_map<AssetHandle, Result<std::shared_ptr<vke_audio::AudioClip>>> audioClips;
-        std::unordered_map<AssetHandle, Result<std::shared_ptr<vke_navmesh::NavAgentConfig>>> navAgentConfigs;
-        std::unordered_map<AssetHandle, Result<std::shared_ptr<vke_navmesh::NavMeshTilesData>>> navMeshes;
-        std::unordered_map<AssetHandle, Result<std::shared_ptr<vke_physics::PhyscisShape>>> physicsShapes;
+    inline const std::string AssetTypeToName[] = {
+#define VKE_ASSET_NAME(numericId, typeId, tp, label, cache, suffix, table, loader, field) label,
+        VKE_ASSET_TYPES(VKE_ASSET_NAME)
+#undef VKE_ASSET_NAME
     };
-
-    const std::string AssetTypeToName[] = {"Texture", "Mesh", "VFShader", "ComputeShader",
-                                           "Material", "Skeleton", "Animation", "Scene", "Font", "AudioClip",
-                                           "NavAgent", "NavMeshTiles", "PhysicsShape"};
 
     Result<void> ReadFile(const std::filesystem::path &filename, std::vector<char> &buffer);
 
@@ -518,6 +495,14 @@ namespace vke_common
             json["pushConstantInfos"] = std::move(pushConstantInfosJSON);
         }
     };
+
+    struct BatchResult
+    {
+#define VKE_BATCH_FIELD(numericId, typeId, tp, label, cache, suffix, table, loader, field) std::unordered_map<AssetHandle, Result<decltype(tp::val)>> field;
+        VKE_BATCH_ASSET_TYPES(VKE_BATCH_FIELD)
+#undef VKE_BATCH_FIELD
+    };
+
 }
 
 #endif

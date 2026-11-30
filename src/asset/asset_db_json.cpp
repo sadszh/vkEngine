@@ -4,19 +4,9 @@ namespace vke_common
 {
     Result<void> AssetDBJSON::ClearAll()
     {
-        clearAssetCache(textureCache);
-        clearAssetCache(meshCache);
-        clearAssetCache(vfShaderCache);
-        clearAssetCache(computeShaderCache);
-        clearAssetCache(materialCache);
-        clearAssetCache(skeletonCache);
-        clearAssetCache(animationCache);
-        clearAssetCache(sceneCache);
-        clearAssetCache(fontCache);
-        clearAssetCache(audioCache);
-        clearAssetCache(navAgentConfigCache);
-        clearAssetCache(navMeshCache);
-        clearAssetCache(physicsShapeCache);
+#define VKE_CLEAR_CACHE(numericId, typeId, tp, label, cache, suffix, table, loader, field) clearAssetCache(cache);
+        VKE_ASSET_TYPES(VKE_CLEAR_CACHE)
+#undef VKE_CLEAR_CACHE
         for (auto &id : ids)
             id = stID;
         return {};
@@ -42,19 +32,9 @@ namespace vke_common
             AssetHandle id = asset["id"];
             switch (type)
             {
-                LOAD_LUT_CASE(ASSET_TEXTURE, TextureAsset, textureCache)
-                LOAD_LUT_CASE(ASSET_MESH, MeshAsset, meshCache)
-                LOAD_LUT_CASE(ASSET_VF_SHADER, VFShaderAsset, vfShaderCache)
-                LOAD_LUT_CASE(ASSET_COMPUTE_SHADER, ComputeShaderAsset, computeShaderCache)
-                LOAD_LUT_CASE(ASSET_MATERIAL, MaterialAsset, materialCache)
-                LOAD_LUT_CASE(ASSET_SKELETON, SkeletonAsset, skeletonCache)
-                LOAD_LUT_CASE(ASSET_ANIMATION, AnimationAsset, animationCache)
-                LOAD_LUT_CASE(ASSET_SCENE, SceneAsset, sceneCache)
-                LOAD_LUT_CASE(ASSET_FONT, FontAsset, fontCache)
-                LOAD_LUT_CASE(ASSET_AUDIO_CLIP, AudioClipAsset, audioCache)
-                LOAD_LUT_CASE(ASSET_NAV_AGENT, NavAgentConfigAsset, navAgentConfigCache)
-                LOAD_LUT_CASE(ASSET_NAV_MESH_TILES, NavMeshTilesAsset, navMeshCache)
-                LOAD_LUT_CASE(ASSET_PHYSICS_SHAPE, PhysicsShapeAsset, physicsShapeCache)
+#define VKE_LOAD_JSON(numericId, typeId, tp, label, cache, suffix, table, loader, field) LOAD_LUT_CASE(typeId, tp, cache)
+                VKE_ASSET_TYPES(VKE_LOAD_JSON)
+#undef VKE_LOAD_JSON
             default:
                 break;
             }
@@ -71,18 +51,9 @@ namespace vke_common
     {
         nlohmann::json ret = nlohmann::json::array();
 
-        ASSET_TO_JSON(textureCache)
-        ASSET_TO_JSON(meshCache)
-        ASSET_TO_JSON(vfShaderCache)
-        ASSET_TO_JSON(computeShaderCache)
-        ASSET_TO_JSON(materialCache)
-        ASSET_TO_JSON(skeletonCache)
-        ASSET_TO_JSON(animationCache)
-        ASSET_TO_JSON(fontCache)
-        ASSET_TO_JSON(audioCache)
-        ASSET_TO_JSON(navAgentConfigCache)
-        ASSET_TO_JSON(navMeshCache)
-        ASSET_TO_JSON(physicsShapeCache)
+#define VKE_SAVE_JSON(numericId, typeId, tp, label, cache, suffix, table, loader, field) ASSET_TO_JSON(cache)
+        VKE_BATCH_ASSET_TYPES(VKE_SAVE_JSON)
+#undef VKE_SAVE_JSON
         for (auto &kv : sceneCache)
             ret.push_back(kv.second.ToJSON());
 

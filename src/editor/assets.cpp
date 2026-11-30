@@ -129,97 +129,16 @@ namespace vke_editor
     {
         switch (type)
         {
-        case vke_common::ASSET_TEXTURE:
-            if (auto *asset = ShowAssetReadResult(vke_common::AssetManager::GetTextureAssetReadOnly(handle)))
-            {
-                entry = {type, handle, asset->name, vke_common::PathToUTF8(asset->path)};
-                return true;
-            }
-            break;
-        case vke_common::ASSET_MESH:
-            if (auto *asset = ShowAssetReadResult(vke_common::AssetManager::GetMeshAssetReadOnly(handle)))
-            {
-                entry = {type, handle, asset->name, vke_common::PathToUTF8(asset->path)};
-                return true;
-            }
-            break;
-        case vke_common::ASSET_VF_SHADER:
-            if (auto *asset = ShowAssetReadResult(vke_common::AssetManager::GetVFShaderAssetReadOnly(handle)))
-            {
-                entry = {type, handle, asset->name, vke_common::PathToUTF8(asset->path)};
-                return true;
-            }
-            break;
-        case vke_common::ASSET_COMPUTE_SHADER:
-            if (auto *asset = ShowAssetReadResult(vke_common::AssetManager::GetComputeShaderAssetReadOnly(handle)))
-            {
-                entry = {type, handle, asset->name, vke_common::PathToUTF8(asset->path)};
-                return true;
-            }
-            break;
-        case vke_common::ASSET_MATERIAL:
-            if (auto *asset = ShowAssetReadResult(vke_common::AssetManager::GetMaterialAssetReadOnly(handle)))
-            {
-                entry = {type, handle, asset->name, vke_common::PathToUTF8(asset->path)};
-                return true;
-            }
-            break;
-        case vke_common::ASSET_SKELETON:
-            if (auto *asset = ShowAssetReadResult(vke_common::AssetManager::GetSkeletonAssetReadOnly(handle)))
-            {
-                entry = {type, handle, asset->name, vke_common::PathToUTF8(asset->path)};
-                return true;
-            }
-            break;
-        case vke_common::ASSET_ANIMATION:
-            if (auto *asset = ShowAssetReadResult(vke_common::AssetManager::GetAnimationAssetReadOnly(handle)))
-            {
-                entry = {type, handle, asset->name, vke_common::PathToUTF8(asset->path)};
-                return true;
-            }
-            break;
-        case vke_common::ASSET_SCENE:
-            if (auto *asset = ShowAssetReadResult(vke_common::AssetManager::GetSceneAssetReadOnly(handle)))
-            {
-                entry = {type, handle, asset->name, vke_common::PathToUTF8(asset->path)};
-                return true;
-            }
-            break;
-        case vke_common::ASSET_FONT:
-            if (auto *asset = ShowAssetReadResult(vke_common::AssetManager::GetFontAssetReadOnly(handle)))
-            {
-                entry = {type, handle, asset->name, vke_common::PathToUTF8(asset->path)};
-                return true;
-            }
-            break;
-        case vke_common::ASSET_AUDIO_CLIP:
-            if (auto *asset = ShowAssetReadResult(vke_common::AssetManager::GetAudioClipAssetReadOnly(handle)))
-            {
-                entry = {type, handle, asset->name, vke_common::PathToUTF8(asset->path)};
-                return true;
-            }
-            break;
-        case vke_common::ASSET_NAV_AGENT:
-            if (auto *asset = ShowAssetReadResult(vke_common::AssetManager::GetNavAgentConfigAssetReadOnly(handle)))
-            {
-                entry = {type, handle, asset->name, vke_common::PathToUTF8(asset->path)};
-                return true;
-            }
-            break;
-        case vke_common::ASSET_PHYSICS_SHAPE:
-            if (auto *asset = ShowAssetReadResult(vke_common::AssetManager::GetPhysicsShapeAssetReadOnly(handle)))
-            {
-                entry = {type, handle, asset->name, vke_common::PathToUTF8(asset->path)};
-                return true;
-            }
-            break;
-        case vke_common::ASSET_NAV_MESH_TILES:
-            if (auto *asset = ShowAssetReadResult(vke_common::AssetManager::GetNavMeshTilesAssetReadOnly(handle)))
-            {
-                entry = {type, handle, asset->name, vke_common::PathToUTF8(asset->path)};
-                return true;
-            }
-            break;
+#define VKE_GET_ASSET_INFO(numericId, typeId, tp, label, cache, suffix, table, loader, field)       \
+    case vke_common::typeId:                                                                        \
+        if (auto *asset = ShowAssetReadResult(vke_common::AssetManager::Get##tp##ReadOnly(handle))) \
+        {                                                                                           \
+            entry = {type, handle, asset->name, vke_common::PathToUTF8(asset->path)};               \
+            return true;                                                                            \
+        }                                                                                           \
+        break;
+            VKE_ASSET_TYPES(VKE_GET_ASSET_INFO)
+#undef VKE_GET_ASSET_INFO
         default:
             break;
         }

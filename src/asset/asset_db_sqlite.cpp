@@ -35,19 +35,9 @@ namespace vke_common
 
     void AssetDBSQLite::clearCaches()
     {
-        clearAssetCache(textureCache);
-        clearAssetCache(meshCache);
-        clearAssetCache(vfShaderCache);
-        clearAssetCache(computeShaderCache);
-        clearAssetCache(materialCache);
-        clearAssetCache(skeletonCache);
-        clearAssetCache(animationCache);
-        clearAssetCache(sceneCache);
-        clearAssetCache(fontCache);
-        clearAssetCache(audioCache);
-        clearAssetCache(navAgentConfigCache);
-        clearAssetCache(navMeshCache);
-        clearAssetCache(physicsShapeCache);
+#define VKE_CLEAR_CACHE(numericId, typeId, tp, label, cache, suffix, table, loader, field) clearAssetCache(cache);
+        VKE_ASSET_TYPES(VKE_CLEAR_CACHE)
+#undef VKE_CLEAR_CACHE
     }
 
     AssetDBSQLite::~AssetDBSQLite()
@@ -61,19 +51,9 @@ namespace vke_common
     }
 
     static const char *TABLE_NAMES[] = {
-        "texture_assets",
-        "mesh_assets",
-        "vf_shader_assets",
-        "compute_shader_assets",
-        "material_assets",
-        "skeleton_assets",
-        "animation_assets",
-        "scene_assets",
-        "font_assets",
-        "audio_clip_assets",
-        "nav_agent_config_assets",
-        "nav_mesh_assets",
-        "physics_shape_assets",
+#define VKE_TABLE_NAME(numericId, typeId, tp, label, cache, suffix, table, loader, field) table,
+        VKE_ASSET_TYPES(VKE_TABLE_NAME)
+#undef VKE_TABLE_NAME
     };
 
     Result<void> AssetDBSQLite::execSQL(const std::string &sql)
@@ -196,33 +176,13 @@ namespace vke_common
         for (auto &id : ids)
             id = stID;
 
-        dirtyTexture.clear();
-        dirtyMesh.clear();
-        dirtyVFShader.clear();
-        dirtyComputeShader.clear();
-        dirtyMaterial.clear();
-        dirtySkeleton.clear();
-        dirtyAnimation.clear();
-        dirtyScene.clear();
-        dirtyFont.clear();
-        dirtyAudio.clear();
-        dirtyNavAgentConfig.clear();
-        dirtyNavMesh.clear();
-        dirtyPhysicsShape.clear();
+#define VKE_CLEAR_CHANGES(numericId, typeId, tp, label, cache, suffix, table, loader, field) dirty##suffix.clear();
+        VKE_ASSET_TYPES(VKE_CLEAR_CHANGES)
+#undef VKE_CLEAR_CHANGES
 
-        deletedTexture.clear();
-        deletedMesh.clear();
-        deletedVFShader.clear();
-        deletedComputeShader.clear();
-        deletedMaterial.clear();
-        deletedSkeleton.clear();
-        deletedAnimation.clear();
-        deletedScene.clear();
-        deletedFont.clear();
-        deletedAudio.clear();
-        deletedNavAgentConfig.clear();
-        deletedNavMesh.clear();
-        deletedPhysicsShape.clear();
+#define VKE_CLEAR_CHANGES(numericId, typeId, tp, label, cache, suffix, table, loader, field) deleted##suffix.clear();
+        VKE_ASSET_TYPES(VKE_CLEAR_CHANGES)
+#undef VKE_CLEAR_CHANGES
         return {};
     }
 
@@ -254,19 +214,9 @@ namespace vke_common
             const AssetHandle id = asset["id"].get<AssetHandle>();
             switch (type)
             {
-                CACHE_IMPORTED_ASSET(ASSET_TEXTURE, TextureAsset, textureCache, dirtyTexture, deletedTexture)
-                CACHE_IMPORTED_ASSET(ASSET_MESH, MeshAsset, meshCache, dirtyMesh, deletedMesh)
-                CACHE_IMPORTED_ASSET(ASSET_VF_SHADER, VFShaderAsset, vfShaderCache, dirtyVFShader, deletedVFShader)
-                CACHE_IMPORTED_ASSET(ASSET_COMPUTE_SHADER, ComputeShaderAsset, computeShaderCache, dirtyComputeShader, deletedComputeShader)
-                CACHE_IMPORTED_ASSET(ASSET_MATERIAL, MaterialAsset, materialCache, dirtyMaterial, deletedMaterial)
-                CACHE_IMPORTED_ASSET(ASSET_SKELETON, SkeletonAsset, skeletonCache, dirtySkeleton, deletedSkeleton)
-                CACHE_IMPORTED_ASSET(ASSET_ANIMATION, AnimationAsset, animationCache, dirtyAnimation, deletedAnimation)
-                CACHE_IMPORTED_ASSET(ASSET_SCENE, SceneAsset, sceneCache, dirtyScene, deletedScene)
-                CACHE_IMPORTED_ASSET(ASSET_FONT, FontAsset, fontCache, dirtyFont, deletedFont)
-                CACHE_IMPORTED_ASSET(ASSET_AUDIO_CLIP, AudioClipAsset, audioCache, dirtyAudio, deletedAudio)
-                CACHE_IMPORTED_ASSET(ASSET_NAV_AGENT, NavAgentConfigAsset, navAgentConfigCache, dirtyNavAgentConfig, deletedNavAgentConfig)
-                CACHE_IMPORTED_ASSET(ASSET_NAV_MESH_TILES, NavMeshTilesAsset, navMeshCache, dirtyNavMesh, deletedNavMesh)
-                CACHE_IMPORTED_ASSET(ASSET_PHYSICS_SHAPE, PhysicsShapeAsset, physicsShapeCache, dirtyPhysicsShape, deletedPhysicsShape)
+#define VKE_IMPORT_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) CACHE_IMPORTED_ASSET(typeId, tp, cache, dirty##suffix, deleted##suffix)
+                VKE_ASSET_TYPES(VKE_IMPORT_ASSET)
+#undef VKE_IMPORT_ASSET
             }
             ids[type] = std::max(ids[type], id + 1);
         }
@@ -279,62 +229,21 @@ namespace vke_common
     {
         if (auto result = execSQL("BEGIN IMMEDIATE"); !result)
             return result;
-        if (auto result = flushChanges("texture_assets", textureCache, dirtyTexture, deletedTexture); !result)
-            return rollback(result.error());
-        if (auto result = flushChanges("mesh_assets", meshCache, dirtyMesh, deletedMesh); !result)
-            return rollback(result.error());
-        if (auto result = flushChanges("vf_shader_assets", vfShaderCache, dirtyVFShader, deletedVFShader); !result)
-            return rollback(result.error());
-        if (auto result = flushChanges("compute_shader_assets", computeShaderCache, dirtyComputeShader, deletedComputeShader); !result)
-            return rollback(result.error());
-        if (auto result = flushChanges("material_assets", materialCache, dirtyMaterial, deletedMaterial); !result)
-            return rollback(result.error());
-        if (auto result = flushChanges("skeleton_assets", skeletonCache, dirtySkeleton, deletedSkeleton); !result)
-            return rollback(result.error());
-        if (auto result = flushChanges("animation_assets", animationCache, dirtyAnimation, deletedAnimation); !result)
-            return rollback(result.error());
-        if (auto result = flushChanges("scene_assets", sceneCache, dirtyScene, deletedScene); !result)
-            return rollback(result.error());
-        if (auto result = flushChanges("font_assets", fontCache, dirtyFont, deletedFont); !result)
-            return rollback(result.error());
-        if (auto result = flushChanges("audio_clip_assets", audioCache, dirtyAudio, deletedAudio); !result)
-            return rollback(result.error());
-        if (auto result = flushChanges("nav_agent_config_assets", navAgentConfigCache, dirtyNavAgentConfig, deletedNavAgentConfig); !result)
-            return rollback(result.error());
-        if (auto result = flushChanges("nav_mesh_assets", navMeshCache, dirtyNavMesh, deletedNavMesh); !result)
-            return rollback(result.error());
-        if (auto result = flushChanges("physics_shape_assets", physicsShapeCache, dirtyPhysicsShape, deletedPhysicsShape); !result)
-            return rollback(result.error());
+#define VKE_FLUSH_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) \
+    if (auto result = flushChanges(table, cache, dirty##suffix, deleted##suffix); !result) \
+        return rollback(result.error());
+        VKE_ASSET_TYPES(VKE_FLUSH_ASSET)
+#undef VKE_FLUSH_ASSET
         if (auto result = execSQL("COMMIT"); !result)
             return rollback(result.error());
 
-        dirtyTexture.clear();
-        dirtyMesh.clear();
-        dirtyVFShader.clear();
-        dirtyComputeShader.clear();
-        dirtyMaterial.clear();
-        dirtySkeleton.clear();
-        dirtyAnimation.clear();
-        dirtyScene.clear();
-        dirtyFont.clear();
-        dirtyAudio.clear();
-        dirtyNavAgentConfig.clear();
-        dirtyNavMesh.clear();
-        dirtyPhysicsShape.clear();
+#define VKE_CLEAR_CHANGES(numericId, typeId, tp, label, cache, suffix, table, loader, field) dirty##suffix.clear();
+        VKE_ASSET_TYPES(VKE_CLEAR_CHANGES)
+#undef VKE_CLEAR_CHANGES
 
-        deletedTexture.clear();
-        deletedMesh.clear();
-        deletedVFShader.clear();
-        deletedComputeShader.clear();
-        deletedMaterial.clear();
-        deletedSkeleton.clear();
-        deletedAnimation.clear();
-        deletedScene.clear();
-        deletedFont.clear();
-        deletedAudio.clear();
-        deletedNavAgentConfig.clear();
-        deletedNavMesh.clear();
-        deletedPhysicsShape.clear();
+#define VKE_CLEAR_CHANGES(numericId, typeId, tp, label, cache, suffix, table, loader, field) deleted##suffix.clear();
+        VKE_ASSET_TYPES(VKE_CLEAR_CHANGES)
+#undef VKE_CLEAR_CHANGES
         return {};
     }
 
@@ -422,46 +331,16 @@ namespace vke_common
         return {};
     }
 
-    template Result<bool> AssetDBSQLite::loadAssetFromDB<TextureAsset>(const std::string &, AssetHandle, TextureAsset &);
-    template Result<bool> AssetDBSQLite::loadAssetFromDB<MeshAsset>(const std::string &, AssetHandle, MeshAsset &);
-    template Result<bool> AssetDBSQLite::loadAssetFromDB<VFShaderAsset>(const std::string &, AssetHandle, VFShaderAsset &);
-    template Result<bool> AssetDBSQLite::loadAssetFromDB<ComputeShaderAsset>(const std::string &, AssetHandle, ComputeShaderAsset &);
-    template Result<bool> AssetDBSQLite::loadAssetFromDB<MaterialAsset>(const std::string &, AssetHandle, MaterialAsset &);
-    template Result<bool> AssetDBSQLite::loadAssetFromDB<SkeletonAsset>(const std::string &, AssetHandle, SkeletonAsset &);
-    template Result<bool> AssetDBSQLite::loadAssetFromDB<AnimationAsset>(const std::string &, AssetHandle, AnimationAsset &);
-    template Result<bool> AssetDBSQLite::loadAssetFromDB<SceneAsset>(const std::string &, AssetHandle, SceneAsset &);
-    template Result<bool> AssetDBSQLite::loadAssetFromDB<FontAsset>(const std::string &, AssetHandle, FontAsset &);
-    template Result<bool> AssetDBSQLite::loadAssetFromDB<AudioClipAsset>(const std::string &, AssetHandle, AudioClipAsset &);
-    template Result<bool> AssetDBSQLite::loadAssetFromDB<NavAgentConfigAsset>(const std::string &, AssetHandle, NavAgentConfigAsset &);
-    template Result<bool> AssetDBSQLite::loadAssetFromDB<PhysicsShapeAsset>(const std::string &, AssetHandle, PhysicsShapeAsset &);
-    template Result<bool> AssetDBSQLite::loadAssetFromDB<NavMeshTilesAsset>(const std::string &, AssetHandle, NavMeshTilesAsset &);
+#define VKE_INSTANTIATE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) template Result<bool> AssetDBSQLite::loadAssetFromDB<tp>(const std::string &, AssetHandle, tp &);
+    VKE_ASSET_TYPES(VKE_INSTANTIATE_ASSET)
+#undef VKE_INSTANTIATE_ASSET
 
-    template Result<void> AssetDBSQLite::loadCleanAssetsFromDB<TextureAsset>(const std::string &, std::map<AssetHandle, TextureAsset> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::loadCleanAssetsFromDB<MeshAsset>(const std::string &, std::map<AssetHandle, MeshAsset> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::loadCleanAssetsFromDB<VFShaderAsset>(const std::string &, std::map<AssetHandle, VFShaderAsset> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::loadCleanAssetsFromDB<ComputeShaderAsset>(const std::string &, std::map<AssetHandle, ComputeShaderAsset> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::loadCleanAssetsFromDB<MaterialAsset>(const std::string &, std::map<AssetHandle, MaterialAsset> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::loadCleanAssetsFromDB<SkeletonAsset>(const std::string &, std::map<AssetHandle, SkeletonAsset> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::loadCleanAssetsFromDB<AnimationAsset>(const std::string &, std::map<AssetHandle, AnimationAsset> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::loadCleanAssetsFromDB<SceneAsset>(const std::string &, std::map<AssetHandle, SceneAsset> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::loadCleanAssetsFromDB<FontAsset>(const std::string &, std::map<AssetHandle, FontAsset> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::loadCleanAssetsFromDB<AudioClipAsset>(const std::string &, std::map<AssetHandle, AudioClipAsset> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::loadCleanAssetsFromDB<NavAgentConfigAsset>(const std::string &, std::map<AssetHandle, NavAgentConfigAsset> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::loadCleanAssetsFromDB<PhysicsShapeAsset>(const std::string &, std::map<AssetHandle, PhysicsShapeAsset> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::loadCleanAssetsFromDB<NavMeshTilesAsset>(const std::string &, std::map<AssetHandle, NavMeshTilesAsset> &, const std::set<AssetHandle> &);
+#define VKE_INSTANTIATE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) template Result<void> AssetDBSQLite::loadCleanAssetsFromDB<tp>(const std::string &, std::map<AssetHandle, tp> &, const std::set<AssetHandle> &);
+    VKE_ASSET_TYPES(VKE_INSTANTIATE_ASSET)
+#undef VKE_INSTANTIATE_ASSET
 
-    template Result<void> AssetDBSQLite::flushChanges<TextureAsset>(const std::string &, std::map<AssetHandle, TextureAsset> &, const std::set<AssetHandle> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::flushChanges<MeshAsset>(const std::string &, std::map<AssetHandle, MeshAsset> &, const std::set<AssetHandle> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::flushChanges<VFShaderAsset>(const std::string &, std::map<AssetHandle, VFShaderAsset> &, const std::set<AssetHandle> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::flushChanges<ComputeShaderAsset>(const std::string &, std::map<AssetHandle, ComputeShaderAsset> &, const std::set<AssetHandle> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::flushChanges<MaterialAsset>(const std::string &, std::map<AssetHandle, MaterialAsset> &, const std::set<AssetHandle> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::flushChanges<SkeletonAsset>(const std::string &, std::map<AssetHandle, SkeletonAsset> &, const std::set<AssetHandle> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::flushChanges<AnimationAsset>(const std::string &, std::map<AssetHandle, AnimationAsset> &, const std::set<AssetHandle> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::flushChanges<SceneAsset>(const std::string &, std::map<AssetHandle, SceneAsset> &, const std::set<AssetHandle> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::flushChanges<FontAsset>(const std::string &, std::map<AssetHandle, FontAsset> &, const std::set<AssetHandle> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::flushChanges<AudioClipAsset>(const std::string &, std::map<AssetHandle, AudioClipAsset> &, const std::set<AssetHandle> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::flushChanges<NavAgentConfigAsset>(const std::string &, std::map<AssetHandle, NavAgentConfigAsset> &, const std::set<AssetHandle> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::flushChanges<PhysicsShapeAsset>(const std::string &, std::map<AssetHandle, PhysicsShapeAsset> &, const std::set<AssetHandle> &, const std::set<AssetHandle> &);
-    template Result<void> AssetDBSQLite::flushChanges<NavMeshTilesAsset>(const std::string &, std::map<AssetHandle, NavMeshTilesAsset> &, const std::set<AssetHandle> &, const std::set<AssetHandle> &);
+#define VKE_INSTANTIATE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) template Result<void> AssetDBSQLite::flushChanges<tp>(const std::string &, std::map<AssetHandle, tp> &, const std::set<AssetHandle> &, const std::set<AssetHandle> &);
+    VKE_ASSET_TYPES(VKE_INSTANTIATE_ASSET)
+#undef VKE_INSTANTIATE_ASSET
 
 }

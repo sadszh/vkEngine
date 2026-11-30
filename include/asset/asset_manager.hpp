@@ -69,19 +69,9 @@ namespace vke_common
         static AssetDBBase *GetAssetDB() { return instance->assetDB.get(); }
         static AssetDBBase *GetBuiltinAssets() { return instance->builtinAssets.get(); }
 
-        AM_OP_FUNCS(TextureAsset)
-        AM_OP_FUNCS(MeshAsset)
-        AM_OP_FUNCS(VFShaderAsset)
-        AM_OP_FUNCS(ComputeShaderAsset)
-        AM_OP_FUNCS(MaterialAsset)
-        AM_OP_FUNCS(SkeletonAsset)
-        AM_OP_FUNCS(AnimationAsset)
-        AM_OP_FUNCS(SceneAsset)
-        AM_OP_FUNCS(FontAsset)
-        AM_OP_FUNCS(AudioClipAsset)
-        AM_OP_FUNCS(NavAgentConfigAsset)
-        AM_OP_FUNCS(NavMeshTilesAsset)
-        AM_OP_FUNCS(PhysicsShapeAsset)
+#define VKE_DECLARE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) AM_OP_FUNCS(tp)
+        VKE_ASSET_TYPES(VKE_DECLARE_ASSET)
+#undef VKE_DECLARE_ASSET
 
         static Result<std::unique_ptr<vke_render::Texture2D>> LoadTexture2DUnique(const AssetHandle hdl);
         static Result<std::unique_ptr<vke_render::Mesh>> LoadMeshUnique(const AssetHandle hdl);
@@ -95,75 +85,22 @@ namespace vke_common
         static Result<std::unique_ptr<vke_navmesh::NavAgentConfig>> LoadNavAgentConfigUnique(const AssetHandle hdl);
         static Result<std::unique_ptr<vke_navmesh::NavMeshTilesData>> LoadNavMeshTilesUnique(const AssetHandle hdl);
 
-        static Result<std::shared_ptr<vke_render::Texture2D>> LoadTexture2D(const AssetHandle hdl);
-        static Result<std::shared_ptr<vke_render::Mesh>> LoadMesh(const AssetHandle hdl);
-        static Result<std::shared_ptr<vke_render::ShaderModuleSet>> LoadVertFragShader(const AssetHandle hdl);
-        static Result<std::shared_ptr<vke_render::ShaderModuleSet>> LoadComputeShader(const AssetHandle hdl);
-        static Result<std::shared_ptr<vke_render::Material>> LoadMaterial(const AssetHandle hdl);
-        static Result<std::shared_ptr<vke_common::Skeleton>> LoadSkeleton(const AssetHandle hdl);
-        static Result<std::shared_ptr<vke_common::Animation>> LoadAnimation(const AssetHandle hdl);
-        static Result<std::shared_ptr<vke_common::Font>> LoadFont(const AssetHandle hdl);
-        static Result<std::shared_ptr<vke_audio::AudioClip>> LoadAudioClip(const AssetHandle hdl);
-        static Result<std::shared_ptr<vke_navmesh::NavAgentConfig>> LoadNavAgentConfig(const AssetHandle hdl);
-        static Result<std::shared_ptr<vke_navmesh::NavMeshTilesData>> LoadNavMeshTiles(const AssetHandle hdl);
-        static Result<std::shared_ptr<vke_physics::PhyscisShape>> LoadPhysicsShape(AssetHandle hdl);
-
-        static Result<void> AsyncLoadTexture2D(AssetHandle handle);
-        static Result<std::shared_ptr<vke_render::Texture2D>> WaitAsyncLoadTexture2D(AssetHandle handle);
-        static Result<void> CancelAsyncLoadTexture2D(AssetHandle handle, bool wait = false);
-        static Result<void> AsyncLoadMesh(AssetHandle handle);
-        static Result<std::shared_ptr<vke_render::Mesh>> WaitAsyncLoadMesh(AssetHandle handle);
-        static Result<void> CancelAsyncLoadMesh(AssetHandle handle, bool wait = false);
-        static Result<void> AsyncLoadVertFragShader(AssetHandle handle);
-        static Result<std::shared_ptr<vke_render::ShaderModuleSet>> WaitAsyncLoadVertFragShader(AssetHandle handle);
-        static Result<void> CancelAsyncLoadVertFragShader(AssetHandle handle, bool wait = false);
-        static Result<void> AsyncLoadComputeShader(AssetHandle handle);
-        static Result<std::shared_ptr<vke_render::ShaderModuleSet>> WaitAsyncLoadComputeShader(AssetHandle handle);
-        static Result<void> CancelAsyncLoadComputeShader(AssetHandle handle, bool wait = false);
-        static Result<void> AsyncLoadMaterial(AssetHandle handle);
-        static Result<std::shared_ptr<vke_render::Material>> WaitAsyncLoadMaterial(AssetHandle handle);
-        static Result<void> CancelAsyncLoadMaterial(AssetHandle handle, bool wait = false);
-        static Result<void> AsyncLoadSkeleton(AssetHandle handle);
-        static Result<std::shared_ptr<Skeleton>> WaitAsyncLoadSkeleton(AssetHandle handle);
-        static Result<void> CancelAsyncLoadSkeleton(AssetHandle handle, bool wait = false);
-        static Result<void> AsyncLoadAnimation(AssetHandle handle);
-        static Result<std::shared_ptr<Animation>> WaitAsyncLoadAnimation(AssetHandle handle);
-        static Result<void> CancelAsyncLoadAnimation(AssetHandle handle, bool wait = false);
-        static Result<void> AsyncLoadFont(AssetHandle handle);
-        static Result<std::shared_ptr<Font>> WaitAsyncLoadFont(AssetHandle handle);
-        static Result<void> CancelAsyncLoadFont(AssetHandle handle, bool wait = false);
-        static Result<void> AsyncLoadAudioClip(AssetHandle handle);
-        static Result<std::shared_ptr<vke_audio::AudioClip>> WaitAsyncLoadAudioClip(AssetHandle handle);
-        static Result<void> CancelAsyncLoadAudioClip(AssetHandle handle, bool wait = false);
-
-        static Result<void> AsyncLoadPhysicsShape(AssetHandle handle);
-        static Result<std::shared_ptr<vke_physics::PhyscisShape>> WaitAsyncLoadPhysicsShape(AssetHandle handle);
-        static Result<void> CancelAsyncLoadPhysicsShape(AssetHandle handle, bool wait = false);
-
-        static Result<void> AsyncLoadNavAgentConfig(AssetHandle handle);
-        static Result<std::shared_ptr<vke_navmesh::NavAgentConfig>> WaitAsyncLoadNavAgentConfig(AssetHandle handle);
-        static Result<void> CancelAsyncLoadNavAgentConfig(AssetHandle handle, bool wait = false);
-        static Result<void> AsyncLoadNavMeshTiles(AssetHandle handle);
-        static Result<std::shared_ptr<vke_navmesh::NavMeshTilesData>> WaitAsyncLoadNavMeshTiles(AssetHandle handle);
-        static Result<void> CancelAsyncLoadNavMeshTiles(AssetHandle handle, bool wait = false);
+#define VKE_ASSET_LOAD_API(numericId, typeId, tp, label, cache, suffix, table, loader, field) \
+    static Result<decltype(tp::val)> Load##loader(AssetHandle handle);                        \
+    static Result<void> AsyncLoad##loader(AssetHandle handle);                                \
+    static Result<decltype(tp::val)> WaitAsyncLoad##loader(AssetHandle handle);               \
+    static Result<void> CancelAsyncLoad##loader(AssetHandle handle, bool wait = false);
+        VKE_BATCH_ASSET_TYPES(VKE_ASSET_LOAD_API)
+#undef VKE_ASSET_LOAD_API
 
         static Result<void> AsyncBatchLoad(LoadBatch &batch);
         static BatchResult WaitAsyncBatchLoad(const LoadBatch &batch);
         static Result<void> CancelAsyncBatchLoad(const LoadBatch &batch, bool wait = false);
 
         // Preflight checks may read database metadata but do not load runtime resources.
-        static Result<void> ValidateTexture2D(AssetHandle handle);
-        static Result<void> ValidateMesh(AssetHandle handle);
-        static Result<void> ValidateVertFragShader(AssetHandle handle);
-        static Result<void> ValidateComputeShader(AssetHandle handle);
-        static Result<void> ValidateMaterial(AssetHandle handle);
-        static Result<void> ValidateSkeleton(AssetHandle handle);
-        static Result<void> ValidateAnimation(AssetHandle handle);
-        static Result<void> ValidateFont(AssetHandle handle);
-        static Result<void> ValidateAudioClip(AssetHandle handle);
-        static Result<void> ValidateNavAgentConfig(AssetHandle handle);
-        static Result<void> ValidateNavMeshTiles(AssetHandle handle);
-        static Result<void> ValidatePhysicsShape(AssetHandle handle);
+#define VKE_ASSET_VALIDATE_API(numericId, typeId, tp, label, cache, suffix, table, loader, field) static Result<void> Validate##loader(AssetHandle handle);
+        VKE_BATCH_ASSET_TYPES(VKE_ASSET_VALIDATE_API)
+#undef VKE_ASSET_VALIDATE_API
 
         static Result<std::shared_ptr<const SceneData>> LoadSceneData(AssetHandle handle);
         static Result<std::shared_ptr<const SceneData>> ReloadSceneData(AssetHandle handle);
@@ -172,19 +109,9 @@ namespace vke_common
         static Result<void> PrepareSceneData(SceneData &data);
 
     private:
-        static Result<TextureAsset *> getTextureAsset(AssetHandle id);
-        static Result<MeshAsset *> getMeshAsset(AssetHandle id);
-        static Result<VFShaderAsset *> getVFShaderAsset(AssetHandle id);
-        static Result<ComputeShaderAsset *> getComputeShaderAsset(AssetHandle id);
-        static Result<MaterialAsset *> getMaterialAsset(AssetHandle id);
-        static Result<SkeletonAsset *> getSkeletonAsset(AssetHandle id);
-        static Result<AnimationAsset *> getAnimationAsset(AssetHandle id);
-        static Result<SceneAsset *> getSceneAsset(AssetHandle id);
-        static Result<FontAsset *> getFontAsset(AssetHandle id);
-        static Result<AudioClipAsset *> getAudioClipAsset(AssetHandle id);
-        static Result<NavAgentConfigAsset *> getNavAgentConfigAsset(AssetHandle id);
-        static Result<NavMeshTilesAsset *> getNavMeshTilesAsset(AssetHandle id);
-        static Result<PhysicsShapeAsset *> getPhysicsShapeAsset(AssetHandle id);
+#define VKE_ASSET_GET(numericId, typeId, tp, label, cache, suffix, table, loader, field) static Result<tp *> get##tp(AssetHandle id);
+        VKE_ASSET_TYPES(VKE_ASSET_GET)
+#undef VKE_ASSET_GET
 
         template <typename A>
         static Result<A *> getAssetForLoad(Result<A *> found)

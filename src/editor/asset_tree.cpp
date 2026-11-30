@@ -67,106 +67,21 @@ namespace vke_editor
         AssetTreeNode &builtinRoot = tree.children["Built-in"];
         builtinRoot.name = "Built-in";
         vke_common::AssetDBBase *builtinDB = vke_common::AssetManager::GetBuiltinAssets();
-        if (auto result = AddAssetsToDirectoryTree(builtinRoot, vke_common::ASSET_TEXTURE, [&](auto &&op)
-                                                   { return builtinDB->IterateTextureAsset(op); });
-            !result)
-            return result;
-        if (auto result = AddAssetsToDirectoryTree(builtinRoot, vke_common::ASSET_MESH, [&](auto &&op)
-                                                   { return builtinDB->IterateMeshAsset(op); });
-            !result)
-            return result;
-        if (auto result = AddAssetsToDirectoryTree(builtinRoot, vke_common::ASSET_VF_SHADER, [&](auto &&op)
-                                                   { return builtinDB->IterateVFShaderAsset(op); });
-            !result)
-            return result;
-        if (auto result = AddAssetsToDirectoryTree(builtinRoot, vke_common::ASSET_COMPUTE_SHADER, [&](auto &&op)
-                                                   { return builtinDB->IterateComputeShaderAsset(op); });
-            !result)
-            return result;
-        if (auto result = AddAssetsToDirectoryTree(builtinRoot, vke_common::ASSET_MATERIAL, [&](auto &&op)
-                                                   { return builtinDB->IterateMaterialAsset(op); });
-            !result)
-            return result;
-        if (auto result = AddAssetsToDirectoryTree(builtinRoot, vke_common::ASSET_SKELETON, [&](auto &&op)
-                                                   { return builtinDB->IterateSkeletonAsset(op); });
-            !result)
-            return result;
-        if (auto result = AddAssetsToDirectoryTree(builtinRoot, vke_common::ASSET_ANIMATION, [&](auto &&op)
-                                                   { return builtinDB->IterateAnimationAsset(op); });
-            !result)
-            return result;
-        if (auto result = AddAssetsToDirectoryTree(builtinRoot, vke_common::ASSET_SCENE, [&](auto &&op)
-                                                   { return builtinDB->IterateSceneAsset(op); });
-            !result)
-            return result;
-        if (auto result = AddAssetsToDirectoryTree(builtinRoot, vke_common::ASSET_FONT, [&](auto &&op)
-                                                   { return builtinDB->IterateFontAsset(op); });
-            !result)
-            return result;
-        if (auto result = AddAssetsToDirectoryTree(builtinRoot, vke_common::ASSET_AUDIO_CLIP, [&](auto &&op)
-                                                   { return builtinDB->IterateAudioClipAsset(op); });
-            !result)
-            return result;
-
         AssetTreeNode &projectRoot = tree.children["Project"];
         projectRoot.name = "Project";
         vke_common::AssetDBBase *projectDB = vke_common::AssetManager::GetAssetDB();
-        if (auto result = AddAssetsToDirectoryTree(projectRoot, vke_common::ASSET_TEXTURE, [&](auto &&op)
-                                                   { return projectDB->IterateTextureAsset(op); });
-            !result)
-            return result;
-        if (auto result = AddAssetsToDirectoryTree(projectRoot, vke_common::ASSET_MESH, [&](auto &&op)
-                                                   { return projectDB->IterateMeshAsset(op); });
-            !result)
-            return result;
-        if (auto result = AddAssetsToDirectoryTree(projectRoot, vke_common::ASSET_VF_SHADER, [&](auto &&op)
-                                                   { return projectDB->IterateVFShaderAsset(op); });
-            !result)
-            return result;
-        if (auto result = AddAssetsToDirectoryTree(projectRoot, vke_common::ASSET_COMPUTE_SHADER, [&](auto &&op)
-                                                   { return projectDB->IterateComputeShaderAsset(op); });
-            !result)
-            return result;
-        if (auto result = AddAssetsToDirectoryTree(projectRoot, vke_common::ASSET_MATERIAL, [&](auto &&op)
-                                                   { return projectDB->IterateMaterialAsset(op); });
-            !result)
-            return result;
-        if (auto result = AddAssetsToDirectoryTree(projectRoot, vke_common::ASSET_SKELETON, [&](auto &&op)
-                                                   { return projectDB->IterateSkeletonAsset(op); });
-            !result)
-            return result;
-        if (auto result = AddAssetsToDirectoryTree(projectRoot, vke_common::ASSET_ANIMATION, [&](auto &&op)
-                                                   { return projectDB->IterateAnimationAsset(op); });
-            !result)
-            return result;
-        if (auto result = AddAssetsToDirectoryTree(projectRoot, vke_common::ASSET_SCENE, [&](auto &&op)
-                                                   { return projectDB->IterateSceneAsset(op); });
-            !result)
-            return result;
-        if (auto result = AddAssetsToDirectoryTree(projectRoot, vke_common::ASSET_FONT, [&](auto &&op)
-                                                   { return projectDB->IterateFontAsset(op); });
-            !result)
-            return result;
-        if (auto result = AddAssetsToDirectoryTree(projectRoot, vke_common::ASSET_AUDIO_CLIP, [&](auto &&op)
-                                                   { return projectDB->IterateAudioClipAsset(op); });
-            !result)
-            return result;
-        if (auto result = AddAssetsToDirectoryTree(projectRoot, vke_common::ASSET_NAV_AGENT, [&](auto &&op)
-                                                   { return projectDB->IterateNavAgentConfigAsset(op); });
-            !result)
-            return result;
-        if (auto result = AddAssetsToDirectoryTree(projectRoot, vke_common::ASSET_NAV_MESH_TILES, [&](auto &&op)
-                                                   { return projectDB->IterateNavMeshTilesAsset(op); });
-            !result)
-            return result;
-        if (auto result = AddAssetsToDirectoryTree(projectRoot, vke_common::ASSET_PHYSICS_SHAPE, [&](auto &&op)
-                                                   { return projectDB->IteratePhysicsShapeAsset(op); });
-            !result)
-            return result;
-        if (auto result = AddAssetsToDirectoryTree(builtinRoot, vke_common::ASSET_PHYSICS_SHAPE, [&](auto &&op)
-                                                   { return builtinDB->IteratePhysicsShapeAsset(op); });
-            !result)
-            return result;
+
+#define VKE_ADD_ASSET_DIRECTORY(numericId, typeId, tp, label, cache, suffix, table, loader, field) \
+    if (auto result = AddAssetsToDirectoryTree(builtinRoot, vke_common::typeId, [&](auto &&op)     \
+                                               { return builtinDB->Iterate##tp(op); });            \
+        !result)                                                                                   \
+        return result;                                                                             \
+    if (auto result = AddAssetsToDirectoryTree(projectRoot, vke_common::typeId, [&](auto &&op)     \
+                                               { return projectDB->Iterate##tp(op); });            \
+        !result)                                                                                   \
+        return result;
+        VKE_ASSET_TYPES(VKE_ADD_ASSET_DIRECTORY)
+#undef VKE_ADD_ASSET_DIRECTORY
         assetDirectoryTree = std::move(tree);
         return {};
     }

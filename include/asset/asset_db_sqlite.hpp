@@ -122,66 +122,26 @@ public:
         virtual Result<void> BulkLoad(const std::filesystem::path &pth) override;
         virtual Result<void> SyncAll() override;
 
-        DBSQLITE_ASSET_OP_FUNCS(TextureAsset, textureCache, dirtyTexture, deletedTexture, "texture_assets")
-        DBSQLITE_ASSET_OP_FUNCS(MeshAsset, meshCache, dirtyMesh, deletedMesh, "mesh_assets")
-        DBSQLITE_ASSET_OP_FUNCS(VFShaderAsset, vfShaderCache, dirtyVFShader, deletedVFShader, "vf_shader_assets")
-        DBSQLITE_ASSET_OP_FUNCS(ComputeShaderAsset, computeShaderCache, dirtyComputeShader, deletedComputeShader, "compute_shader_assets")
-        DBSQLITE_ASSET_OP_FUNCS(MaterialAsset, materialCache, dirtyMaterial, deletedMaterial, "material_assets")
-        DBSQLITE_ASSET_OP_FUNCS(SkeletonAsset, skeletonCache, dirtySkeleton, deletedSkeleton, "skeleton_assets")
-        DBSQLITE_ASSET_OP_FUNCS(AnimationAsset, animationCache, dirtyAnimation, deletedAnimation, "animation_assets")
-        DBSQLITE_ASSET_OP_FUNCS(SceneAsset, sceneCache, dirtyScene, deletedScene, "scene_assets")
-        DBSQLITE_ASSET_OP_FUNCS(FontAsset, fontCache, dirtyFont, deletedFont, "font_assets")
-        DBSQLITE_ASSET_OP_FUNCS(AudioClipAsset, audioCache, dirtyAudio, deletedAudio, "audio_clip_assets")
-        DBSQLITE_ASSET_OP_FUNCS(NavAgentConfigAsset, navAgentConfigCache, dirtyNavAgentConfig, deletedNavAgentConfig, "nav_agent_config_assets")
-        DBSQLITE_ASSET_OP_FUNCS(NavMeshTilesAsset, navMeshCache, dirtyNavMesh, deletedNavMesh, "nav_mesh_assets")
-        DBSQLITE_ASSET_OP_FUNCS(PhysicsShapeAsset, physicsShapeCache, dirtyPhysicsShape, deletedPhysicsShape, "physics_shape_assets")
+#define VKE_DECLARE_ASSET(numericId, typeId, tp, label, cache, suffix, table, loader, field) DBSQLITE_ASSET_OP_FUNCS(tp, cache, dirty##suffix, deleted##suffix, table)
+        VKE_ASSET_TYPES(VKE_DECLARE_ASSET)
+#undef VKE_DECLARE_ASSET
 
     private:
         void clearCaches();
         sqlite3 *db = nullptr;
         AssetHandle ids[ASSET_CNT_FLAG] = {};
 
-        std::map<AssetHandle, TextureAsset> textureCache;
-        std::map<AssetHandle, MeshAsset> meshCache;
-        std::map<AssetHandle, VFShaderAsset> vfShaderCache;
-        std::map<AssetHandle, ComputeShaderAsset> computeShaderCache;
-        std::map<AssetHandle, MaterialAsset> materialCache;
-        std::map<AssetHandle, SkeletonAsset> skeletonCache;
-        std::map<AssetHandle, AnimationAsset> animationCache;
-        std::map<AssetHandle, SceneAsset> sceneCache;
-        std::map<AssetHandle, FontAsset> fontCache;
-        std::map<AssetHandle, AudioClipAsset> audioCache;
-        std::map<AssetHandle, NavAgentConfigAsset> navAgentConfigCache;
-        std::map<AssetHandle, NavMeshTilesAsset> navMeshCache;
-        std::map<AssetHandle, PhysicsShapeAsset> physicsShapeCache;
+#define VKE_ASSET_CACHE(numericId, typeId, tp, label, cache, suffix, table, loader, field) std::map<AssetHandle, tp> cache;
+        VKE_ASSET_TYPES(VKE_ASSET_CACHE)
+#undef VKE_ASSET_CACHE
 
-        std::set<AssetHandle> dirtyTexture;
-        std::set<AssetHandle> dirtyMesh;
-        std::set<AssetHandle> dirtyVFShader;
-        std::set<AssetHandle> dirtyComputeShader;
-        std::set<AssetHandle> dirtyMaterial;
-        std::set<AssetHandle> dirtySkeleton;
-        std::set<AssetHandle> dirtyAnimation;
-        std::set<AssetHandle> dirtyScene;
-        std::set<AssetHandle> dirtyFont;
-        std::set<AssetHandle> dirtyAudio;
-        std::set<AssetHandle> dirtyNavAgentConfig;
-        std::set<AssetHandle> dirtyNavMesh;
-        std::set<AssetHandle> dirtyPhysicsShape;
+#define VKE_ASSET_CHANGE_SET(numericId, typeId, tp, label, cache, suffix, table, loader, field) std::set<AssetHandle> dirty##suffix;
+        VKE_ASSET_TYPES(VKE_ASSET_CHANGE_SET)
+#undef VKE_ASSET_CHANGE_SET
 
-        std::set<AssetHandle> deletedTexture;
-        std::set<AssetHandle> deletedMesh;
-        std::set<AssetHandle> deletedVFShader;
-        std::set<AssetHandle> deletedComputeShader;
-        std::set<AssetHandle> deletedMaterial;
-        std::set<AssetHandle> deletedSkeleton;
-        std::set<AssetHandle> deletedAnimation;
-        std::set<AssetHandle> deletedScene;
-        std::set<AssetHandle> deletedFont;
-        std::set<AssetHandle> deletedAudio;
-        std::set<AssetHandle> deletedNavAgentConfig;
-        std::set<AssetHandle> deletedNavMesh;
-        std::set<AssetHandle> deletedPhysicsShape;
+#define VKE_ASSET_CHANGE_SET(numericId, typeId, tp, label, cache, suffix, table, loader, field) std::set<AssetHandle> deleted##suffix;
+        VKE_ASSET_TYPES(VKE_ASSET_CHANGE_SET)
+#undef VKE_ASSET_CHANGE_SET
 
         std::string databaseError(const std::string &operation) const;
         Result<void> rollback(std::string error);
