@@ -118,6 +118,9 @@ namespace vke_editor
         vke_component::NavMeshRegion &region =
             sceneManager->registry.get<vke_component::NavMeshRegion>(selectedEntity);
         ImGui::InputScalar("NavMesh ID", ImGuiDataType_U32, &region.navMeshId);
+        ImGui::Checkbox("Collect Subtree Only", &region.collectSubtreeOnly);
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("Collect intersecting static geometry from this object and its descendants. Disable to collect from the entire scene.");
         ImGui::InputFloat3("Center", glm::value_ptr(region.center));
         glm::vec3 halfExtent = region.halfExtent;
         if (ImGui::InputFloat3("Half Extent", glm::value_ptr(halfExtent)))
@@ -188,10 +191,9 @@ namespace vke_editor
         {
             AssetHandle selected = 0;
             ShowAssetIterationResult(AssetManager::IterateNavMeshTilesAsset([&](const NavMeshTilesAsset &asset)
-            {
+                                                                            {
                 const std::string label = std::to_string(asset.id) + " " + asset.name + " (mesh " + std::to_string(asset.navMeshId) + ")";
-                if (ImGui::Selectable(label.c_str())) selected = asset.id;
-            }));
+                if (ImGui::Selectable(label.c_str())) selected = asset.id; }));
             ImGui::EndCombo();
             if (selected)
             {
@@ -222,10 +224,9 @@ namespace vke_editor
             {
                 AssetHandle selected = 0;
                 ShowAssetIterationResult(AssetManager::IterateNavAgentConfigAsset([&](const NavAgentConfigAsset &asset)
-                {
+                                                                                  {
                     const std::string label = std::to_string(asset.id) + " " + asset.name;
-                    if (ImGui::Selectable(label.c_str())) selected = asset.id;
-                }));
+                    if (ImGui::Selectable(label.c_str())) selected = asset.id; }));
                 ImGui::EndCombo();
                 if (selected)
                 {

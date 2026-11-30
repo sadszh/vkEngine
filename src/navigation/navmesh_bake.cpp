@@ -73,68 +73,81 @@ namespace vke_navmesh
     }
 
     Result<std::vector<glm::vec3>> CollectNavMeshGeometry(
-        const vke_common::SceneManager &scene, entt::entity root, const vke_render::AABB &bounds)
+        const vke_common::SceneManager &scene, entt::entity root, const vke_render::AABB &bounds, bool collectSubtreeOnly)
     {
         const entt::registry &registry = scene.registry;
         if (!registry.valid(root) || !registry.all_of<vke_common::GameObject, vke_common::Transform>(root))
             return std::unexpected("navmesh region requires GameObject and Transform");
 
-        std::vector<entt::entity> entities{root};
-        scene.transformSystem.CollectEntitySubtree(entities);
-
         std::vector<glm::vec3> triangles;
         std::unordered_map<const vke_render::Mesh *, MeshGeometry> meshGeometry;
 
-        for (const entt::entity entity : entities)
+        auto collectEntities = [&](const auto &entities)
         {
-            if (!registry.valid(entity) || scene.IsPendingDestroy(entity))
-                continue;
-
-            const vke_common::GameObject *object = registry.try_get<vke_common::GameObject>(entity);
-            const vke_common::Transform *transform = registry.try_get<vke_common::Transform>(entity);
-            if (object == nullptr || transform == nullptr || !object->isStatic)
-                continue;
-
-            const vke_component::RenderableObject *renderable =
-                registry.try_get<vke_component::RenderableObject>(entity);
-            const vke_render::Mesh *mesh =
-                renderable != nullptr && renderable->renderUnit != nullptr
-                    ? renderable->renderUnit->mesh.get()
-                    : nullptr;
-            if (mesh == nullptr || mesh->infos.empty())
+            for (const entt::entity entity : entities)
             {
-                const vke_component::SkeletonAnimator *animator =
-                    registry.try_get<vke_component::SkeletonAnimator>(entity);
-                mesh = animator != nullptr && animator->renderUnit != nullptr
-                           ? animator->renderUnit->mesh.get()
-                           : nullptr;
-            }
-            if (mesh != nullptr && !mesh->infos.empty())
-            {
-                if (!mesh->bounds.TransformBounds(transform->model).Intersects(bounds))
+                if (!registry.valid(entity) || scene.IsPendingDestroy(entity))
                     continue;
 
-                MeshGeometry &geometry = meshGeometry[mesh];
-                if (geometry.vertices.empty())
-                    mesh->ReadData(geometry.vertices, geometry.indices);
-
-                const size_t triangleStart = triangles.size();
-                appendMeshTriangles(*mesh, geometry, transform->model, triangles);
-                if (triangles.size() != triangleStart)
+                const vke_common::GameObject *object = registry.try_get<vke_common::GameObject>(entity);
+                const vke_common::Transform *transform = registry.try_get<vke_common::Transform>(entity);
+                if (object == nullptr || transform == nullptr || !object->isStatic)
                     continue;
+
+                const vke_component::RigidBody *rigidBody = registry.try_get<vke_component::RigidBody>(entity);
+                if (rigidBody != nullptr && !rigidBody->bodyID.IsInvalid())
+                {
+                    JPH::BodyInterface &bodyInterface = vke_physics::PhysicsManager::GetBodyInterface();
+                    if (bodyInterface.IsAdded(rigidBody->bodyID))
+                    {
+                        const JPH::TransformedShape shape = bodyInterface.GetTransformedShape(rigidBody->bodyID);
+                        if (!toAABB(shape.GetWorldSpaceBounds()).Intersects(bounds))
+                            continue;
+
+                        const size_t triangleStart = triangles.size();
+                        appendColliderTriangles(shape, triangles);
+                        if (triangles.size() != triangleStart)
+                            continue;
+                    }
+                }
+
+                const vke_component::RenderableObject *renderable =
+                    registry.try_get<vke_component::RenderableObject>(entity);
+                const vke_render::Mesh *mesh =
+                    renderable != nullptr && renderable->renderUnit != nullptr
+                        ? renderable->renderUnit->mesh.get()
+                        : nullptr;
+                if (mesh == nullptr || mesh->infos.empty())
+                {
+                    const vke_component::SkeletonAnimator *animator =
+                        registry.try_get<vke_component::SkeletonAnimator>(entity);
+                    mesh = animator != nullptr && animator->renderUnit != nullptr
+                               ? animator->renderUnit->mesh.get()
+                               : nullptr;
+                }
+                if (mesh != nullptr && !mesh->infos.empty())
+                {
+                    if (!mesh->bounds.TransformBounds(transform->model).Intersects(bounds))
+                        continue;
+
+                    MeshGeometry &geometry = meshGeometry[mesh];
+                    if (geometry.vertices.empty())
+                        mesh->ReadData(geometry.vertices, geometry.indices);
+
+                    appendMeshTriangles(*mesh, geometry, transform->model, triangles);
+                }
             }
+        };
 
-            const vke_component::RigidBody *rigidBody = registry.try_get<vke_component::RigidBody>(entity);
-            if (rigidBody == nullptr || rigidBody->bodyID.IsInvalid())
-                continue;
-            JPH::BodyInterface &bodyInterface = vke_physics::PhysicsManager::GetBodyInterface();
-            if (!bodyInterface.IsAdded(rigidBody->bodyID))
-                continue;
-
-            const JPH::TransformedShape shape = bodyInterface.GetTransformedShape(rigidBody->bodyID);
-            if (!toAABB(shape.GetWorldSpaceBounds()).Intersects(bounds))
-                continue;
-            appendColliderTriangles(shape, triangles);
+        if (collectSubtreeOnly)
+        {
+            std::vector<entt::entity> entities{root};
+            scene.transformSystem.CollectEntitySubtree(entities);
+            collectEntities(entities);
+        }
+        else
+        {
+            collectEntities(registry.view<const vke_common::GameObject, const vke_common::Transform>());
         }
 
         if (triangles.empty())
@@ -175,7 +188,7 @@ namespace vke_navmesh
             sampleBounds.min[axis] = std::floor(worldBounds.min[axis] / width) * width - border;
             sampleBounds.max[axis] = std::ceil(worldBounds.max[axis] / width) * width + border;
         }
-        auto triangles = CollectNavMeshGeometry(*scene, regionEntity, sampleBounds);
+        auto triangles = CollectNavMeshGeometry(*scene, regionEntity, sampleBounds, region->collectSubtreeOnly);
         if (!triangles)
             return std::unexpected(triangles.error());
 

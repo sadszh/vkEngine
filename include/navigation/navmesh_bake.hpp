@@ -24,7 +24,7 @@ namespace vke_navmesh
     };
 
     vke_common::Result<std::vector<glm::vec3>> CollectNavMeshGeometry(
-        const vke_common::SceneManager &scene, entt::entity root, const vke_render::AABB &bounds);
+        const vke_common::SceneManager &scene, entt::entity root, const vke_render::AABB &bounds, bool collectSubtreeOnly = true);
 
     vke_common::Result<NavMeshBakeResult> BakeNavMeshRegion(entt::entity regionEntity, vke_common::AssetHandle agentConfigHandle);
 }
