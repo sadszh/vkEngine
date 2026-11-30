@@ -1,4 +1,5 @@
 #include <navigation/navmesh.hpp>
+#include <navigation/navmesh_tile_cache.hpp>
 #include <binary_io.hpp>
 #include <logger.hpp>
 #include <Recast.h>
@@ -42,12 +43,14 @@ namespace vke_navmesh
     Result<std::vector<NavMeshTile>> BuildNavMeshTiles(
         const std::vector<glm::vec3> &triangles,
         const NavMeshBuildSettings &settings,
-        const NavAgentConfig &agent)
+        const NavAgentConfig &agent, bool updatable)
     {
         if (auto valid = settings.Validate(); !valid)
             return std::unexpected(valid.error());
         if (auto valid = agent.Validate(); !valid)
             return std::unexpected(valid.error());
+        if (updatable && settings.tileSize > 255)
+            return std::unexpected("tile cache dimensions must fit in one byte");
         if (triangles.empty() || triangles.size() % 3 != 0)
             return std::unexpected("navmesh geometry must contain whole triangles");
         if (triangles.size() > static_cast<size_t>(std::numeric_limits<int>::max()))
@@ -104,6 +107,21 @@ namespace vke_navmesh
         rcMarkWalkableTriangles(&context, agent.maxSlopeAngle, vertices.data(),
                                 static_cast<int>(triangles.size()), indices.data(), triangleCount, areas.data());
 
+        std::unique_ptr<NavMeshTileCache> tileCache;
+        std::unique_ptr<dtNavMesh, decltype(&dtFreeNavMesh)> cacheMesh(nullptr, dtFreeNavMesh);
+        if (updatable)
+        {
+            tileCache = std::make_unique<NavMeshTileCache>();
+            cacheMesh.reset(dtAllocNavMesh());
+            dtNavMeshParams params{};
+            params.tileWidth = params.tileHeight = tileWorldSize;
+            params.maxTiles = 1;
+            params.maxPolys = 1024;
+            if (!tileCache->Init(settings, agent.height, agent.radius, agent.maxClimb, 1) ||
+                !cacheMesh || dtStatusFailed(cacheMesh->init(&params)))
+                return std::unexpected("cannot initialize tile cache builder");
+        }
+
         std::vector<NavMeshTile> tiles;
         for (int tileY = 0; tileY < tileCountY; ++tileY)
         {
@@ -140,8 +158,70 @@ namespace vke_navmesh
                     return std::unexpected("navmesh tile " + std::to_string(tileX) + "," + std::to_string(tileY) +
                                            ": cannot build compact heightfield");
 
-                if (!rcErodeWalkableArea(&context, walkableRadius, *compactHeightfield) ||
-                    !rcBuildDistanceField(&context, *compactHeightfield) ||
+                if (!rcErodeWalkableArea(&context, walkableRadius, *compactHeightfield))
+                    return std::unexpected("cannot erode navmesh tile");
+
+                if (updatable)
+                {
+                    RecastPtr<rcHeightfieldLayerSet, rcFreeHeightfieldLayerSet> layers(
+                        rcAllocHeightfieldLayerSet(), rcFreeHeightfieldLayerSet);
+                    if (!layers || !rcBuildHeightfieldLayers(&context, *compactHeightfield, borderSize,
+                                                             walkableHeight, *layers))
+                        return std::unexpected("cannot build navmesh heightfield layers");
+                    // Detour's coordinate queries enumerate at most 32 layers per column.
+                    if (layers->nlayers > 32)
+                        return std::unexpected("tile cache supports at most 32 layers per tile coordinate");
+                    for (int index = 0; index < layers->nlayers; ++index)
+                    {
+                        const auto &layer = layers->layers[index];
+                        dtTileCacheLayerHeader header{};
+                        header.magic = DT_TILECACHE_MAGIC;
+                        header.version = DT_TILECACHE_VERSION;
+                        header.tx = firstX + tileX;
+                        header.ty = firstY + tileY;
+                        header.tlayer = index;
+                        rcVcopy(header.bmin, layer.bmin);
+                        rcVcopy(header.bmax, layer.bmax);
+                        header.width = static_cast<unsigned char>(layer.width);
+                        header.height = static_cast<unsigned char>(layer.height);
+                        header.minx = static_cast<unsigned char>(layer.minx);
+                        header.maxx = static_cast<unsigned char>(layer.maxx);
+                        header.miny = static_cast<unsigned char>(layer.miny);
+                        header.maxy = static_cast<unsigned char>(layer.maxy);
+                        header.hmin = static_cast<unsigned short>(layer.hmin);
+                        header.hmax = static_cast<unsigned short>(layer.hmax);
+                        unsigned char *bytes = nullptr;
+                        int size = 0;
+                        if (dtStatusFailed(dtBuildTileCacheLayer(&tileCache->compressor, &header, layer.heights,
+                                                                 layer.areas, layer.cons, &bytes, &size)))
+                            return std::unexpected("cannot encode navmesh heightfield layer");
+                        NavMeshTile tile;
+                        tile.x = header.tx;
+                        tile.y = header.ty;
+                        tile.layer = index;
+                        tile.cacheData.assign(bytes, bytes + size);
+                        dtCompressedTileRef ref = 0;
+                        const auto added = tileCache->cache->addTile(bytes, size, DT_COMPRESSEDTILE_FREE_DATA, &ref);
+                        if (dtStatusFailed(added))
+                        {
+                            dtFree(bytes);
+                            return std::unexpected("cannot add baked heightfield layer");
+                        }
+                        const auto built = tileCache->cache->buildNavMeshTile(ref, cacheMesh.get());
+                        tileCache->cache->removeTile(ref, nullptr, nullptr);
+                        if (dtStatusFailed(built))
+                            return std::unexpected("cannot build cached navigation tile");
+                        const auto *builtTile = cacheMesh->getTileAt(tile.x, tile.y, tile.layer);
+                        if (!builtTile)
+                            continue;
+                        tile.data.assign(builtTile->data, builtTile->data + builtTile->dataSize);
+                        cacheMesh->removeTile(cacheMesh->getTileRef(builtTile), nullptr, nullptr);
+                        tiles.push_back(std::move(tile));
+                    }
+                    continue;
+                }
+
+                if (!rcBuildDistanceField(&context, *compactHeightfield) ||
                     !rcBuildRegions(&context, *compactHeightfield, borderSize, minRegionArea, mergeRegionArea))
                     return std::unexpected("navmesh tile " + std::to_string(tileX) + "," + std::to_string(tileY) +
                                            ": cannot build regions");
@@ -231,7 +311,7 @@ namespace vke_navmesh
         if (tiles.size() > MaxNavMeshTiles)
             return std::unexpected(PathToUTF8(path) + ": too many navmesh tiles");
         for (const NavMeshTile &tile : tiles)
-            if (tile.data.empty() || tile.data.size() > MaxNavMeshTileBytes)
+            if (tile.data.empty() || tile.data.size() > MaxNavMeshTileBytes || tile.cacheData.size() > MaxNavMeshTileBytes)
                 return std::unexpected(PathToUTF8(path) + ": invalid navmesh tile size");
 
         auto temporary = path;
@@ -252,10 +332,13 @@ namespace vke_navmesh
             const int32_t y = tile.y;
             const int32_t layer = tile.layer;
             const uint32_t dataSize = static_cast<uint32_t>(tile.data.size());
+            const uint32_t cacheSize = static_cast<uint32_t>(tile.cacheData.size());
             if (!written ||
                 !WriteBytes(out, &x, sizeof(x)) || !WriteBytes(out, &y, sizeof(y)) ||
                 !WriteBytes(out, &layer, sizeof(layer)) || !WriteBytes(out, &dataSize, sizeof(dataSize)) ||
-                !WriteBytes(out, tile.data.data(), tile.data.size()))
+                !WriteBytes(out, &cacheSize, sizeof(cacheSize)) ||
+                !WriteBytes(out, tile.data.data(), tile.data.size()) ||
+                (cacheSize && !WriteBytes(out, tile.cacheData.data(), tile.cacheData.size())))
             {
                 written = false;
                 break;
@@ -307,10 +390,12 @@ namespace vke_navmesh
             int32_t y = 0;
             int32_t layer = 0;
             uint32_t dataSize = 0;
+            uint32_t cacheSize = 0;
             if (!ReadBytes(in, &x, sizeof(x)) || !ReadBytes(in, &y, sizeof(y)) ||
-                !ReadBytes(in, &layer, sizeof(layer)) || !ReadBytes(in, &dataSize, sizeof(dataSize)))
+                !ReadBytes(in, &layer, sizeof(layer)) || !ReadBytes(in, &dataSize, sizeof(dataSize)) ||
+                !ReadBytes(in, &cacheSize, sizeof(cacheSize)))
                 return std::unexpected(PathToUTF8(path) + ": truncated navmesh tile header");
-            if (layer < 0 || dataSize == 0 || dataSize > MaxNavMeshTileBytes)
+            if (layer < 0 || dataSize == 0 || dataSize > MaxNavMeshTileBytes || cacheSize > MaxNavMeshTileBytes)
                 return std::unexpected(PathToUTF8(path) + ": invalid navmesh tile");
 
             NavMeshTile tile;
@@ -338,6 +423,43 @@ namespace vke_navmesh
                                   aligned(uint64_t(header.detailTriCount) * 4) + aligned(uint64_t(header.bvNodeCount) * sizeof(dtBVNode));
             if (size != tile.data.size())
                 return std::unexpected("invalid Detour tile data size");
+            if (cacheSize)
+            {
+                tile.cacheData.resize(cacheSize);
+                if (!ReadBytes(in, tile.cacheData.data(), cacheSize))
+                    return std::unexpected("truncated tile cache layer data");
+                dtTileCacheLayerHeader cacheHeader{};
+                const size_t headerSize = (sizeof(cacheHeader) + 3) & ~size_t(3);
+                if (cacheSize < headerSize)
+                    return std::unexpected("truncated tile cache layer header");
+                std::memcpy(&cacheHeader, tile.cacheData.data(), sizeof(cacheHeader));
+                if (cacheHeader.magic != DT_TILECACHE_MAGIC || cacheHeader.version != DT_TILECACHE_VERSION ||
+                    cacheHeader.tx != x || cacheHeader.ty != y || cacheHeader.tlayer != layer || layer >= 32 ||
+                    !cacheHeader.width || !cacheHeader.height || cacheHeader.minx > cacheHeader.maxx ||
+                    cacheHeader.miny > cacheHeader.maxy || cacheHeader.maxx >= cacheHeader.width ||
+                    cacheHeader.maxy >= cacheHeader.height || cacheHeader.hmin > cacheHeader.hmax ||
+                    cacheHeader.hmax - cacheHeader.hmin > 255)
+                    return std::unexpected("invalid tile cache layer header");
+                for (int axis = 0; axis < 3; ++axis)
+                    if (!std::isfinite(cacheHeader.bmin[axis]) || !std::isfinite(cacheHeader.bmax[axis]) ||
+                        cacheHeader.bmin[axis] != header.bmin[axis] || cacheHeader.bmax[axis] != header.bmax[axis])
+                        return std::unexpected("tile cache and navigation tile bounds differ");
+                if (!std::isfinite(header.walkableHeight) || header.walkableHeight <= 0 ||
+                    !std::isfinite(header.walkableRadius) || header.walkableRadius <= 0 ||
+                    !std::isfinite(header.walkableClimb) || header.walkableClimb < 0)
+                    return std::unexpected("invalid tile cache agent parameters");
+                const int gridSize = cacheHeader.width * cacheHeader.height;
+                std::vector<unsigned char> grids(gridSize * 3);
+                NavMeshLayerCompressor compressor;
+                int decoded = 0;
+                if (dtStatusFailed(compressor.decompress(tile.cacheData.data() + headerSize,
+                                                         static_cast<int>(cacheSize - headerSize), grids.data(), static_cast<int>(grids.size()), &decoded)) ||
+                    decoded != static_cast<int>(grids.size()))
+                    return std::unexpected("invalid tile cache layer grids");
+                for (int cell = 0; cell < gridSize; ++cell)
+                    if (grids[gridSize + cell] > DT_TILECACHE_WALKABLE_AREA)
+                        return std::unexpected("invalid tile cache area");
+            }
             tiles.push_back(std::move(tile));
         }
         if (in.peek() != std::char_traits<char>::eof())

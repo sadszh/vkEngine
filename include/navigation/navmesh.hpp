@@ -14,7 +14,7 @@
 namespace vke_navmesh
 {
     inline constexpr uint32_t NavMeshFileMagic = 0x4E4D4B56; // "VKMN"
-    inline constexpr uint32_t NavMeshFileVersion = 2;
+    inline constexpr uint32_t NavMeshFileVersion = 3;
     inline constexpr uint32_t MaxNavMeshTiles = 1u << 16;
     inline constexpr uint32_t MaxNavMeshTileBytes = 64u << 20;
 
@@ -168,6 +168,7 @@ namespace vke_navmesh
         int y = 0;
         int layer = 0;
         std::vector<unsigned char> data;
+        std::vector<unsigned char> cacheData;
     };
 
     struct NavMeshTilesData
@@ -188,7 +189,7 @@ namespace vke_navmesh
     vke_common::Result<std::vector<NavMeshTile>> BuildNavMeshTiles(
         const std::vector<glm::vec3> &triangles,
         const NavMeshBuildSettings &settings,
-        const NavAgentConfig &agent);
+        const NavAgentConfig &agent, bool updatable = false);
 
     vke_common::Result<void> WriteNavMeshFile(const std::filesystem::path &path, const std::vector<NavMeshTile> &tiles);
     vke_common::Result<std::vector<NavMeshTile>> ReadNavMeshFile(const std::filesystem::path &path);

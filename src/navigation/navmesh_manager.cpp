@@ -65,11 +65,17 @@ namespace vke_navmesh
                 return fail("navmesh resources require matching agent, build settings and vertical bounds");
         }
         Registration registration;
+        const bool hadCache = bool(entry.tileCache);
         auto rollback = [&]()
-        { for (auto ref : registration.tiles) entry.mesh->removeTile(ref, nullptr, nullptr); };
+        {
+            entry.removeTiles(registration);
+            if (!hadCache)
+                entry.tileCache.reset();
+        };
         for (const auto &tile : data.tiles)
         {
-            if (entry.mesh->getTileAt(tile.x, tile.y, tile.layer))
+            if (entry.mesh->getTileAt(tile.x, tile.y, tile.layer) ||
+                (entry.tileCache && entry.tileCache->cache->getTileAt(tile.x, tile.y, tile.layer)))
             {
                 rollback();
                 return fail("navmesh tile coordinate is already registered");
@@ -87,17 +93,70 @@ namespace vke_navmesh
                 return fail("cannot allocate navigation tile");
             }
             std::memcpy(bytes, tile.data.data(), tile.data.size());
-            dtTileRef ref = 0;
-            if (dtStatusFailed(entry.mesh->addTile(bytes, static_cast<int>(tile.data.size()), DT_TILE_FREE_DATA, 0, &ref)))
+            if (dtStatusFailed(entry.mesh->addTile(bytes, static_cast<int>(tile.data.size()), DT_TILE_FREE_DATA, 0, nullptr)))
             {
                 dtFree(bytes);
                 rollback();
                 return fail("cannot register navigation tile");
             }
-            registration.tiles.push_back(ref);
+            registration.tiles.push_back({tile.x, tile.y, tile.layer});
+            if (!tile.cacheData.empty())
+            {
+                const auto *layer = reinterpret_cast<const dtTileCacheLayerHeader *>(tile.cacheData.data());
+                if (layer->width != settings.tileSize || layer->height != settings.tileSize)
+                {
+                    rollback();
+                    return fail("tile cache dimensions differ from build settings");
+                }
+                if (!entry.tileCache)
+                {
+                    entry.tileCache = std::make_unique<NavMeshTileCache>();
+                    if (!entry.tileCache->Init(settings, header->walkableHeight, header->walkableRadius,
+                                               header->walkableClimb, 4096))
+                    {
+                        rollback();
+                        return fail("cannot initialize navigation tile cache");
+                    }
+                }
+                else
+                {
+                    const auto *params = entry.tileCache->cache->getParams();
+                    if (params->walkableHeight != header->walkableHeight ||
+                        params->walkableRadius != header->walkableRadius || params->walkableClimb != header->walkableClimb)
+                    {
+                        rollback();
+                        return fail("tile cache resources require matching baked agent parameters");
+                    }
+                }
+                auto *cacheBytes = static_cast<unsigned char *>(dtAlloc(tile.cacheData.size(), DT_ALLOC_PERM));
+                if (!cacheBytes)
+                {
+                    rollback();
+                    return fail("cannot allocate tile cache layer");
+                }
+                std::memcpy(cacheBytes, tile.cacheData.data(), tile.cacheData.size());
+                if (dtStatusFailed(entry.tileCache->cache->addTile(cacheBytes, static_cast<int>(tile.cacheData.size()),
+                                                                   DT_COMPRESSEDTILE_FREE_DATA, &registration.tiles.back().cacheRef)))
+                {
+                    dtFree(cacheBytes);
+                    rollback();
+                    return fail("cannot register tile cache layer");
+                }
+            }
         }
         entry.resources.emplace(resource, std::move(registration));
         return {};
+    }
+
+    void NavMeshManager::Mesh::removeTiles(const Registration &registration)
+    {
+        for (const auto &tile : registration.tiles)
+        {
+            if (auto ref = mesh->getTileRefAt(tile.x, tile.y, tile.layer))
+                mesh->removeTile(ref, nullptr, nullptr);
+            if (tile.cacheRef)
+                tileCache->cache->removeTile(tile.cacheRef, nullptr, nullptr);
+        }
     }
 
     void NavMeshManager::Unregister(uint32_t id, vke_common::AssetHandle resource)
@@ -108,8 +167,7 @@ namespace vke_navmesh
         auto found = it->second.resources.find(resource);
         if (found == it->second.resources.end() || --found->second.users != 0)
             return;
-        for (auto ref : found->second.tiles)
-            it->second.mesh->removeTile(ref, nullptr, nullptr);
+        it->second.removeTiles(found->second);
         it->second.resources.erase(found);
         if (it->second.resources.empty())
             meshes.erase(it);

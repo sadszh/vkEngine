@@ -192,7 +192,7 @@ namespace vke_navmesh
         if (!triangles)
             return std::unexpected(triangles.error());
 
-        auto tiles = BuildNavMeshTiles(*triangles, result.settings, **agentConfig);
+        auto tiles = BuildNavMeshTiles(*triangles, result.settings, **agentConfig, region->updatable);
         if (!tiles)
             return std::unexpected(tiles.error());
         result.tiles = std::move(*tiles);

@@ -121,6 +121,9 @@ namespace vke_editor
         ImGui::Checkbox("Collect Subtree Only", &region.collectSubtreeOnly);
         if (ImGui::IsItemHovered())
             ImGui::SetTooltip("Collect intersecting static geometry from this object and its descendants. Disable to collect from the entire scene.");
+        ImGui::Checkbox("Updatable Tiles", &region.updatable);
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("Bake heightfield layers for Tile Cache rebuilding. Runtime obstacle updates are not implemented yet.");
         ImGui::InputFloat3("Center", glm::value_ptr(region.center));
         glm::vec3 halfExtent = region.halfExtent;
         if (ImGui::InputFloat3("Half Extent", glm::value_ptr(halfExtent)))
