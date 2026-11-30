@@ -44,6 +44,15 @@ namespace vke_common
                                                        std::span<const uint32_t>(planeIndices));
         plane.loadState = AssetLoadState::Loaded;
         builtinAssets->SetMeshAsset(std::move(plane));
+        PhysicsShapeAsset shape;
+        shape.id = BUILTIN_PHYSICS_SHAPE_BOX_ID;
+        shape.name = "Box";
+        builtinAssets->SetPhysicsShapeAsset(std::move(shape));
+        PhysicsShapeAsset capsule;
+        capsule.id = BUILTIN_PHYSICS_SHAPE_CAPSULE_ID;
+        capsule.name = "Capsule";
+        capsule.shape.type = vke_physics::PHYSICS_SHAPE_CAPSULE;
+        builtinAssets->SetPhysicsShapeAsset(std::move(capsule));
         return {};
     }
 
@@ -88,6 +97,7 @@ namespace vke_common
     AM_GET_IMPL(AudioClipAsset)
     AM_GET_IMPL(NavAgentConfigAsset)
     AM_GET_IMPL(NavMeshTilesAsset)
+    AM_GET_IMPL(PhysicsShapeAsset)
 
 #undef AM_GET_IMPL
 
@@ -111,6 +121,7 @@ namespace vke_common
     AM_ITERATE_IMPL(AudioClipAsset)
     AM_ITERATE_IMPL(NavAgentConfigAsset)
     AM_ITERATE_IMPL(NavMeshTilesAsset)
+    AM_ITERATE_IMPL(PhysicsShapeAsset)
 
 #undef AM_ITERATE_IMPL
 };

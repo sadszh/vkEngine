@@ -4,5 +4,25 @@
     "id": 1029,
     "name": "Gunshot",
     "path": "./tests/audio/gun1.wav"
-  }
+  },
+  {"type": 12, "id": 1024, "name": "Capsule 1024", "path": "", "shape": {"type": 2, "radius": 0.35, "halfHeight": 0.6}},
+  {"type": 12, "id": 1025, "name": "Box 1025", "path": "", "shape": {"type": 1, "halfExtent": [20, 0.2, 25]}},
+  {"type": 12, "id": 1026, "name": "Box 1026", "path": "", "shape": {"type": 1, "halfExtent": [1.6, 0.18, 0.25]}},
+  {"type": 12, "id": 1027, "name": "Box 1027", "path": "", "shape": {"type": 1, "halfExtent": [0.18, 1, 0.18]}},
+  {"type": 12, "id": 1028, "name": "Box 1028", "path": "", "shape": {"type": 1, "halfExtent": [1.2, 1.5, 0.12]}},
+  {"type": 12, "id": 1029, "name": "Box 1029", "path": "", "shape": {"type": 1, "halfExtent": [0.5, 0.4, 0.4]}},
+  {"type": 12, "id": 1030, "name": "Sphere 1030", "path": "", "shape": {"type": 0, "radius": 0.45}},
+  {"type": 12, "id": 1031, "name": "Box 1031", "path": "", "shape": {"type": 1, "halfExtent": [0.22, 1, 0.22]}},
+  {"type": 12, "id": 1032, "name": "Box 1032", "path": "", "shape": {"type": 1, "halfExtent": [0.35, 1, 0.2]}},
+  {"type": 12, "id": 1033, "name": "Box 1033", "path": "", "shape": {"type": 1, "halfExtent": [1, 0.2, 0.7]}},
+  {"type": 12, "id": 1034, "name": "Box 1034", "path": "", "shape": {"type": 1, "halfExtent": [1.1, 0.18, 0.2]}},
+  {"type": 12, "id": 1035, "name": "Box 1035", "path": "", "shape": {"type": 1, "halfExtent": [0.75, 0.18, 0.2]}},
+  {"type": 12, "id": 1036, "name": "Box 1036", "path": "", "shape": {"type": 1, "halfExtent": [0.9, 0.15, 0.18]}},
+  {"type": 12, "id": 1037, "name": "Box 1037", "path": "", "shape": {"type": 1, "halfExtent": [1, 0.18, 0.25]}},
+  {"type": 12, "id": 1038, "name": "Box 1038", "path": "", "shape": {"type": 1, "halfExtent": [0.4, 0.5, 0.4]}},
+  {"type": 12, "id": 1039, "name": "Box 1039", "path": "", "shape": {"type": 1, "halfExtent": [0.3, 0.4, 0.3]}},
+  {"type": 12, "id": 1040, "name": "Sphere 1040", "path": "", "shape": {"type": 0, "radius": 0.4}},
+  {"type": 12, "id": 1041, "name": "Box 1041", "path": "", "shape": {"type": 1, "halfExtent": [0.8, 0.12, 2.5]}},
+  {"type": 12, "id": 1042, "name": "Box 1042", "path": "", "shape": {"type": 1, "halfExtent": [0.35, 0.3, 0.35]}},
+  {"type": 12, "id": 1043, "name": "Box 1043", "path": "", "shape": {"type": 1, "halfExtent": [1.4, 1.5, 0.3]}}
 ]

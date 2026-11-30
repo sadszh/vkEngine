@@ -4,6 +4,8 @@
 #include <component.hpp>
 #include <json_validation.hpp>
 #include <physics/shape.hpp>
+#include <asset/asset_manager.hpp>
+#include <asset/asset_ref.hpp>
 #include <component/transform.hpp>
 #include <Jolt/Physics/Character/CharacterVirtual.h>
 #include <Jolt/Physics/Collision/ShapeFilter.h>
@@ -13,7 +15,7 @@ namespace vke_component
 {
     struct CharacterControllerData
     {
-        vke_physics::PhyscisShapeData shape;
+        vke_common::AssetRef<vke_physics::PhyscisShape> shape{vke_common::BUILTIN_PHYSICS_SHAPE_CAPSULE_ID};
         JPH::ObjectLayer layer = vke_physics::DefaultObjectLayers::MOVING;
         float mass = 70.0f;
         float maxStrength = 100.0f;
@@ -26,18 +28,12 @@ namespace vke_component
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
-            auto result = Object(json).Require({"shape"}).Unsigneds({"layer"}, UINT32_MAX).Numbers({"mass", "maxStrength", "maxSlopeAngle", "predictiveContactDistance", "characterPadding"}).Booleans({"createInnerBody"}).Result();
-            if (!result)
-                return result;
-            return vke_physics::PhyscisShapeData::ValidateJSON(json["shape"]);
+            return Object(json).Require({"shape"}).Unsigneds({"shape"}).Unsigneds({"layer"}, UINT32_MAX).Numbers({"mass", "maxStrength", "maxSlopeAngle", "predictiveContactDistance", "characterPadding"}).Booleans({"createInnerBody"}).Result();
         }
 
-        CharacterControllerData()
-        {
-            shape.type = vke_physics::PHYSICS_SHAPE_CAPSULE;
-        }
+        CharacterControllerData() = default;
         CharacterControllerData(const nlohmann::json &json)
-            : shape(json["shape"]),
+            : shape(json["shape"].get<vke_common::AssetHandle>()),
               layer(json.value("layer", (int)vke_physics::DefaultObjectLayers::MOVING))
         {
             mass = json.value("mass", mass);
@@ -49,6 +45,36 @@ namespace vke_component
             characterPadding = json.value("characterPadding", characterPadding);
             createInnerBody = json.value("createInnerBody", true);
         }
+        vke_common::Result<void> ValidateAssets() const
+        {
+            return shape.Get() ? vke_common::Result<void>{} : vke_common::AssetManager::ValidatePhysicsShape(shape.Handle());
+        }
+        void ConstructAssetLoadBatch(vke_common::LoadBatch &batch) const
+        {
+            if (!shape.Get())
+                batch[vke_common::ASSET_PHYSICS_SHAPE].insert(shape.Handle());
+        }
+        vke_common::Result<void> LoadAssets()
+        {
+            if (!shape.Get())
+            {
+                auto loaded = vke_common::AssetManager::LoadPhysicsShape(shape.Handle());
+                if (!loaded)
+                    return std::unexpected(loaded.error());
+                shape.Resolve(std::move(*loaded));
+            }
+            const auto &value = shape.Get()->shapeRef;
+            if (!vke_physics::IsMovingBodyShape(*value))
+                return std::unexpected("shape is incompatible with a character controller");
+            return {};
+        }
+        vke_common::Result<void> ResolveAssets(const vke_common::BatchResult &loaded)
+        {
+            if (!shape.Get())
+                shape.Resolve(*loaded.physicsShapes.at(shape.Handle()));
+            return LoadAssets();
+        }
+
         nlohmann::json ToJSON() const
         {
             return {{"type", vke_common::component_info::CharacterController.jsonName},
@@ -59,14 +85,14 @@ namespace vke_component
                     {"predictiveContactDistance", predictiveContactDistance},
                     {"characterPadding", characterPadding},
                     {"createInnerBody", createInnerBody},
-                    {"shape", shape.ToJSON()}};
+                    {"shape", shape.Handle()}};
         }
     };
 
     class CharacterController
     {
     public:
-        std::shared_ptr<vke_physics::PhyscisShape> shape;
+        std::shared_ptr<vke_physics::PhyscisShape> shapeAsset;
         JPH::Ref<JPH::CharacterVirtualSettings> settings;
         JPH::Ref<JPH::CharacterVirtual> character;
         JPH::ObjectLayer layer;
@@ -80,7 +106,7 @@ namespace vke_component
 
         CharacterController(entt::entity entity, const vke_common::Transform &transform,
                             const CharacterControllerData &componentData)
-            : shape(std::make_shared<vke_physics::PhyscisShape>(componentData.shape)),
+            : shapeAsset(componentData.shape.Get()),
               settings(new JPH::CharacterVirtualSettings()),
               layer(componentData.layer),
               desiredVelocity(JPH::Vec3::sZero()), verticalVelocity(0.0f)
@@ -91,8 +117,8 @@ namespace vke_component
             settings->mPredictiveContactDistance = componentData.predictiveContactDistance;
             settings->mCharacterPadding = componentData.characterPadding;
             if (componentData.createInnerBody)
-                settings->mInnerBodyShape = shape->shapeRef;
-            settings->mShape = shape->shapeRef;
+                settings->mInnerBodyShape = shapeAsset->shapeRef;
+            settings->mShape = shapeAsset->shapeRef;
             settings->mInnerBodyLayer = layer;
 
             const glm::vec3 position = transform.GetGlobalPosition();
@@ -115,7 +141,7 @@ namespace vke_component
             data.predictiveContactDistance = settings->mPredictiveContactDistance;
             data.characterPadding = settings->mCharacterPadding;
             data.createInnerBody = settings->mInnerBodyShape != nullptr;
-            shape->FillData(data.shape);
+            data.shape.SetAsset(shapeAsset);
         }
 
         void Unload()

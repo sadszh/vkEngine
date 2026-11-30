@@ -5,6 +5,8 @@
 #include <json_validation.hpp>
 #include <utility>
 #include <physics/shape.hpp>
+#include <asset/asset_manager.hpp>
+#include <asset/asset_ref.hpp>
 #include <component/transform.hpp>
 #include <Jolt/Physics/Body/BodyLock.h>
 
@@ -12,7 +14,7 @@ namespace vke_component
 {
     struct RigidBodyData
     {
-        vke_physics::PhyscisShapeData shape;
+        vke_common::AssetRef<vke_physics::PhyscisShape> shape{vke_common::BUILTIN_PHYSICS_SHAPE_BOX_ID};
         JPH::EMotionType motionType = JPH::EMotionType::Dynamic;
         JPH::EMotionQuality motionQuality = JPH::EMotionQuality::Discrete;
         JPH::ObjectLayer layer = vke_physics::DefaultObjectLayers::MOVING;
@@ -26,24 +28,54 @@ namespace vke_component
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
-            auto result = Object(json).Require({"shape", "motionType", "layer", "friction", "restitution"}).Unsigneds({"motionType"}, 2).Unsigneds({"motionQuality"}, 1).Unsigneds({"layer"}, UINT32_MAX).Numbers({"friction", "restitution", "gravityFactor", "mass"}).Result();
+            auto result = Object(json).Require({"shape", "motionType", "layer", "friction", "restitution"}).Unsigneds({"shape"}).Unsigneds({"motionType"}, 2).Unsigneds({"motionQuality"}, 1).Unsigneds({"layer"}, UINT32_MAX).Numbers({"friction", "restitution", "gravityFactor", "mass"}).Result();
             if (!result)
                 return result;
             if (json.contains("mass") && json["mass"].get<float>() <= 0.0f)
                 return std::unexpected("rigidbody requires positive mass override");
-            return vke_physics::PhyscisShapeData::ValidateJSON(json["shape"]);
+            return {};
         }
 
         RigidBodyData() = default;
         RigidBodyData(const nlohmann::json &json)
-            : shape(json["shape"]), motionType(json["motionType"]),
+            : shape(json["shape"].get<vke_common::AssetHandle>()), motionType(json["motionType"]),
               motionQuality(json.value("motionQuality", JPH::EMotionQuality::Discrete)),
               layer(json["layer"]), friction(json["friction"]), restitution(json["restitution"]),
               gravityFactor(json.value("gravityFactor", 1.0f)), hasMassOverride(json.contains("mass")),
               mass(hasMassOverride ? json["mass"].get<float>() : 0.0f) {}
+        vke_common::Result<void> ValidateAssets() const
+        {
+            return shape.Get() ? vke_common::Result<void>{} : vke_common::AssetManager::ValidatePhysicsShape(shape.Handle());
+        }
+        void ConstructAssetLoadBatch(vke_common::LoadBatch &batch) const
+        {
+            if (!shape.Get())
+                batch[vke_common::ASSET_PHYSICS_SHAPE].insert(shape.Handle());
+        }
+        vke_common::Result<void> LoadAssets()
+        {
+            if (!shape.Get())
+            {
+                auto loaded = vke_common::AssetManager::LoadPhysicsShape(shape.Handle());
+                if (!loaded)
+                    return std::unexpected(loaded.error());
+                shape.Resolve(std::move(*loaded));
+            }
+            const auto &value = shape.Get()->shapeRef;
+            if (motionType != JPH::EMotionType::Static && !vke_physics::IsMovingBodyShape(*value))
+                return std::unexpected("shape is incompatible with a moving rigid body");
+            return {};
+        }
+        vke_common::Result<void> ResolveAssets(const vke_common::BatchResult &loaded)
+        {
+            if (!shape.Get())
+                shape.Resolve(*loaded.physicsShapes.at(shape.Handle()));
+            return LoadAssets();
+        }
+
         nlohmann::json ToJSON() const
         {
-            nlohmann::json json = {{"type", vke_common::component_info::RigidBody.jsonName}, {"motionType", motionType}, {"motionQuality", motionQuality}, {"layer", (int)layer}, {"friction", friction}, {"restitution", restitution}, {"gravityFactor", gravityFactor}, {"shape", shape.ToJSON()}};
+            nlohmann::json json = {{"type", vke_common::component_info::RigidBody.jsonName}, {"motionType", motionType}, {"motionQuality", motionQuality}, {"layer", (int)layer}, {"friction", friction}, {"restitution", restitution}, {"gravityFactor", gravityFactor}, {"shape", shape.Handle()}};
             if (hasMassOverride)
                 json["mass"] = mass;
             return json;
@@ -54,12 +86,13 @@ namespace vke_component
     {
     public:
         JPH::BodyID bodyID;
+        std::shared_ptr<vke_physics::PhyscisShape> shapeAsset;
 
         RigidBody(const RigidBody &) = delete;
         RigidBody &operator=(const RigidBody &) = delete;
 
         RigidBody(RigidBody &&other) noexcept
-            : bodyID(std::exchange(other.bodyID, JPH::BodyID{})),
+            : bodyID(std::exchange(other.bodyID, JPH::BodyID{})), shapeAsset(std::move(other.shapeAsset)),
               hasMassOverride(other.hasMassOverride),
               mass(other.mass),
               staticMotionQuality(other.staticMotionQuality),
@@ -71,6 +104,7 @@ namespace vke_component
             {
                 Unload();
                 bodyID = std::exchange(other.bodyID, JPH::BodyID{});
+                shapeAsset = std::move(other.shapeAsset);
                 hasMassOverride = other.hasMassOverride;
                 mass = other.mass;
                 staticMotionQuality = other.staticMotionQuality;
@@ -82,10 +116,10 @@ namespace vke_component
         RigidBody(entt::entity entity, const vke_common::Transform &transform,
                   const RigidBodyData &data)
         {
-            const vke_physics::PhyscisShape shape(data.shape);
+            shapeAsset = data.shape.Get();
             const glm::vec3 position = transform.GetGlobalPosition();
             const glm::quat rotation = transform.GetGlobalRotation();
-            JPH::BodyCreationSettings settings(shape.shapeRef,
+            JPH::BodyCreationSettings settings(shapeAsset->shapeRef,
                                                JPH::RVec3(position.x, position.y, position.z),
                                                JPH::Quat(rotation.x, rotation.y, rotation.z, rotation.w), data.motionType, data.layer);
             settings.mUserData = static_cast<uint64_t>(entity);
@@ -127,7 +161,7 @@ namespace vke_component
             data.gravityFactor = settings.mGravityFactor;
             data.hasMassOverride = hasMassOverride;
             data.mass = mass;
-            vke_physics::PhyscisShape(settings.GetShape()).FillData(data.shape);
+            data.shape.SetAsset(shapeAsset);
         }
 
         bool SetShape(const JPH::ShapeRefC &shape)
@@ -136,9 +170,7 @@ namespace vke_component
             if (settings.GetShape() == shape.GetPtr())
                 return true;
 
-            const auto subtype = shape->GetSubType();
-            const bool hasVolume = !shape->MustBeStatic() && subtype != JPH::EShapeSubType::Triangle &&
-                                   (subtype != JPH::EShapeSubType::StaticCompound || shape->GetMassProperties().mMass > 0.0f);
+            const bool hasVolume = vke_physics::IsMovingBodyShape(*shape);
             if (settings.mMotionType != JPH::EMotionType::Static && !hasVolume)
                 return false;
 
@@ -176,6 +208,14 @@ namespace vke_component
         {
             staticMotionQuality = quality;
             vke_physics::PhysicsManager::GetBodyInterface().SetMotionQuality(bodyID, quality);
+        }
+
+        bool SetShapeAsset(std::shared_ptr<vke_physics::PhyscisShape> shape)
+        {
+            if (!SetShape(shape->shapeRef))
+                return false;
+            shapeAsset = std::move(shape);
+            return true;
         }
 
         void Unload()

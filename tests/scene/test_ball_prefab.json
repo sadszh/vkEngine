@@ -25,10 +25,7 @@
           "friction": 0.4,
           "restitution": 0.65,
           "mass": 2.0,
-          "shape": {
-            "type": 0,
-            "radius": 1.0
-          }
+          "shape": 1024
         }
       ]
     }

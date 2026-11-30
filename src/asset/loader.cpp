@@ -9,12 +9,26 @@
 #include <fstream>
 #include <string>
 #include <limits>
+#include <Jolt/Physics/Collision/Shape/MeshShape.h>
+#include <Jolt/Physics/Collision/Shape/ConvexHullShape.h>
 #include <ozz/base/io/archive.h>
 #include <ozz/base/io/stream.h>
 #include <ozz/animation/runtime/track_sampling_job.h>
 
 namespace vke_common
 {
+    Result<void> AssetManager::ValidatePhysicsShape(AssetHandle handle)
+    {
+        return validateAsset(handle, GetPhysicsShapeAssetReadOnly);
+    }
+
+    Result<void> AssetManager::checkAsset(const PhysicsShapeAsset *shape) const
+    {
+        if (!shape)
+            return std::unexpected("physics shape not found");
+        return vke_physics::PhyscisShapeData::ValidateJSON(shape->shape.ToJSON());
+    }
+
     Result<void> AssetManager::ValidateTexture2D(AssetHandle handle)
     {
         return validateAsset(handle, GetTextureAssetReadOnly);
@@ -770,6 +784,108 @@ namespace vke_common
             return std::unexpected(context + "asset not found");
         return loadFromCacheOrUpdate(*asset, [&]
                                      { return loadNavAgentConfig(*asset); });
+    }
+
+    namespace
+    {
+        Result<JPH::ShapeRefC> loadPhysicsShape(const vke_physics::PhyscisShapeData &data, bool builtin)
+        {
+            using namespace vke_physics;
+            if (data.type == PHYSICS_SHAPE_COMPOUND)
+            {
+                JPH::StaticCompoundShapeSettings settings;
+                for (const auto &child : data.children)
+                {
+                    auto shape = loadPhysicsShape(child, builtin);
+                    if (!shape)
+                        return std::unexpected(shape.error());
+                    settings.AddShape(JPH::Vec3(child.position.x, child.position.y, child.position.z),
+                                      JPH::Quat(child.rotation.x, child.rotation.y, child.rotation.z, child.rotation.w).Normalized(), *shape);
+                }
+                auto result = settings.Create();
+                if (result.HasError())
+                    return std::unexpected(std::string(result.GetError().c_str()));
+                return JPH::ShapeRefC(result.Get());
+            }
+            if (data.type != PHYSICS_SHAPE_MESH && data.type != PHYSICS_SHAPE_CONVEX)
+                return PhyscisShape(data).shapeRef;
+
+            const auto path = builtin ? Paths::Engine(data.geometryPath) : Paths::Project(data.geometryPath);
+            std::ifstream input(path, std::ios::binary | std::ios::ate);
+            if (!input)
+                return std::unexpected("cannot open shape geometry: " + PathToUTF8(path));
+            const auto size = input.tellg();
+            input.seekg(0);
+            uint32_t vertexCount = 0, indexCount = 0;
+            if (!ReadBytes(input, &vertexCount, sizeof(vertexCount)))
+                return std::unexpected("invalid shape geometry: " + PathToUTF8(path));
+            const uint64_t vertexBytes = uint64_t(vertexCount) * 3 * sizeof(float);
+            if (size < 0 || uint64_t(size) < sizeof(vertexCount) + vertexBytes || vertexCount == 0)
+                return std::unexpected("invalid shape vertex count: " + PathToUTF8(path));
+            JPH::VertexList vertices;
+            vertices.reserve(vertexCount);
+            JPH::Array<JPH::Vec3> points;
+            if (data.type == PHYSICS_SHAPE_CONVEX)
+                points.reserve(vertexCount);
+            for (uint32_t i = 0; i < vertexCount; ++i)
+            {
+                float xyz[3];
+                if (!ReadBytes(input, xyz, sizeof(xyz)) || !std::isfinite(xyz[0]) || !std::isfinite(xyz[1]) || !std::isfinite(xyz[2]))
+                    return std::unexpected("invalid shape vertex: " + PathToUTF8(path));
+                vertices.emplace_back(xyz[0], xyz[1], xyz[2]);
+                if (data.type == PHYSICS_SHAPE_CONVEX)
+                    points.emplace_back(xyz[0], xyz[1], xyz[2]);
+            }
+            JPH::ShapeSettings::ShapeResult result;
+            if (data.type == PHYSICS_SHAPE_CONVEX)
+            {
+                if (uint64_t(size) != sizeof(vertexCount) + vertexBytes)
+                    return std::unexpected("invalid convex geometry size: " + PathToUTF8(path));
+                result = JPH::ConvexHullShapeSettings(points).Create();
+            }
+            else
+            {
+                if (!ReadBytes(input, &indexCount, sizeof(indexCount)) || indexCount == 0 || indexCount % 3 != 0 ||
+                    uint64_t(size) != sizeof(vertexCount) + vertexBytes + sizeof(indexCount) + uint64_t(indexCount) * sizeof(uint32_t))
+                    return std::unexpected("invalid mesh index count: " + PathToUTF8(path));
+                JPH::IndexedTriangleList triangles;
+                triangles.reserve(indexCount / 3);
+                for (uint32_t i = 0; i < indexCount; i += 3)
+                {
+                    uint32_t indices[3];
+                    if (!ReadBytes(input, indices, sizeof(indices)) || indices[0] >= vertexCount || indices[1] >= vertexCount || indices[2] >= vertexCount)
+                        return std::unexpected("invalid mesh index: " + PathToUTF8(path));
+                    triangles.emplace_back(indices[0], indices[1], indices[2], 0);
+                }
+                result = JPH::MeshShapeSettings(std::move(vertices), std::move(triangles)).Create();
+            }
+            if (result.HasError())
+                return std::unexpected("shape geometry " + PathToUTF8(path) + ": " + result.GetError().c_str());
+            return JPH::ShapeRefC(result.Get());
+        }
+    }
+
+    Result<std::unique_ptr<vke_physics::PhyscisShape>> loadPhysicsShapeAsset(const PhysicsShapeAsset &asset)
+    {
+        auto shape = loadPhysicsShape(asset.shape, asset.id < CUSTOM_ASSET_ID_ST);
+        if (!shape)
+            return std::unexpected(shape.error());
+        auto value = std::make_unique<vke_physics::PhyscisShape>(asset.shape.type);
+        value->handle = asset.id;
+        value->shapeRef = *shape;
+        return value;
+    }
+
+    Result<std::shared_ptr<vke_physics::PhyscisShape>> AssetManager::LoadPhysicsShape(AssetHandle handle)
+    {
+        auto found = getAssetForLoad(getPhysicsShapeAsset(handle));
+        if (!found)
+            return std::unexpected(found.error());
+        auto *asset = *found;
+        if (!asset)
+            return std::unexpected("physics shape asset not found: " + std::to_string(handle));
+        return loadFromCacheOrUpdate(*asset, [&]
+                                     { return loadPhysicsShapeAsset(*asset); });
     }
 
     Result<std::unique_ptr<vke_navmesh::NavMeshTilesData>> loadNavMeshTiles(const NavMeshTilesAsset &asset, const std::filesystem::path &fullPath)

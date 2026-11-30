@@ -32,10 +32,12 @@ namespace vke_editor
         const uint32_t objectLayer = settings.mObjectLayer;
         DrawReadOnlyUInt("Object Layer", objectLayer);
 
-        if (auto shape = DrawPhysicsShapeEditor("RigidBodyShape", settings.GetShape(), currentMotionType == JPH::EMotionType::Static))
+        if (auto shape = drawPhysicsShapeAssetPicker(body.shapeAsset))
         {
-            if (body.SetShape(shape))
-                settings.SetShape(shape.GetPtr());
+            if (body.SetShapeAsset(shape))
+                settings.SetShape(shape->shapeRef.GetPtr());
+            else
+                VKE_LOG_ERROR("Shape is incompatible with this rigid body")
         }
 
         float restitution = settings.mRestitution;

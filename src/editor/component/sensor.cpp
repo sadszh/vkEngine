@@ -30,8 +30,13 @@ namespace vke_editor
         const uint32_t objectLayer = settings.mObjectLayer;
         DrawReadOnlyUInt("Object Layer", objectLayer);
 
-        if (auto shape = DrawPhysicsShapeEditor("SensorShape", settings.GetShape()))
-            sensor.SetShape(shape);
+        if (auto shape = drawPhysicsShapeAssetPicker(sensor.shapeAsset))
+        {
+            if (settings.mMotionType != JPH::EMotionType::Static && shape->shapeRef->MustBeStatic())
+                VKE_LOG_ERROR("Shape requires a static sensor")
+            else
+                sensor.SetShapeAsset(std::move(shape));
+        }
 
         const JPH::EMotionType currentMotionType = settings.mMotionType;
         int motionType = currentMotionType == JPH::EMotionType::Kinematic ? 1 : 0;
@@ -40,7 +45,10 @@ namespace vke_editor
         {
             motionType = std::clamp(motionType, 0, 1);
             const auto newMotionType = motionType == 0 ? JPH::EMotionType::Static : JPH::EMotionType::Kinematic;
-            bodyInterface.SetMotionType(sensor.bodyID, newMotionType, JPH::EActivation::Activate);
+            if (newMotionType == JPH::EMotionType::Kinematic && settings.GetShape()->MustBeStatic())
+                VKE_LOG_ERROR("Shape requires a static sensor")
+            else
+                bodyInterface.SetMotionType(sensor.bodyID, newMotionType, JPH::EActivation::Activate);
         }
 
         int motionQuality = static_cast<int>(settings.mMotionQuality);

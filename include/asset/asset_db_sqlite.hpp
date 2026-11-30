@@ -134,6 +134,7 @@ public:
         DBSQLITE_ASSET_OP_FUNCS(AudioClipAsset, audioCache, dirtyAudio, deletedAudio, "audio_clip_assets")
         DBSQLITE_ASSET_OP_FUNCS(NavAgentConfigAsset, navAgentConfigCache, dirtyNavAgentConfig, deletedNavAgentConfig, "nav_agent_config_assets")
         DBSQLITE_ASSET_OP_FUNCS(NavMeshTilesAsset, navMeshCache, dirtyNavMesh, deletedNavMesh, "nav_mesh_assets")
+        DBSQLITE_ASSET_OP_FUNCS(PhysicsShapeAsset, physicsShapeCache, dirtyPhysicsShape, deletedPhysicsShape, "physics_shape_assets")
 
     private:
         void clearCaches();
@@ -152,6 +153,7 @@ public:
         std::map<AssetHandle, AudioClipAsset> audioCache;
         std::map<AssetHandle, NavAgentConfigAsset> navAgentConfigCache;
         std::map<AssetHandle, NavMeshTilesAsset> navMeshCache;
+        std::map<AssetHandle, PhysicsShapeAsset> physicsShapeCache;
 
         std::set<AssetHandle> dirtyTexture;
         std::set<AssetHandle> dirtyMesh;
@@ -165,6 +167,7 @@ public:
         std::set<AssetHandle> dirtyAudio;
         std::set<AssetHandle> dirtyNavAgentConfig;
         std::set<AssetHandle> dirtyNavMesh;
+        std::set<AssetHandle> dirtyPhysicsShape;
 
         std::set<AssetHandle> deletedTexture;
         std::set<AssetHandle> deletedMesh;
@@ -178,6 +181,7 @@ public:
         std::set<AssetHandle> deletedAudio;
         std::set<AssetHandle> deletedNavAgentConfig;
         std::set<AssetHandle> deletedNavMesh;
+        std::set<AssetHandle> deletedPhysicsShape;
 
         std::string databaseError(const std::string &operation) const;
         Result<void> rollback(std::string error);

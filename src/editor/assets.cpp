@@ -1,4 +1,5 @@
 #include <editor/editor.hpp>
+#include <editor/physics_shape_editor.hpp>
 #include <imgui_impl_vulkan.h>
 #include <common.hpp>
 #include <algorithm>
@@ -6,6 +7,73 @@
 
 namespace vke_editor
 {
+    std::shared_ptr<vke_physics::PhyscisShape> Editor::drawPhysicsShapeAssetPicker(
+        const std::shared_ptr<vke_physics::PhyscisShape> &current)
+    {
+        using namespace vke_common;
+        std::shared_ptr<vke_physics::PhyscisShape> selected;
+        const auto handle = current ? current->handle : 0;
+        auto found = AssetManager::GetPhysicsShapeAssetReadOnly(handle);
+        std::string name = std::to_string(handle) + "  " + (found && *found ? (*found)->name : "<missing>");
+        if (ImGui::BeginCombo("Shape", name.c_str()))
+        {
+            auto listed = AssetManager::IteratePhysicsShapeAsset([&](const PhysicsShapeAsset &asset)
+                                                                 {
+                const std::string label = std::to_string(asset.id) + "  " + asset.name;
+                if (ImGui::Selectable(label.c_str(), asset.id == handle))
+                {
+                    auto loaded = AssetManager::LoadPhysicsShape(asset.id);
+                    if (loaded) selected = std::move(*loaded);
+                    else VKE_LOG_ERROR("Cannot load physics shape: {}", loaded.error())
+                } });
+            if (!listed)
+                VKE_LOG_ERROR("Cannot list physics shapes: {}", listed.error())
+            ImGui::EndCombo();
+        }
+        static JPH::ShapeRefC draft;
+        if (ImGui::Button("Create shape asset"))
+        {
+            draft = CreateEditorShape(vke_physics::PHYSICS_SHAPE_BOX);
+            ImGui::OpenPopup("Create shape asset");
+        }
+        if (ImGui::BeginPopup("Create shape asset"))
+        {
+            if (auto replacement = DrawPhysicsShapeEditor("Draft shape", draft.GetPtr()))
+                draft = replacement;
+            if (ImGui::Button("Save shape asset"))
+            {
+                PhysicsShapeAsset asset;
+                asset.name = "Shape";
+                vke_physics::PhyscisShape(draft).FillData(asset.shape);
+                auto valid = vke_physics::PhyscisShapeData::ValidateJSON(asset.shape.ToJSON());
+                if (!valid)
+                    VKE_LOG_ERROR("Invalid physics shape: {}", valid.error())
+                else
+                {
+                    auto *db = AssetManager::GetAssetDB();
+                    const auto id = db->CreatePhysicsShapeAsset(std::move(asset));
+                    if (auto saved = db->SyncAll(); !saved)
+                    {
+                        db->RemovePhysicsShapeAsset(id);
+                        VKE_LOG_ERROR("Cannot save physics shape: {}", saved.error())
+                    }
+                    else
+                    {
+                        assetDirectoryTree = {};
+                        auto loaded = AssetManager::LoadPhysicsShape(id);
+                        if (loaded)
+                            selected = std::move(*loaded);
+                        else
+                            VKE_LOG_ERROR("Cannot load physics shape: {}", loaded.error())
+                        ImGui::CloseCurrentPopup();
+                    }
+                }
+            }
+            ImGui::EndPopup();
+        }
+        return selected;
+    }
+
     const std::filesystem::path EditorAssetLUTPath = "editor_assets/assets.json";
     static const char *AssetBrowserModeName(AssetBrowserMode mode)
     {
@@ -138,6 +206,13 @@ namespace vke_editor
                 return true;
             }
             break;
+        case vke_common::ASSET_PHYSICS_SHAPE:
+            if (auto *asset = ShowAssetReadResult(vke_common::AssetManager::GetPhysicsShapeAssetReadOnly(handle)))
+            {
+                entry = {type, handle, asset->name, vke_common::PathToUTF8(asset->path)};
+                return true;
+            }
+            break;
         case vke_common::ASSET_NAV_MESH_TILES:
             if (auto *asset = ShowAssetReadResult(vke_common::AssetManager::GetNavMeshTilesAssetReadOnly(handle)))
             {
@@ -259,6 +334,8 @@ namespace vke_editor
                        { return vke_common::AssetManager::IterateAudioClipAsset(op); });
         showAssetGroup("Nav Agent Configs", vke_common::ASSET_NAV_AGENT, [](auto &&op)
                        { return vke_common::AssetManager::IterateNavAgentConfigAsset(op); });
+        showAssetGroup("Physics Shapes", vke_common::ASSET_PHYSICS_SHAPE, [](auto &&op)
+                       { return vke_common::AssetManager::IteratePhysicsShapeAsset(op); });
         showAssetGroup("Nav Meshes", vke_common::ASSET_NAV_MESH_TILES, [](auto &&op)
                        { return vke_common::AssetManager::IterateNavMeshTilesAsset(op); });
     }

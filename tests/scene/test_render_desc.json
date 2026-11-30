@@ -90,5 +90,20 @@
     "id": 1029,
     "name": "Gunshot",
     "path": "./tests/audio/gun1.wav"
-  }
+  },
+  {"type": 12, "id": 1024, "name": "Capsule 1024", "path": "", "shape": {"type": 2, "radius": 0.35, "halfHeight": 0.6}},
+  {"type": 12, "id": 1025, "name": "Box 1025", "path": "", "shape": {"type": 1, "halfExtent": [36.0, 0.18, 28.0]}},
+  {"type": 12, "id": 1026, "name": "Box 1026", "path": "", "shape": {"type": 1, "halfExtent": [1.2, 0.6, 0.8]}},
+  {"type": 12, "id": 1027, "name": "Box 1027", "path": "", "shape": {"type": 1, "halfExtent": [0.45, 0.45, 0.45]}},
+  {"type": 12, "id": 1028, "name": "Box 1028", "path": "", "shape": {"type": 1, "halfExtent": [1.5, 0.3, 0.45]}},
+  {"type": 12, "id": 1029, "name": "Sphere 1029", "path": "", "shape": {"type": 0, "radius": 0.85}},
+  {"type": 12, "id": 1030, "name": "Sphere 1030", "path": "", "shape": {"type": 0, "radius": 0.55}},
+  {"type": 12, "id": 1031, "name": "Sphere 1031", "path": "", "shape": {"type": 0, "radius": 0.35}},
+  {"type": 12, "id": 1032, "name": "Cylinder 1032", "path": "", "shape": {"type": 3, "radius": 0.45, "halfHeight": 0.8}},
+  {"type": 12, "id": 1033, "name": "Cylinder 1033", "path": "", "shape": {"type": 3, "radius": 0.8, "halfHeight": 0.28}},
+  {"type": 12, "id": 1034, "name": "Cylinder 1034", "path": "", "shape": {"type": 3, "radius": 0.38, "halfHeight": 0.32}},
+  {"type": 12, "id": 1035, "name": "Box 1035", "path": "", "shape": {"type": 1, "halfExtent": [0.8, 0.45, 0.8]}},
+  {"type": 12, "id": 1036, "name": "Box 1036", "path": "", "shape": {"type": 1, "halfExtent": [0.48, 0.35, 0.48]}},
+  {"type": 12, "id": 1037, "name": "Box 1037", "path": "", "shape": {"type": 1, "halfExtent": [0.8, 0.8, 0.8]}},
+  {"type": 12, "id": 1038, "name": "Sphere 1038", "path": "", "shape": {"type": 0, "radius": 0.9}}
 ]

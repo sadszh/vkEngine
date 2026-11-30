@@ -81,6 +81,7 @@ namespace vke_common
         AM_OP_FUNCS(AudioClipAsset)
         AM_OP_FUNCS(NavAgentConfigAsset)
         AM_OP_FUNCS(NavMeshTilesAsset)
+        AM_OP_FUNCS(PhysicsShapeAsset)
 
         static Result<std::unique_ptr<vke_render::Texture2D>> LoadTexture2DUnique(const AssetHandle hdl);
         static Result<std::unique_ptr<vke_render::Mesh>> LoadMeshUnique(const AssetHandle hdl);
@@ -105,6 +106,7 @@ namespace vke_common
         static Result<std::shared_ptr<vke_audio::AudioClip>> LoadAudioClip(const AssetHandle hdl);
         static Result<std::shared_ptr<vke_navmesh::NavAgentConfig>> LoadNavAgentConfig(const AssetHandle hdl);
         static Result<std::shared_ptr<vke_navmesh::NavMeshTilesData>> LoadNavMeshTiles(const AssetHandle hdl);
+        static Result<std::shared_ptr<vke_physics::PhyscisShape>> LoadPhysicsShape(AssetHandle hdl);
 
         static Result<void> AsyncLoadTexture2D(AssetHandle handle);
         static Result<std::shared_ptr<vke_render::Texture2D>> WaitAsyncLoadTexture2D(AssetHandle handle);
@@ -134,6 +136,10 @@ namespace vke_common
         static Result<std::shared_ptr<vke_audio::AudioClip>> WaitAsyncLoadAudioClip(AssetHandle handle);
         static Result<void> CancelAsyncLoadAudioClip(AssetHandle handle, bool wait = false);
 
+        static Result<void> AsyncLoadPhysicsShape(AssetHandle handle);
+        static Result<std::shared_ptr<vke_physics::PhyscisShape>> WaitAsyncLoadPhysicsShape(AssetHandle handle);
+        static Result<void> CancelAsyncLoadPhysicsShape(AssetHandle handle, bool wait = false);
+
         static Result<void> AsyncLoadNavAgentConfig(AssetHandle handle);
         static Result<std::shared_ptr<vke_navmesh::NavAgentConfig>> WaitAsyncLoadNavAgentConfig(AssetHandle handle);
         static Result<void> CancelAsyncLoadNavAgentConfig(AssetHandle handle, bool wait = false);
@@ -157,6 +163,7 @@ namespace vke_common
         static Result<void> ValidateAudioClip(AssetHandle handle);
         static Result<void> ValidateNavAgentConfig(AssetHandle handle);
         static Result<void> ValidateNavMeshTiles(AssetHandle handle);
+        static Result<void> ValidatePhysicsShape(AssetHandle handle);
 
         static Result<std::shared_ptr<const SceneData>> LoadSceneData(AssetHandle handle);
         static Result<std::shared_ptr<const SceneData>> ReloadSceneData(AssetHandle handle);
@@ -177,6 +184,7 @@ namespace vke_common
         static Result<AudioClipAsset *> getAudioClipAsset(AssetHandle id);
         static Result<NavAgentConfigAsset *> getNavAgentConfigAsset(AssetHandle id);
         static Result<NavMeshTilesAsset *> getNavMeshTilesAsset(AssetHandle id);
+        static Result<PhysicsShapeAsset *> getPhysicsShapeAsset(AssetHandle id);
 
         template <typename A>
         static Result<A *> getAssetForLoad(Result<A *> found)
@@ -327,6 +335,7 @@ namespace vke_common
         Result<void> checkAsset(const MaterialAsset *material) const;
         Result<void> checkAsset(const VFShaderAsset *shader) const;
         Result<void> checkAsset(const NavAgentConfigAsset *agentConfig) const;
+        Result<void> checkAsset(const PhysicsShapeAsset *shape) const;
 
         Result<void> initBuiltinAssets();
     };

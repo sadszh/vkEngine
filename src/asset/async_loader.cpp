@@ -354,6 +354,39 @@ namespace vke_common
         return {};
     }
 
+    Result<void> AssetManager::AsyncLoadPhysicsShape(AssetHandle handle)
+    {
+        auto found = getPhysicsShapeAsset(handle);
+        if (!found)
+            return std::unexpected(found.error());
+        if (!*found)
+            return std::unexpected("physics shape asset not found");
+        auto *asset = *found;
+        return asyncLoad(*asset, [asset](AssetUploadContext &)
+                         { return loadPhysicsShapeAsset(*asset); });
+    }
+
+    Result<std::shared_ptr<vke_physics::PhyscisShape>> AssetManager::WaitAsyncLoadPhysicsShape(AssetHandle handle)
+    {
+        auto found = getPhysicsShapeAsset(handle);
+        if (!found)
+            return std::unexpected(found.error());
+        if (!*found)
+            return std::unexpected("physics shape asset not found");
+        return waitAsyncLoad(**found);
+    }
+
+    Result<void> AssetManager::CancelAsyncLoadPhysicsShape(AssetHandle handle, bool wait)
+    {
+        auto found = getPhysicsShapeAsset(handle);
+        if (!found)
+            return std::unexpected(found.error());
+        if (!*found)
+            return std::unexpected("physics shape asset not found");
+        cancelAsyncLoad(**found, wait);
+        return {};
+    }
+
     Result<void> AssetManager::AsyncLoadNavAgentConfig(AssetHandle handle)
     {
         auto found = getNavAgentConfigAsset(handle);
@@ -573,6 +606,8 @@ namespace vke_common
             return CancelAsyncLoadFont(handle, wait);
         case ASSET_AUDIO_CLIP:
             return CancelAsyncLoadAudioClip(handle, wait);
+        case ASSET_PHYSICS_SHAPE:
+            return CancelAsyncLoadPhysicsShape(handle, wait);
         case ASSET_NAV_AGENT:
             return CancelAsyncLoadNavAgentConfig(handle, wait);
         case ASSET_NAV_MESH_TILES:
@@ -631,6 +666,9 @@ namespace vke_common
                 case ASSET_AUDIO_CLIP:
                     requested = AsyncLoadAudioClip(handle);
                     break;
+                case ASSET_PHYSICS_SHAPE:
+                    requested = AsyncLoadPhysicsShape(handle);
+                    break;
                 case ASSET_NAV_AGENT:
                     requested = AsyncLoadNavAgentConfig(handle);
                     break;
@@ -679,6 +717,9 @@ namespace vke_common
         if (auto entries = batch.find(ASSET_AUDIO_CLIP); entries != batch.end())
             for (auto handle : entries->second)
                 result.audioClips.emplace(handle, WaitAsyncLoadAudioClip(handle));
+        if (auto entries = batch.find(ASSET_PHYSICS_SHAPE); entries != batch.end())
+            for (auto handle : entries->second)
+                result.physicsShapes.emplace(handle, WaitAsyncLoadPhysicsShape(handle));
         if (auto entries = batch.find(ASSET_NAV_AGENT); entries != batch.end())
             for (auto handle : entries->second)
                 result.navAgentConfigs.emplace(handle, WaitAsyncLoadNavAgentConfig(handle));

@@ -159,6 +159,14 @@ namespace vke_editor
                                                    { return projectDB->IterateNavMeshTilesAsset(op); });
             !result)
             return result;
+        if (auto result = AddAssetsToDirectoryTree(projectRoot, vke_common::ASSET_PHYSICS_SHAPE, [&](auto &&op)
+                                                   { return projectDB->IteratePhysicsShapeAsset(op); });
+            !result)
+            return result;
+        if (auto result = AddAssetsToDirectoryTree(builtinRoot, vke_common::ASSET_PHYSICS_SHAPE, [&](auto &&op)
+                                                   { return builtinDB->IteratePhysicsShapeAsset(op); });
+            !result)
+            return result;
         assetDirectoryTree = std::move(tree);
         return {};
     }

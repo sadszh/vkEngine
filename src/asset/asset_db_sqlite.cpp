@@ -47,6 +47,7 @@ namespace vke_common
         clearAssetCache(audioCache);
         clearAssetCache(navAgentConfigCache);
         clearAssetCache(navMeshCache);
+        clearAssetCache(physicsShapeCache);
     }
 
     AssetDBSQLite::~AssetDBSQLite()
@@ -72,6 +73,7 @@ namespace vke_common
         "audio_clip_assets",
         "nav_agent_config_assets",
         "nav_mesh_assets",
+        "physics_shape_assets",
     };
 
     Result<void> AssetDBSQLite::execSQL(const std::string &sql)
@@ -206,6 +208,7 @@ namespace vke_common
         dirtyAudio.clear();
         dirtyNavAgentConfig.clear();
         dirtyNavMesh.clear();
+        dirtyPhysicsShape.clear();
 
         deletedTexture.clear();
         deletedMesh.clear();
@@ -219,6 +222,7 @@ namespace vke_common
         deletedAudio.clear();
         deletedNavAgentConfig.clear();
         deletedNavMesh.clear();
+        deletedPhysicsShape.clear();
         return {};
     }
 
@@ -262,6 +266,7 @@ namespace vke_common
                 CACHE_IMPORTED_ASSET(ASSET_AUDIO_CLIP, AudioClipAsset, audioCache, dirtyAudio, deletedAudio)
                 CACHE_IMPORTED_ASSET(ASSET_NAV_AGENT, NavAgentConfigAsset, navAgentConfigCache, dirtyNavAgentConfig, deletedNavAgentConfig)
                 CACHE_IMPORTED_ASSET(ASSET_NAV_MESH_TILES, NavMeshTilesAsset, navMeshCache, dirtyNavMesh, deletedNavMesh)
+                CACHE_IMPORTED_ASSET(ASSET_PHYSICS_SHAPE, PhysicsShapeAsset, physicsShapeCache, dirtyPhysicsShape, deletedPhysicsShape)
             }
             ids[type] = std::max(ids[type], id + 1);
         }
@@ -298,6 +303,8 @@ namespace vke_common
             return rollback(result.error());
         if (auto result = flushChanges("nav_mesh_assets", navMeshCache, dirtyNavMesh, deletedNavMesh); !result)
             return rollback(result.error());
+        if (auto result = flushChanges("physics_shape_assets", physicsShapeCache, dirtyPhysicsShape, deletedPhysicsShape); !result)
+            return rollback(result.error());
         if (auto result = execSQL("COMMIT"); !result)
             return rollback(result.error());
 
@@ -313,6 +320,7 @@ namespace vke_common
         dirtyAudio.clear();
         dirtyNavAgentConfig.clear();
         dirtyNavMesh.clear();
+        dirtyPhysicsShape.clear();
 
         deletedTexture.clear();
         deletedMesh.clear();
@@ -326,6 +334,7 @@ namespace vke_common
         deletedAudio.clear();
         deletedNavAgentConfig.clear();
         deletedNavMesh.clear();
+        deletedPhysicsShape.clear();
         return {};
     }
 
@@ -424,6 +433,7 @@ namespace vke_common
     template Result<bool> AssetDBSQLite::loadAssetFromDB<FontAsset>(const std::string &, AssetHandle, FontAsset &);
     template Result<bool> AssetDBSQLite::loadAssetFromDB<AudioClipAsset>(const std::string &, AssetHandle, AudioClipAsset &);
     template Result<bool> AssetDBSQLite::loadAssetFromDB<NavAgentConfigAsset>(const std::string &, AssetHandle, NavAgentConfigAsset &);
+    template Result<bool> AssetDBSQLite::loadAssetFromDB<PhysicsShapeAsset>(const std::string &, AssetHandle, PhysicsShapeAsset &);
     template Result<bool> AssetDBSQLite::loadAssetFromDB<NavMeshTilesAsset>(const std::string &, AssetHandle, NavMeshTilesAsset &);
 
     template Result<void> AssetDBSQLite::loadCleanAssetsFromDB<TextureAsset>(const std::string &, std::map<AssetHandle, TextureAsset> &, const std::set<AssetHandle> &);
@@ -437,6 +447,7 @@ namespace vke_common
     template Result<void> AssetDBSQLite::loadCleanAssetsFromDB<FontAsset>(const std::string &, std::map<AssetHandle, FontAsset> &, const std::set<AssetHandle> &);
     template Result<void> AssetDBSQLite::loadCleanAssetsFromDB<AudioClipAsset>(const std::string &, std::map<AssetHandle, AudioClipAsset> &, const std::set<AssetHandle> &);
     template Result<void> AssetDBSQLite::loadCleanAssetsFromDB<NavAgentConfigAsset>(const std::string &, std::map<AssetHandle, NavAgentConfigAsset> &, const std::set<AssetHandle> &);
+    template Result<void> AssetDBSQLite::loadCleanAssetsFromDB<PhysicsShapeAsset>(const std::string &, std::map<AssetHandle, PhysicsShapeAsset> &, const std::set<AssetHandle> &);
     template Result<void> AssetDBSQLite::loadCleanAssetsFromDB<NavMeshTilesAsset>(const std::string &, std::map<AssetHandle, NavMeshTilesAsset> &, const std::set<AssetHandle> &);
 
     template Result<void> AssetDBSQLite::flushChanges<TextureAsset>(const std::string &, std::map<AssetHandle, TextureAsset> &, const std::set<AssetHandle> &, const std::set<AssetHandle> &);
@@ -450,6 +461,7 @@ namespace vke_common
     template Result<void> AssetDBSQLite::flushChanges<FontAsset>(const std::string &, std::map<AssetHandle, FontAsset> &, const std::set<AssetHandle> &, const std::set<AssetHandle> &);
     template Result<void> AssetDBSQLite::flushChanges<AudioClipAsset>(const std::string &, std::map<AssetHandle, AudioClipAsset> &, const std::set<AssetHandle> &, const std::set<AssetHandle> &);
     template Result<void> AssetDBSQLite::flushChanges<NavAgentConfigAsset>(const std::string &, std::map<AssetHandle, NavAgentConfigAsset> &, const std::set<AssetHandle> &, const std::set<AssetHandle> &);
+    template Result<void> AssetDBSQLite::flushChanges<PhysicsShapeAsset>(const std::string &, std::map<AssetHandle, PhysicsShapeAsset> &, const std::set<AssetHandle> &, const std::set<AssetHandle> &);
     template Result<void> AssetDBSQLite::flushChanges<NavMeshTilesAsset>(const std::string &, std::map<AssetHandle, NavMeshTilesAsset> &, const std::set<AssetHandle> &, const std::set<AssetHandle> &);
 
 }

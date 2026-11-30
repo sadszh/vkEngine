@@ -268,6 +268,7 @@ namespace vke_common
             !(result = checkResults(loaded.materials)) || !(result = checkResults(loaded.skeletons)) ||
             !(result = checkResults(loaded.animations)) || !(result = checkResults(loaded.fonts)) ||
             !(result = checkResults(loaded.navMeshes)) ||
+            !(result = checkResults(loaded.physicsShapes)) ||
             !(result = checkResults(loaded.navAgentConfigs)) ||
             !(result = checkResults(loaded.audioClips)))
             return result;

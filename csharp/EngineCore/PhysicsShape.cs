@@ -10,7 +10,9 @@ namespace vkEngine.EngineCore
         Cylinder,
         Triangle,
         Plane,
-        Compound
+        Compound,
+        Mesh,
+        Convex
     }
 
     [StructLayout(LayoutKind.Sequential)]
@@ -91,6 +93,8 @@ namespace vkEngine.EngineCore
                 PhysicsShapeType.Triangle => new TriangleShape(reference),
                 PhysicsShapeType.Plane => new PlaneShape(reference),
                 PhysicsShapeType.Compound => new CompoundShape(reference),
+                PhysicsShapeType.Mesh => new MeshShape(reference),
+                PhysicsShapeType.Convex => new ConvexShape(reference),
                 _ => new PhysicsShape(reference)
             };
         }
@@ -101,6 +105,16 @@ namespace vkEngine.EngineCore
             var reference = NativeFunctionRegistry.Functions.CreatePhysicsShape((int)type, &parameters);
             return new NativeReferenceHandle(reference);
         }
+    }
+
+    public sealed class MeshShape : PhysicsShape
+    {
+        internal MeshShape(NativeReferenceHandle reference) : base(reference) { }
+    }
+
+    public sealed class ConvexShape : PhysicsShape
+    {
+        internal ConvexShape(NativeReferenceHandle reference) : base(reference) { }
     }
 
     public sealed class SphereShape : PhysicsShape

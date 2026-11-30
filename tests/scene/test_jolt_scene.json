@@ -39,11 +39,7 @@
           "predictiveContactDistance": 0.1,
           "characterPadding": 0.02,
           "createInnerBody": true,
-          "shape": {
-            "type": 2,
-            "radius": 0.35,
-            "halfHeight": 0.6
-          }
+          "shape": 1024
         },
         {
           "type": "audioSource",
@@ -78,10 +74,7 @@
           "layer": 0,
           "friction": 0.5,
           "restitution": 0,
-          "shape": {
-            "type": 1,
-            "halfExtent": [20, 0.2, 25]
-          }
+          "shape": 1025
         }
       ],
       "children": []
@@ -279,10 +272,7 @@
           "layer": 1,
           "friction": 0.5,
           "restitution": 0,
-          "shape": {
-            "type": 1,
-            "halfExtent": [1.6, 0.18, 0.25]
-          },
+          "shape": 1026,
           "mass": 5
         }
       ],
@@ -333,10 +323,7 @@
           "layer": 1,
           "friction": 0.5,
           "restitution": 0,
-          "shape": {
-            "type": 1,
-            "halfExtent": [0.18, 1, 0.18]
-          },
+          "shape": 1027,
           "mass": 5
         }
       ],
@@ -387,10 +374,7 @@
           "layer": 1,
           "friction": 0.5,
           "restitution": 0,
-          "shape": {
-            "type": 1,
-            "halfExtent": [1.2, 1.5, 0.12]
-          },
+          "shape": 1028,
           "mass": 8
         }
       ],
@@ -463,10 +447,7 @@
           "layer": 1,
           "friction": 0.5,
           "restitution": 0,
-          "shape": {
-            "type": 1,
-            "halfExtent": [0.5, 0.4, 0.4]
-          },
+          "shape": 1029,
           "mass": 5
         }
       ],
@@ -702,10 +683,7 @@
           "layer": 1,
           "friction": 0.5,
           "restitution": 0,
-          "shape": {
-            "type": 0,
-            "radius": 0.45
-          },
+          "shape": 1030,
           "mass": 5
         }
       ],
@@ -762,10 +740,7 @@
           "layer": 1,
           "friction": 0.5,
           "restitution": 0,
-          "shape": {
-            "type": 1,
-            "halfExtent": [0.22, 1, 0.22]
-          },
+          "shape": 1031,
           "mass": 5
         }
       ],
@@ -819,10 +794,7 @@
           "layer": 1,
           "friction": 0.5,
           "restitution": 0,
-          "shape": {
-            "type": 1,
-            "halfExtent": [0.35, 1, 0.2]
-          },
+          "shape": 1032,
           "mass": 5
         }
       ],
@@ -882,10 +854,7 @@
           "layer": 1,
           "friction": 0.5,
           "restitution": 0,
-          "shape": {
-            "type": 1,
-            "halfExtent": [1, 0.2, 0.7]
-          },
+          "shape": 1033,
           "mass": 8
         }
       ],
@@ -1109,10 +1078,7 @@
           "layer": 1,
           "friction": 0.5,
           "restitution": 0,
-          "shape": {
-            "type": 1,
-            "halfExtent": [1.1, 0.18, 0.2]
-          },
+          "shape": 1034,
           "mass": 5,
           "gravityFactor": 0
         }
@@ -1141,10 +1107,7 @@
           "layer": 1,
           "friction": 0.5,
           "restitution": 0,
-          "shape": {
-            "type": 1,
-            "halfExtent": [0.75, 0.18, 0.2]
-          },
+          "shape": 1035,
           "mass": 5,
           "gravityFactor": 0
         }
@@ -1257,10 +1220,7 @@
           "layer": 1,
           "friction": 0.5,
           "restitution": 0,
-          "shape": {
-            "type": 1,
-            "halfExtent": [0.9, 0.15, 0.18]
-          },
+          "shape": 1036,
           "mass": 5,
           "gravityFactor": 0
         }
@@ -1289,10 +1249,7 @@
           "layer": 1,
           "friction": 0.5,
           "restitution": 0,
-          "shape": {
-            "type": 1,
-            "halfExtent": [1, 0.18, 0.25]
-          },
+          "shape": 1037,
           "mass": 5
         }
       ],
@@ -1429,10 +1386,7 @@
           "layer": 1,
           "friction": 0.5,
           "restitution": 0,
-          "shape": {
-            "type": 1,
-            "halfExtent": [0.4, 0.5, 0.4]
-          },
+          "shape": 1038,
           "mass": 8
         }
       ],
@@ -1460,10 +1414,7 @@
           "layer": 1,
           "friction": 0.5,
           "restitution": 0,
-          "shape": {
-            "type": 1,
-            "halfExtent": [0.3, 0.4, 0.3]
-          },
+          "shape": 1039,
           "mass": 3
         }
       ],
@@ -1577,10 +1528,7 @@
           "layer": 1,
           "friction": 0.5,
           "restitution": 0,
-          "shape": {
-            "type": 0,
-            "radius": 0.4
-          },
+          "shape": 1040,
           "mass": 2
         },
         {
@@ -1613,10 +1561,7 @@
           "layer": 1,
           "friction": 0.5,
           "restitution": 0.85,
-          "shape": {
-            "type": 0,
-            "radius": 0.4
-          },
+          "shape": 1040,
           "mass": 2
         }
       ],
@@ -1644,10 +1589,7 @@
           "layer": 0,
           "friction": 0.02,
           "restitution": 0,
-          "shape": {
-            "type": 1,
-            "halfExtent": [0.8, 0.12, 2.5]
-          }
+          "shape": 1041
         }
       ],
       "children": []
@@ -1674,10 +1616,7 @@
           "layer": 1,
           "friction": 0.02,
           "restitution": 0,
-          "shape": {
-            "type": 1,
-            "halfExtent": [0.35, 0.3, 0.35]
-          },
+          "shape": 1042,
           "mass": 2
         }
       ],
@@ -1705,10 +1644,7 @@
           "layer": 0,
           "friction": 0.9,
           "restitution": 0,
-          "shape": {
-            "type": 1,
-            "halfExtent": [0.8, 0.12, 2.5]
-          }
+          "shape": 1041
         }
       ],
       "children": []
@@ -1735,10 +1671,7 @@
           "layer": 1,
           "friction": 0.9,
           "restitution": 0,
-          "shape": {
-            "type": 1,
-            "halfExtent": [0.35, 0.3, 0.35]
-          },
+          "shape": 1042,
           "mass": 2
         }
       ],
@@ -1816,10 +1749,7 @@
           "type": "sensor",
           "isStatic": true,
           "layer": 0,
-          "shape": {
-            "type": 1,
-            "halfExtent": [1.4, 1.5, 0.3]
-          }
+          "shape": 1043
         },
         {
           "type": "script",

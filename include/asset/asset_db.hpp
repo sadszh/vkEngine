@@ -68,6 +68,7 @@ public:
         DB_ASSET_OP_FUNCS(AudioClipAsset)
         DB_ASSET_OP_FUNCS(NavAgentConfigAsset)
         DB_ASSET_OP_FUNCS(NavMeshTilesAsset)
+        DB_ASSET_OP_FUNCS(PhysicsShapeAsset)
 
         std::filesystem::path path;
 

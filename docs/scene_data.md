@@ -46,7 +46,7 @@ JSON 数据统一通过 FromJSON 解析并校验：组件字段在构造前由�
 组件校验由各组件 Data 封装：
 
 - `ValidateJSON(json)` 检查自身必填字段、类型及参数约束；SceneData 仅检查分派用的 type、重复组件并添加实体和组件错误上下文，通过后才构造组件 Data。
-- `PhyscisShapeData::ValidateJSON` 由刚体、传感器和角色控制器复用；`SkeletonAnimationData::ValidateJSON` 由动画组件调用；TransformData 负责变换字段。
+- `PhyscisShapeData::ValidateJSON` 校验 shape 资产的形状元数据；`SkeletonAnimationData::ValidateJSON` 由动画组件调用；TransformData 负责变换字段。
 - `ValidateAssets()` 通过 `AssetManager::ValidateXXX(handle)` 检查组件的资源依赖；`LoadAssets()` 使用 `AssetManager::LoadXXX(handle)` 独立加载资源并填充引用，`ResolveAssets(const BatchResult&)` 使用已检查成功的批量加载结果填充引用。
 - `ScriptStateData::FromJSON()` 在文件读取时查找脚本元数据、检查并编码状态和校验互操作数据长度；运行时导出入口校验返回的二进制。SceneManager 实例化时只检查所需的脚本管理器是否可用，加载时直接借用已有缓冲区。
 
@@ -77,7 +77,7 @@ reference.SetAsset(asset); // 从运行时资源提取句柄和指针
 
 `handle == 0` 表示空引用，是否允许为空由组件决定。非零句柄解析失败时返回错误。复制已解析的 AssetRef 共享资源所有权；动画播放进度等实例状态由运行时组件分别持有。
 
-RenderableObjectData、SkeletonAnimatorData、AudioSourceData，以及 CanvasData 节点树中的 UITextData，其材质、网格、骨骼、动画和音频引用均采用这一类型。实体对预制体的引用使用 `AssetRef<const SceneData>`，只读访问缓存数据。
+RenderableObjectData、SkeletonAnimatorData、AudioSourceData、RigidBodyData、SensorData、CharacterControllerData，以及 CanvasData 节点树中的 UITextData，其材质、网格、骨骼、动画、音频和物理形状引用均采用这一类型。实体对预制体的引用使用 `AssetRef<const SceneData>`，只读访问缓存数据。
 
 ## 预制体展开与覆盖
 

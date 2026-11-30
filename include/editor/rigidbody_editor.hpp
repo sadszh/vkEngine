@@ -13,7 +13,7 @@ namespace vke_editor
     {
         auto settings = body.GetSettings();
         if (motionType != JPH::EMotionType::Static &&
-            !IsDynamicBodyShape(vke_physics::PhyscisShape(settings.GetShape()).type))
+            !vke_physics::IsMovingBodyShape(*settings.GetShape()))
             return std::unexpected("Select a shape that supports moving bodies before changing motion type");
 
         if (!settings.mAllowDynamicOrKinematic)

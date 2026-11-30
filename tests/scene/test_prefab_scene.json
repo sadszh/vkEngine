@@ -51,10 +51,7 @@
           "layer": 0,
           "friction": 0.6,
           "restitution": 0.4,
-          "shape": {
-            "type": 1,
-            "halfExtent": [12, 0.5, 12]
-          }
+          "shape": 1025
         }
       ]
     },

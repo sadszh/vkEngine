@@ -10,5 +10,8 @@
     "id": 1030,
     "name": "MusicLoop",
     "path": "./tests/audio/music1.mp3"
-  }
+  },
+  {"type": 12, "id": 1024, "name": "Capsule 1024", "path": "", "shape": {"type": 2, "radius": 0.35, "halfHeight": 0.6}},
+  {"type": 12, "id": 1025, "name": "Box 1025", "path": "", "shape": {"type": 1, "halfExtent": [30.0, 0.2, 30.0]}},
+  {"type": 12, "id": 1026, "name": "Box 1026", "path": "", "shape": {"type": 1, "halfExtent": [0.6, 0.6, 0.6]}}
 ]

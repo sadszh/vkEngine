@@ -27,6 +27,8 @@ namespace vke_physics
         PHYSICS_SHAPE_TRIANGLE,
         PHYSICS_SHAPE_PLANE,
         PHYSICS_SHAPE_COMPOUND,
+        PHYSICS_SHAPE_MESH,
+        PHYSICS_SHAPE_CONVEX,
     };
 
     struct PhyscisShapeData
@@ -43,12 +45,13 @@ namespace vke_physics
         glm::vec3 position{0.0f};
         glm::vec4 rotation{0.0f, 0.0f, 0.0f, 1.0f};
         std::vector<PhyscisShapeData> children;
+        std::filesystem::path geometryPath;
 
         // Call before constructing from JSON; asset checks happen in LoadAssets where applicable.
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json, unsigned int subShapeBits = 0)
         {
             using namespace vke_common::json_validation;
-            if (!json.is_object() || !json.contains("type") || !Unsigned(json["type"], 6))
+            if (!json.is_object() || !json.contains("type") || !Unsigned(json["type"], PHYSICS_SHAPE_CONVEX))
                 return std::unexpected("invalid physics shape type");
             const int type = json["type"].get<int>();
             for (const auto *key : {"radius", "halfHeight", "c"})
@@ -68,6 +71,12 @@ namespace vke_physics
                 return std::unexpected("triangle requires v1, v2 and v3");
             if (type == 5 && (!json.contains("normal") || !json.contains("c")))
                 return std::unexpected("plane requires normal and c");
+            if (type == PHYSICS_SHAPE_MESH || type == PHYSICS_SHAPE_CONVEX)
+            {
+                auto path = Object(json).Require({"path"}).RelativePaths({"path"}).Result();
+                if (!path || json["path"].get<std::string>().empty())
+                    return std::unexpected("shape requires a relative geometry path");
+            }
             if (type == PHYSICS_SHAPE_COMPOUND)
             {
                 if (!json.contains("children") || !json["children"].is_array() || json["children"].size() < 2)
@@ -134,6 +143,10 @@ namespace vke_physics
                     json["normal"][2].get<float>());
                 c = json["c"];
                 break;
+            case PHYSICS_SHAPE_MESH:
+            case PHYSICS_SHAPE_CONVEX:
+                geometryPath = vke_common::PathFromUTF8(json["path"].get<std::string>());
+                break;
             case PHYSICS_SHAPE_COMPOUND:
                 for (const auto &child : json["children"])
                 {
@@ -173,6 +186,10 @@ namespace vke_physics
                 json["normal"] = {normal.x, normal.y, normal.z};
                 json["c"] = c;
                 break;
+            case PHYSICS_SHAPE_MESH:
+            case PHYSICS_SHAPE_CONVEX:
+                json["path"] = vke_common::PathToUTF8(geometryPath);
+                break;
             case PHYSICS_SHAPE_COMPOUND:
                 json["children"] = nlohmann::json::array();
                 for (const auto &child : children)
@@ -201,6 +218,10 @@ namespace vke_physics
             return PHYSICS_SHAPE_TRIANGLE;
         case JPH::EShapeSubType::Plane:
             return PHYSICS_SHAPE_PLANE;
+        case JPH::EShapeSubType::Mesh:
+            return PHYSICS_SHAPE_MESH;
+        case JPH::EShapeSubType::ConvexHull:
+            return PHYSICS_SHAPE_CONVEX;
         case JPH::EShapeSubType::StaticCompound:
             return PHYSICS_SHAPE_COMPOUND;
         default:
@@ -208,10 +229,16 @@ namespace vke_physics
         }
     }
 
+    inline bool IsMovingBodyShape(const JPH::Shape &shape)
+    {
+        return !shape.MustBeStatic() && shape.GetMassProperties().mMass > 0.0f;
+    }
+
     class PhyscisShape
     {
     public:
         PhyscisShapeType type = PHYSICS_SHAPE_BOX;
+        vke_common::AssetHandle handle = 0;
         JPH::ShapeRefC shapeRef;
 
         PhyscisShape() : shapeRef(nullptr) {}

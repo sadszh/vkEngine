@@ -39,7 +39,7 @@
           "predictiveContactDistance": 0.1,
           "characterPadding": 0.02,
           "createInnerBody": true,
-          "shape": { "type": 2, "radius": 0.35, "halfHeight": 0.6 }
+          "shape": 1024
         },
         {
           "type": "audioSource",
@@ -100,7 +100,7 @@
           "layer": 0,
           "friction": 0.55,
           "restitution": 0.0,
-          "shape": { "type": 1, "halfExtent": [36.0, 0.18, 28.0] }
+          "shape": 1025
         }
       ],
       "children": []
@@ -128,7 +128,7 @@
           "friction": 0.45,
           "restitution": 0.0,
           "mass": 9.0,
-          "shape": { "type": 1, "halfExtent": [1.2, 0.6, 0.8] }
+          "shape": 1026
         }
       ],
       "children": []
@@ -156,7 +156,7 @@
           "friction": 0.4,
           "restitution": 0.0,
           "mass": 3.0,
-          "shape": { "type": 1, "halfExtent": [0.45, 0.45, 0.45] }
+          "shape": 1027
         }
       ],
       "children": []
@@ -184,7 +184,7 @@
           "friction": 0.4,
           "restitution": 0.0,
           "mass": 6.0,
-          "shape": { "type": 1, "halfExtent": [1.5, 0.3, 0.45] }
+          "shape": 1028
         }
       ],
       "children": []
@@ -212,7 +212,7 @@
           "friction": 0.25,
           "restitution": 0.0,
           "mass": 5.0,
-          "shape": { "type": 0, "radius": 0.85 }
+          "shape": 1029
         }
       ],
       "children": []
@@ -240,7 +240,7 @@
           "friction": 0.25,
           "restitution": 0.0,
           "mass": 2.5,
-          "shape": { "type": 0, "radius": 0.55 }
+          "shape": 1030
         }
       ],
       "children": []
@@ -268,7 +268,7 @@
           "friction": 0.25,
           "restitution": 0.0,
           "mass": 1.5,
-          "shape": { "type": 0, "radius": 0.35 }
+          "shape": 1031
         }
       ],
       "children": []
@@ -296,7 +296,7 @@
           "friction": 0.5,
           "restitution": 0.0,
           "mass": 6.0,
-          "shape": { "type": 3, "radius": 0.45, "halfHeight": 0.8 }
+          "shape": 1032
         }
       ],
       "children": []
@@ -324,7 +324,7 @@
           "friction": 0.5,
           "restitution": 0.0,
           "mass": 4.0,
-          "shape": { "type": 3, "radius": 0.8, "halfHeight": 0.28 }
+          "shape": 1033
         }
       ],
       "children": []
@@ -352,7 +352,7 @@
           "friction": 0.5,
           "restitution": 0.0,
           "mass": 3.0,
-          "shape": { "type": 3, "radius": 0.38, "halfHeight": 0.32 }
+          "shape": 1034
         }
       ],
       "children": []
@@ -380,7 +380,7 @@
           "friction": 0.45,
           "restitution": 0.0,
           "mass": 5.0,
-          "shape": { "type": 1, "halfExtent": [0.8, 0.45, 0.8] }
+          "shape": 1035
         }
       ],
       "children": []
@@ -408,7 +408,7 @@
           "friction": 0.4,
           "restitution": 0.0,
           "mass": 2.0,
-          "shape": { "type": 1, "halfExtent": [0.48, 0.35, 0.48] }
+          "shape": 1036
         }
       ],
       "children": []
@@ -508,7 +508,7 @@
           "friction": 0.35,
           "restitution": 0.15,
           "mass": 4.0,
-          "shape": { "type": 1, "halfExtent": [0.8, 0.8, 0.8] }
+          "shape": 1037
         }
       ],
       "children": []
@@ -537,7 +537,7 @@
           "friction": 0.25,
           "restitution": 0.25,
           "mass": 3.0,
-          "shape": { "type": 0, "radius": 0.9 }
+          "shape": 1038
         }
       ],
       "children": []

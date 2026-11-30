@@ -44,7 +44,8 @@ namespace vke_editor
                type == vke_physics::PHYSICS_SHAPE_BOX ||
                type == vke_physics::PHYSICS_SHAPE_CAPSULE ||
                type == vke_physics::PHYSICS_SHAPE_CYLINDER ||
-               type == vke_physics::PHYSICS_SHAPE_COMPOUND;
+               type == vke_physics::PHYSICS_SHAPE_COMPOUND ||
+               type == vke_physics::PHYSICS_SHAPE_CONVEX;
     }
 
     static JPH::ShapeRefC DrawPhysicsShapeEditor(const char *id, const JPH::Shape *currentShape,

@@ -75,5 +75,7 @@
     "id": 1024,
     "name": "PhysicsBallPrefab",
     "path": "./tests/scene/test_ball_prefab.json"
-  }
+  },
+  {"type": 12, "id": 1024, "name": "Sphere 1024", "path": "", "shape": {"type": 0, "radius": 1.0}},
+  {"type": 12, "id": 1025, "name": "Box 1025", "path": "", "shape": {"type": 1, "halfExtent": [12, 0.5, 12]}}
 ]

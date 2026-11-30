@@ -39,7 +39,7 @@
           "predictiveContactDistance": 0.1,
           "characterPadding": 0.02,
           "createInnerBody": true,
-          "shape": { "type": 2, "radius": 0.35, "halfHeight": 0.6 }
+          "shape": 1024
         },
         {
           "type": "audioListener",
@@ -97,7 +97,7 @@
           "layer": 0,
           "friction": 0.5,
           "restitution": 0.0,
-          "shape": { "type": 1, "halfExtent": [30.0, 0.2, 30.0] }
+          "shape": 1025
         }
       ],
       "children": []
@@ -125,7 +125,7 @@
           "friction": 0.35,
           "restitution": 0.1,
           "mass": 5.0,
-          "shape": { "type": 1, "halfExtent": [0.6, 0.6, 0.6] }
+          "shape": 1026
         },
         {
           "type": "audioSource",

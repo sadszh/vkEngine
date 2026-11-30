@@ -16,6 +16,7 @@ namespace vke_common
         clearAssetCache(audioCache);
         clearAssetCache(navAgentConfigCache);
         clearAssetCache(navMeshCache);
+        clearAssetCache(physicsShapeCache);
         for (auto &id : ids)
             id = stID;
         return {};
@@ -53,6 +54,7 @@ namespace vke_common
                 LOAD_LUT_CASE(ASSET_AUDIO_CLIP, AudioClipAsset, audioCache)
                 LOAD_LUT_CASE(ASSET_NAV_AGENT, NavAgentConfigAsset, navAgentConfigCache)
                 LOAD_LUT_CASE(ASSET_NAV_MESH_TILES, NavMeshTilesAsset, navMeshCache)
+                LOAD_LUT_CASE(ASSET_PHYSICS_SHAPE, PhysicsShapeAsset, physicsShapeCache)
             default:
                 break;
             }
@@ -80,6 +82,7 @@ namespace vke_common
         ASSET_TO_JSON(audioCache)
         ASSET_TO_JSON(navAgentConfigCache)
         ASSET_TO_JSON(navMeshCache)
+        ASSET_TO_JSON(physicsShapeCache)
         for (auto &kv : sceneCache)
             ret.push_back(kv.second.ToJSON());
 

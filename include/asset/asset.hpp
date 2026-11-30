@@ -15,6 +15,7 @@
 #include <nlohmann/json.hpp>
 
 #include <physics/physics.hpp>
+#include <physics/shape.hpp>
 
 #include <fstream>
 #include <iostream>
@@ -63,6 +64,8 @@ namespace vke_common
     const AssetHandle BUILTIN_MATERIAL_SKYBOX_ID = 2;
 
     const AssetHandle BUILTIN_FONT_ARIAL_ID = 1;
+    const AssetHandle BUILTIN_PHYSICS_SHAPE_BOX_ID = 1;
+    const AssetHandle BUILTIN_PHYSICS_SHAPE_CAPSULE_ID = 2;
 
     enum AssetType
     {
@@ -78,6 +81,7 @@ namespace vke_common
         ASSET_AUDIO_CLIP,
         ASSET_NAV_AGENT,
         ASSET_NAV_MESH_TILES,
+        ASSET_PHYSICS_SHAPE,
         ASSET_CNT_FLAG
     };
 
@@ -96,11 +100,12 @@ namespace vke_common
         std::unordered_map<AssetHandle, Result<std::shared_ptr<vke_audio::AudioClip>>> audioClips;
         std::unordered_map<AssetHandle, Result<std::shared_ptr<vke_navmesh::NavAgentConfig>>> navAgentConfigs;
         std::unordered_map<AssetHandle, Result<std::shared_ptr<vke_navmesh::NavMeshTilesData>>> navMeshes;
+        std::unordered_map<AssetHandle, Result<std::shared_ptr<vke_physics::PhyscisShape>>> physicsShapes;
     };
 
     const std::string AssetTypeToName[] = {"Texture", "Mesh", "VFShader", "ComputeShader",
                                            "Material", "Skeleton", "Animation", "Scene", "Font", "AudioClip",
-                                           "NavAgent", "NavMeshTiles"};
+                                           "NavAgent", "NavMeshTiles", "PhysicsShape"};
 
     Result<void> ReadFile(const std::filesystem::path &filename, std::vector<char> &buffer);
 
@@ -270,6 +275,18 @@ namespace vke_common
         {
             config.WriteJSON(json);
         }
+    };
+
+    class PhysicsShapeAsset : public Asset<ASSET_PHYSICS_SHAPE, PhysicsShapeAsset, vke_physics::PhyscisShape>
+    {
+    public:
+        vke_physics::PhyscisShapeData shape;
+
+        PhysicsShapeAsset() = default;
+        PhysicsShapeAsset(AssetHandle id, const nlohmann::json &json)
+            : Asset(id, json), shape(json["shape"]) {}
+
+        void writeJSON(nlohmann::json &json) const { json["shape"] = shape.ToJSON(); }
     };
 
     class NavMeshTilesAsset : public Asset<ASSET_NAV_MESH_TILES, NavMeshTilesAsset, vke_navmesh::NavMeshTilesData>
