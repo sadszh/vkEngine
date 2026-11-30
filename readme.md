@@ -160,7 +160,7 @@ Or launch the editor with your project's config:
   - [x] nearest navigable point and path queries
   - [x] runtime tile registration and C# navigation queries
   - [x] updatable tile cache
-  - [ ] dynamic obstacles
+  - [x] dynamic obstacles
   - [ ] off-mesh links
   - [ ] navigation areas and traversal costs
 - **Particles**

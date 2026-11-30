@@ -8,24 +8,34 @@ public sealed class TestNaviScript(uint entity) : EntityScript(entity)
     private readonly NVec3 extent = new(1, 3, 1);
     private NavPath path = new(NavPathStatus.Failed, []);
     private int waypoint;
+    private NVec3? destination;
 
     public override void Start()
     {
         agent = GetComponent<NavMeshAgent>()!;
         transform = GetComponent<Transform>()!;
         Input.CursorMode = CursorMode.Normal;
-        Console.WriteLine("Left-click the floor to move; Escape to exit.");
+        Console.WriteLine("Left-click to move; O: toggle obstacle; R: replay left to right; Escape: exit.");
     }
 
-    public override void Update()
+    // Obstacle scripts apply their switches during Update before we query the mesh.
+    public override void LateUpdate()
     {
+        if (Input.IsKeyPressed(KeyCode.R))
+        {
+            transform.LocalPosition = new NVec3(-12, 0, 0);
+            destination = new NVec3(12, 0, 0);
+            Replan();
+        }
+        else if (Input.IsKeyPressed(KeyCode.O))
+            Replan();
         if (Input.IsMouseButtonPressed(MouseButton.Left))
             SetClickedDestination();
         float step = Time.DeltaTime * 3;
         while (waypoint < path.Points.Length && step > 0)
         {
             var delta = path.Points[waypoint] - transform.LocalPosition;
-            float distance = MathF.Sqrt(delta.x*delta.x + delta.y*delta.y + delta.z*delta.z);
+            float distance = MathF.Sqrt(delta.x * delta.x + delta.y * delta.y + delta.z * delta.z);
             if (distance <= step)
             {
                 transform.LocalPosition = path.Points[waypoint++];
@@ -48,9 +58,18 @@ public sealed class TestNaviScript(uint entity) : EntityScript(entity)
         float distance = -origin.y / direction.y;
         if (distance < 0)
             return;
-        var nextPath = agent.FindPath(origin + direction * distance, extent);
+        destination = origin + direction * distance;
+        Replan();
+    }
+
+    private void Replan()
+    {
+        if (destination is not NVec3 target) return;
+        var nextPath = agent.FindPath(target, extent);
         if (nextPath.Status != NavPathStatus.Complete)
         {
+            path = new(NavPathStatus.Failed, []);
+            waypoint = 0;
             Console.WriteLine("Destination is not reachable.");
             return;
         }

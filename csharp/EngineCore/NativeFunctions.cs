@@ -295,6 +295,10 @@ namespace vkEngine.EngineCore
         public delegate* unmanaged[Cdecl]<UInt32, NVec3*, NVec3*, NVec3*, Int32, Int32*, Int32> NavAgentFindPath;
         public delegate* unmanaged[Cdecl]<UInt32, NVec3*, NVec3*, NVec3*, Int32> NavSamplePosition;
         public delegate* unmanaged[Cdecl]<UInt32, NVec3*, NVec3*, NVec3*, NVec3*, NVec3*, Int32*, Int32> NavRaycast;
+        public delegate* unmanaged[Cdecl]<UInt32, Int32, NVec3*, NVec3*, float, UInt64> NavAddObstacle;
+        public delegate* unmanaged[Cdecl]<UInt32, UInt64, Int32> NavRemoveObstacle;
+        public delegate* unmanaged[Cdecl]<UInt32, Int32> NavGetObstacleEnabled;
+        public delegate* unmanaged[Cdecl]<UInt32, Int32, Int32> NavSetObstacleEnabled;
     }
 
     public static class NativeFunctionRegistry

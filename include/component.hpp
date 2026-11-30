@@ -15,6 +15,7 @@
     X(AudioSource, 12, "audioSource", "AudioSource", true)                        \
     X(AudioListener, 13, "audioListener", "AudioListener", true)                  \
     X(NavMeshTile, 16, "navMeshTile", "NavMeshTile", false)                       \
+    X(NavMeshObstacle, 29, "navMeshObstacle", "NavMeshObstacle", true)             \
     X(NavMeshAgent, 17, "navMeshAgent", "NavMeshAgent", false)                    \
     X(NavMeshRegion, 15, "navMeshRegion", "NavMeshRegion", true)                  \
     X(DirectionalLight, 7, "directionalLight", "DirectionalLight", true)          \

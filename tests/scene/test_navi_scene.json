@@ -69,9 +69,9 @@
     },
     {
       "id": 3,
-      "name": "Obstacle",
+      "name": "Navigation obstacle",
       "parent": 0,
-      "static": true,
+      "static": false,
       "transform": {
         "pos": [
           0,
@@ -95,6 +95,90 @@
           "type": "renderableObject",
           "material": 1,
           "mesh": 2
+        },
+        {
+          "type": "navMeshObstacle",
+          "navMeshId": 7,
+          "shape": 0,
+          "center": [
+            0,
+            0,
+            0
+          ],
+          "halfExtents": [
+            1,
+            1,
+            1
+          ]
+        },
+        {
+          "type": "canvas",
+          "mode": "screenSpace",
+          "referenceResolution": [
+            1920,
+            1080
+          ],
+          "sortOrder": 10,
+          "children": [
+            {
+              "type": "uiImage",
+              "name": "HelpBackground",
+              "rectTransform": {
+                "offsetMin": [
+                  16,
+                  16
+                ],
+                "offsetMax": [
+                  850,
+                  152
+                ],
+                "pivot": [
+                  0,
+                  0
+                ]
+              },
+              "texture": 0,
+              "color": [
+                0.02,
+                0.03,
+                0.05,
+                0.9
+              ],
+              "children": []
+            },
+            {
+              "type": "uiText",
+              "name": "ObstacleStatus",
+              "rectTransform": {
+                "offsetMin": [
+                  32,
+                  28
+                ],
+                "offsetMax": [
+                  830,
+                  140
+                ],
+                "pivot": [
+                  0,
+                  0
+                ]
+              },
+              "text": "Obstacle: ON",
+              "fontSize": 28,
+              "color": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "children": []
+            }
+          ]
+        },
+        {
+          "type": "script",
+          "className": "TestProj.TestNaviObstacleScript",
+          "data": {}
         }
       ]
     },
@@ -166,6 +250,22 @@
         {
           "type": "navMeshTile",
           "tiles": 2010
+        },
+        {
+          "type": "navMeshRegion",
+          "navMeshId": 7,
+          "collectSubtreeOnly": false,
+          "updatable": true,
+          "center": [
+            0,
+            1,
+            0
+          ],
+          "halfExtent": [
+            16,
+            3,
+            8
+          ]
         }
       ]
     },

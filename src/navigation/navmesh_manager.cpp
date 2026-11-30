@@ -4,6 +4,7 @@
 #include <algorithm>
 #include <cstring>
 #include <array>
+#include <logger.hpp>
 
 namespace vke_navmesh
 {
@@ -14,6 +15,13 @@ namespace vke_navmesh
     {
         constexpr int MaxPath = 4096;
         bool finite(const glm::vec3 &v) { return std::isfinite(v.x) && std::isfinite(v.y) && std::isfinite(v.z); }
+        glm::vec3 obstacleQueryExtents(const NavObstacle &obstacle)
+        {
+            if (obstacle.shape != ObstacleShape::OrientedBox)
+                return obstacle.halfExtents;
+            const float radius = 1.41f * std::max(obstacle.halfExtents.x, obstacle.halfExtents.z);
+            return {radius, obstacle.halfExtents.y, radius};
+        }
         Result<dtPolyRef> nearest(dtNavMeshQuery &query, const glm::vec3 &p, const glm::vec3 &extent, glm::vec3 &projected)
         {
             dtPolyRef ref = 0;
@@ -33,13 +41,23 @@ namespace vke_navmesh
         auto [it, created] = meshes.try_emplace(id);
         auto &entry = it->second;
         auto fail = [&](const char *message) -> Result<void>
-        { if (created) meshes.erase(it); return std::unexpected(message); };
+        {
+            if (created)
+                meshes.erase(it);
+            else if (entry.resources.empty())
+            {
+                entry.tileCache.reset();
+                entry.query.reset();
+                entry.mesh.reset();
+            }
+            return std::unexpected(message);
+        };
         if (auto found = entry.resources.find(resource); found != entry.resources.end())
         {
             ++found->second.users;
             return {};
         }
-        if (created)
+        if (!entry.mesh)
         {
             entry.agent = agent;
             entry.settings = settings;
@@ -144,6 +162,18 @@ namespace vke_navmesh
                 }
             }
         }
+
+        auto refreshed = entry.detachObstacles();
+        if (refreshed)
+            refreshed = entry.attachObstacles();
+        if (!refreshed)
+        {
+            entry.detachObstacles();
+            rollback();
+            if (auto restored = entry.attachObstacles(); !restored)
+                VKE_LOG_ERROR("Cannot restore navigation obstacles: {}", restored.error());
+            return fail(refreshed.error().c_str());
+        }
         entry.resources.emplace(resource, std::move(registration));
         return {};
     }
@@ -167,16 +197,149 @@ namespace vke_navmesh
         auto found = it->second.resources.find(resource);
         if (found == it->second.resources.end() || --found->second.users != 0)
             return;
+        if (auto detached = it->second.detachObstacles(); !detached)
+            VKE_LOG_ERROR("Cannot detach navigation obstacles: {}", detached.error());
         it->second.removeTiles(found->second);
         it->second.resources.erase(found);
         if (it->second.resources.empty())
-            meshes.erase(it);
+        {
+            if (it->second.obstacles.empty())
+                meshes.erase(it);
+            else
+            {
+                it->second.tileCache.reset();
+                it->second.query.reset();
+                it->second.mesh.reset();
+            }
+        }
+        else if (auto attached = it->second.attachObstacles(); !attached)
+            VKE_LOG_ERROR("Cannot attach navigation obstacles: {}", attached.error());
+    }
+
+    Result<void> NavMeshManager::Mesh::flushObstacles()
+    {
+        bool done = false;
+        bool failed = false;
+        do
+        {
+            failed |= dtStatusFailed(tileCache->cache->update(0, mesh.get(), &done));
+        } while (!done);
+        if (failed)
+            return std::unexpected("cannot rebuild obstacle tiles");
+        return {};
+    }
+
+    Result<void> NavMeshManager::Mesh::attachObstacle(Obstacle &obstacle)
+    {
+        if (!tileCache)
+            return {};
+        auto &cache = *tileCache->cache;
+        const auto &data = obstacle.data;
+        const auto queryExtents = obstacleQueryExtents(data);
+        const glm::vec3 lo = data.center - queryExtents;
+        const glm::vec3 hi = data.center + queryExtents;
+        const double width = settings.cellSize * settings.tileSize;
+        for (int axis : {0, 2})
+        {
+            const double a = std::floor(double(lo[axis]) / width);
+            const double b = std::floor(double(hi[axis]) / width);
+            if (a < INT_MIN || b >= INT_MAX || b - a >= DT_MAX_TOUCHED_TILES)
+                return std::unexpected("obstacle exceeds tile cache coordinate or span limit");
+        }
+        dtCompressedTileRef touched[DT_MAX_TOUCHED_TILES + 1];
+        int count = 0;
+        cache.queryTiles(glm::value_ptr(lo), glm::value_ptr(hi), touched, &count, DT_MAX_TOUCHED_TILES + 1);
+        if (count > DT_MAX_TOUCHED_TILES)
+            return std::unexpected("obstacle overlaps more than eight tile cache layers");
+        if (!count)
+            return {};
+        dtStatus status;
+        if (data.shape == ObstacleShape::Box)
+            status = cache.addBoxObstacle(glm::value_ptr(lo), glm::value_ptr(hi), &obstacle.ref);
+        else if (data.shape == ObstacleShape::OrientedBox)
+            status = cache.addBoxObstacle(glm::value_ptr(data.center), glm::value_ptr(data.halfExtents), data.yRadians, &obstacle.ref);
+        else
+        {
+            glm::vec3 base(data.center.x, lo.y, data.center.z);
+            status = cache.addObstacle(glm::value_ptr(base), data.halfExtents.x, data.halfExtents.y * 2, &obstacle.ref);
+        }
+        if (dtStatusFailed(status))
+            return std::unexpected("cannot allocate tile cache obstacle");
+        return flushObstacles();
+    }
+
+    Result<void> NavMeshManager::Mesh::detachObstacles()
+    {
+        Result<void> result;
+        for (auto &[handle, obstacle] : obstacles)
+        {
+            if (!obstacle.ref)
+                continue;
+            if (dtStatusFailed(tileCache->cache->removeObstacle(obstacle.ref)))
+                return std::unexpected("cannot remove tile cache obstacle");
+            obstacle.ref = 0;
+            if (auto flushed = flushObstacles(); !flushed)
+                result = std::unexpected(flushed.error());
+        }
+        return result;
+    }
+
+    Result<void> NavMeshManager::Mesh::attachObstacles()
+    {
+        for (auto &[handle, obstacle] : obstacles)
+            if (auto result = attachObstacle(obstacle); !result)
+                return result;
+        return {};
+    }
+
+    Result<ObstacleHandle> NavMeshManager::AddObstacle(uint32_t id, const NavObstacle &obstacle)
+    {
+        const auto &e = obstacle.halfExtents;
+        const auto queryExtents = obstacleQueryExtents(obstacle);
+        if ((obstacle.shape != ObstacleShape::Box && obstacle.shape != ObstacleShape::Cylinder && obstacle.shape != ObstacleShape::OrientedBox) ||
+            !finite(obstacle.center) || !finite(e) || e.x <= 0 || e.y <= 0 || e.z <= 0 ||
+            !std::isfinite(obstacle.yRadians) || !finite(obstacle.center - queryExtents) || !finite(obstacle.center + queryExtents) ||
+            (obstacle.shape == ObstacleShape::Cylinder && (e.x != e.z || !std::isfinite(e.y * 2))))
+            return std::unexpected("obstacle requires finite bounds and positive dimensions; cylinder X/Z radii must match");
+        auto &entry = meshes[id];
+        if (entry.obstacles.size() >= 128 || nextObstacle == 0)
+            return std::unexpected("navigation obstacle capacity exhausted");
+        const auto handle = nextObstacle++;
+        auto &record = entry.obstacles.emplace(handle, Mesh::Obstacle{obstacle}).first->second;
+        if (auto attached = entry.attachObstacle(record); !attached)
+        {
+            RemoveObstacle(id, handle);
+            return std::unexpected(attached.error());
+        }
+        return handle;
+    }
+
+    Result<void> NavMeshManager::RemoveObstacle(uint32_t id, ObstacleHandle handle)
+    {
+        auto mesh = meshes.find(id);
+        if (mesh == meshes.end())
+            return std::unexpected("unknown obstacle handle");
+        auto &entry = mesh->second;
+        auto found = entry.obstacles.find(handle);
+        if (found == entry.obstacles.end())
+            return std::unexpected("unknown obstacle handle");
+        Result<void> result;
+        if (found->second.ref)
+        {
+            if (dtStatusFailed(entry.tileCache->cache->removeObstacle(found->second.ref)))
+                return std::unexpected("cannot remove tile cache obstacle");
+            result = entry.flushObstacles();
+        }
+        entry.obstacles.erase(found);
+        if (entry.obstacles.empty() && entry.resources.empty())
+            meshes.erase(mesh);
+        return result;
     }
 
     bool NavMeshManager::MatchesAgent(uint32_t id, vke_common::AssetHandle agent) const
     {
         auto it = meshes.find(id);
-        return it != meshes.end() && it->second.agent == agent;
+        return it != meshes.end() && it->second.mesh && it->second.agent == agent;
     }
 
     Result<dtNavMeshQuery *> NavMeshManager::getQuery(uint32_t id, const glm::vec3 &position, const glm::vec3 &extent)
@@ -184,7 +347,7 @@ namespace vke_navmesh
         if (!finite(position) || !finite(extent) || extent.x <= 0 || extent.y <= 0 || extent.z <= 0)
             return std::unexpected("query requires finite coordinates and positive extents");
         auto it = meshes.find(id);
-        if (it == meshes.end())
+        if (it == meshes.end() || !it->second.query)
             return std::unexpected("navigation mesh is unavailable");
         return it->second.query.get();
     }
@@ -250,8 +413,9 @@ namespace vke_navmesh
         dtQueryFilter filter;
         float fraction;
         NavRaycast result;
-        auto status = (*query)->raycast(*ref, glm::value_ptr(from), glm::value_ptr(end), &filter, &fraction, glm::value_ptr(result.normal), nullptr, nullptr, 0);
-        if (dtStatusFailed(status))
+        std::array<dtPolyRef, MaxPath> visited;
+        auto status = (*query)->raycast(*ref, glm::value_ptr(from), glm::value_ptr(end), &filter, &fraction, glm::value_ptr(result.normal), visited.data(), nullptr, MaxPath);
+        if (dtStatusFailed(status) || dtStatusDetail(status, DT_BUFFER_TOO_SMALL | DT_PARTIAL_RESULT))
             return std::unexpected("navigation raycast failed");
         result.blocked = fraction < 1.0f;
         result.position = from + (end - from) * std::min(fraction, 1.0f);

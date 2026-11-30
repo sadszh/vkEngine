@@ -556,6 +556,7 @@ namespace vke_editor
         drawNavMeshRegionComponent();
         drawNavMeshTileComponent();
         drawNavMeshAgentComponent();
+        drawNavMeshObstacleComponent();
         showComponentMenu();
         ImGui::EndDisabled();
         // Script trees remain navigable while their values are read-only.

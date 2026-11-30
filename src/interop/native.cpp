@@ -77,6 +77,48 @@ namespace vke_interop
         return 1;
     }
 
+    static uint64_t VKE_INTEROP_CDECL NavAddObstacle(uint32_t id, int32_t shape,
+                                                     const Vector3<float> *center, const Vector3<float> *halfExtents, float yRadians)
+    {
+        if (!center || !halfExtents)
+            return 0;
+        auto result = vke_navmesh::NavMeshManager::GetInstance()->AddObstacle(id,
+                                                                              {static_cast<vke_navmesh::ObstacleShape>(shape),
+                                                                               {center->x, center->y, center->z},
+                                                                               {halfExtents->x, halfExtents->y, halfExtents->z},
+                                                                               yRadians});
+        if (!result)
+        {
+            VKE_LOG_ERROR("Navigation.AddObstacle: {}", result.error());
+            return 0;
+        }
+        return *result;
+    }
+
+    static int32_t VKE_INTEROP_CDECL NavRemoveObstacle(uint32_t id, uint64_t handle)
+    {
+        return vke_navmesh::NavMeshManager::GetInstance()->RemoveObstacle(id, handle).has_value();
+    }
+
+    static int32_t VKE_INTEROP_CDECL NavGetObstacleEnabled(uint32_t entity)
+    {
+        if (!IsEntityValid(entity))
+            return -1;
+        auto *obstacle = vke_common::SceneManager::GetInstance()->registry.try_get<vke_component::NavMeshObstacle>(static_cast<entt::entity>(entity));
+        return obstacle ? int32_t(obstacle->IsEnabled()) : -1;
+    }
+
+    static int32_t VKE_INTEROP_CDECL NavSetObstacleEnabled(uint32_t entity, int32_t enabled)
+    {
+        if (!IsEntityValid(entity))
+            return 0;
+        auto *obstacle = vke_common::SceneManager::GetInstance()->registry.try_get<vke_component::NavMeshObstacle>(static_cast<entt::entity>(entity));
+        if (!obstacle)
+            return 0;
+        obstacle->SetEnabled(enabled != 0);
+        return 1;
+    }
+
     static inline entt::entity GetEntity(uint32_t entity)
     {
         entt::entity ent = static_cast<entt::entity>(entity);
@@ -767,7 +809,11 @@ namespace vke_common
             &vke_interop::NavFindPath,
             &vke_interop::NavAgentFindPath,
             &vke_interop::NavSamplePosition,
-            &vke_interop::NavRaycast};
+            &vke_interop::NavRaycast,
+            &vke_interop::NavAddObstacle,
+            &vke_interop::NavRemoveObstacle,
+            &vke_interop::NavGetObstacleEnabled,
+            &vke_interop::NavSetObstacleEnabled};
         csharpExports.registerNativeFunctions(&nativeFunctions);
     }
 }

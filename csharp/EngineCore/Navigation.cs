@@ -6,6 +6,21 @@ namespace vkEngine.EngineCore
 
     public static unsafe class Navigation
     {
+        public static ulong AddBoxObstacle(uint navMeshId, NVec3 center, NVec3 halfExtents)
+            => NativeFunctionRegistry.Functions.NavAddObstacle(navMeshId, 0, &center, &halfExtents, 0);
+
+        public static ulong AddOrientedBoxObstacle(uint navMeshId, NVec3 center, NVec3 halfExtents, float yRadians)
+            => NativeFunctionRegistry.Functions.NavAddObstacle(navMeshId, 2, &center, &halfExtents, yRadians);
+
+        public static ulong AddCylinderObstacle(uint navMeshId, NVec3 center, float radius, float height)
+        {
+            NVec3 halfExtents = new(radius, height * 0.5f, radius);
+            return NativeFunctionRegistry.Functions.NavAddObstacle(navMeshId, 1, &center, &halfExtents, 0);
+        }
+
+        public static bool RemoveObstacle(uint navMeshId, ulong handle)
+            => NativeFunctionRegistry.Functions.NavRemoveObstacle(navMeshId, handle) != 0;
+
         internal const int MaxPoints = 4096;
         public static NavPath FindPath(uint navMeshId, NVec3 start, NVec3 end, NVec3 extent)
         {
@@ -34,6 +49,26 @@ namespace vkEngine.EngineCore
             return success;
         }
     }
+    public unsafe sealed class NavMeshObstacle
+    {
+        public uint Entity { get; }
+        public NavMeshObstacle(uint entity) { Entity = entity; }
+        public bool Enabled
+        {
+            get
+            {
+                int result = NativeFunctionRegistry.Functions.NavGetObstacleEnabled(Entity);
+                if (result < 0) throw new InvalidOperationException("NavMeshObstacle is unavailable.");
+                return result != 0;
+            }
+            set
+            {
+                if (NativeFunctionRegistry.Functions.NavSetObstacleEnabled(Entity, value ? 1 : 0) == 0)
+                    throw new InvalidOperationException("NavMeshObstacle is unavailable.");
+            }
+        }
+    }
+
     public unsafe sealed class NavMeshAgent
     {
         public uint Entity { get; }

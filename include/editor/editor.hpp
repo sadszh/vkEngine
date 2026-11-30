@@ -102,6 +102,7 @@ namespace vke_editor
         void drawNavMeshRegionComponent();
         void drawNavMeshTileComponent();
         void drawNavMeshAgentComponent();
+        void drawNavMeshObstacleComponent();
         void createNavAgentConfig();
         void drawScriptComponents();
         void showComponentMenu();

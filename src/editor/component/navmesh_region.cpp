@@ -243,6 +243,33 @@ namespace vke_editor
         }
     }
 
+    void Editor::drawNavMeshObstacleComponent()
+    {
+        using namespace vke_component;
+        auto *obstacle = sceneManager->registry.try_get<NavMeshObstacle>(selectedEntity);
+        if (!obstacle || !ImGui::CollapsingHeader("NavMeshObstacle"))
+            return;
+        NavMeshObstacleData data;
+        obstacle->FillData(data);
+        bool changed = ImGui::Checkbox("Obstacle enabled", &data.enabled);
+        changed |= ImGui::InputScalar("Obstacle NavMesh ID", ImGuiDataType_U32, &data.navMeshId);
+        int shape = static_cast<int>(data.shape);
+        changed |= ImGui::Combo("Obstacle shape", &shape, "Box\0Cylinder\0");
+        data.shape = static_cast<vke_navmesh::ObstacleShape>(shape);
+        if (data.shape == vke_navmesh::ObstacleShape::Box)
+            changed |= ImGui::Checkbox("Use oriented box (OBB)", &data.useOrientedBox);
+        changed |= ImGui::DragFloat3("Obstacle center", &data.center.x, 0.1f);
+        changed |= ImGui::DragFloat3("Obstacle half extents", &data.halfExtents.x, 0.1f, 0.01f, 1000.0f);
+        if (data.shape == vke_navmesh::ObstacleShape::Cylinder)
+            data.halfExtents.z = data.halfExtents.x;
+        if (changed && NavMeshObstacleData::ValidateJSON(data.ToJSON()))
+        {
+            sceneManager->RemoveComponent(selectedEntity, vke_common::ComponentType::NavMeshObstacle);
+            if (auto added = sceneManager->AddComponent(selectedEntity, data); !added)
+                VKE_LOG_ERROR("Cannot update NavMeshObstacle: {}", added.error());
+        }
+    }
+
     void Editor::createNavAgentConfig()
     {
         std::unordered_set<std::string> names;

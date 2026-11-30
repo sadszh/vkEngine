@@ -349,6 +349,10 @@ namespace vke_interop
         int32_t(VKE_INTEROP_CDECL *NavAgentFindPath)(uint32_t, const Vector3<float> *, const Vector3<float> *, Vector3<float> *, int32_t, int32_t *);
         int32_t(VKE_INTEROP_CDECL *NavSamplePosition)(uint32_t, const Vector3<float> *, const Vector3<float> *, Vector3<float> *);
         int32_t(VKE_INTEROP_CDECL *NavRaycast)(uint32_t, const Vector3<float> *, const Vector3<float> *, const Vector3<float> *, Vector3<float> *, Vector3<float> *, int32_t *);
+        uint64_t(VKE_INTEROP_CDECL *NavAddObstacle)(uint32_t, int32_t, const Vector3<float> *, const Vector3<float> *, float);
+        int32_t(VKE_INTEROP_CDECL *NavRemoveObstacle)(uint32_t, uint64_t);
+        int32_t(VKE_INTEROP_CDECL *NavGetObstacleEnabled)(uint32_t);
+        int32_t(VKE_INTEROP_CDECL *NavSetObstacleEnabled)(uint32_t, int32_t);
     };
 }
 
