@@ -161,8 +161,8 @@ Or launch the editor with your project's config:
   - [x] runtime tile registration and C# navigation queries
   - [x] updatable tile cache
   - [x] dynamic obstacles
+  - [x] navigation areas, traversal costs and query filters
   - [ ] off-mesh links
-  - [ ] navigation areas and traversal costs
 - **Particles**
   - [ ] particle simulation & rendering
 - **Editor**:

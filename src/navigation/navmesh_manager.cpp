@@ -22,10 +22,9 @@ namespace vke_navmesh
             const float radius = 1.41f * std::max(obstacle.halfExtents.x, obstacle.halfExtents.z);
             return {radius, obstacle.halfExtents.y, radius};
         }
-        Result<dtPolyRef> nearest(dtNavMeshQuery &query, const glm::vec3 &p, const glm::vec3 &extent, glm::vec3 &projected)
+        Result<dtPolyRef> nearest(dtNavMeshQuery &query, const glm::vec3 &p, const glm::vec3 &extent, glm::vec3 &projected, const dtQueryFilter &filter)
         {
             dtPolyRef ref = 0;
-            dtQueryFilter filter;
             if (dtStatusFailed(query.findNearestPoly(glm::value_ptr(p), glm::value_ptr(extent), &filter, &ref, glm::value_ptr(projected))) || !ref)
                 return std::unexpected("no navigable polygon within query extent");
             return ref;
@@ -160,6 +159,7 @@ namespace vke_navmesh
                     rollback();
                     return fail("cannot register tile cache layer");
                 }
+                entry.tileCache->process.surfaceInfosByTile[{tile.x, tile.y, tile.layer}] = tile.cacheSurfaceInfos;
             }
         }
 
@@ -185,7 +185,10 @@ namespace vke_navmesh
             if (auto ref = mesh->getTileRefAt(tile.x, tile.y, tile.layer))
                 mesh->removeTile(ref, nullptr, nullptr);
             if (tile.cacheRef)
+            {
                 tileCache->cache->removeTile(tile.cacheRef, nullptr, nullptr);
+                tileCache->process.surfaceInfosByTile.erase({tile.x, tile.y, tile.layer});
+            }
         }
     }
 
@@ -360,19 +363,19 @@ namespace vke_navmesh
         return it->second.query.get();
     }
 
-    Result<glm::vec3> NavMeshManager::SamplePosition(uint32_t id, const glm::vec3 &position, const glm::vec3 &extent)
+    Result<glm::vec3> NavMeshManager::SamplePosition(uint32_t id, const glm::vec3 &position, const glm::vec3 &extent, const dtQueryFilter &filter)
     {
         auto query = getQuery(id, position, extent);
         if (!query)
             return std::unexpected(query.error());
         glm::vec3 result;
-        auto ref = nearest(**query, position, extent, result);
+        auto ref = nearest(**query, position, extent, result, filter);
         if (!ref)
             return std::unexpected(ref.error());
         return result;
     }
 
-    Result<NavPath> NavMeshManager::FindPath(uint32_t id, const glm::vec3 &start, const glm::vec3 &end, const glm::vec3 &extent)
+    Result<NavPath> NavMeshManager::FindPath(uint32_t id, const glm::vec3 &start, const glm::vec3 &end, const glm::vec3 &extent, const dtQueryFilter &filter)
     {
         auto query = getQuery(id, start, extent);
         if (!query)
@@ -380,12 +383,11 @@ namespace vke_navmesh
         if (!finite(end))
             return std::unexpected("non-finite destination");
         glm::vec3 from, to;
-        auto a = nearest(**query, start, extent, from), b = nearest(**query, end, extent, to);
+        auto a = nearest(**query, start, extent, from, filter), b = nearest(**query, end, extent, to, filter);
         if (!a)
             return std::unexpected(a.error());
         if (!b)
             return std::unexpected(b.error());
-        dtQueryFilter filter;
         std::array<dtPolyRef, MaxPath> corridor;
         int count = 0;
         auto status = (*query)->findPath(*a, *b, glm::value_ptr(from), glm::value_ptr(to), &filter, corridor.data(), &count, MaxPath);
@@ -407,7 +409,7 @@ namespace vke_navmesh
         return result;
     }
 
-    Result<NavRaycast> NavMeshManager::Raycast(uint32_t id, const glm::vec3 &start, const glm::vec3 &end, const glm::vec3 &extent)
+    Result<NavRaycast> NavMeshManager::Raycast(uint32_t id, const glm::vec3 &start, const glm::vec3 &end, const glm::vec3 &extent, const dtQueryFilter &filter)
     {
         auto query = getQuery(id, start, extent);
         if (!query)
@@ -415,10 +417,9 @@ namespace vke_navmesh
         if (!finite(end))
             return std::unexpected("non-finite destination");
         glm::vec3 from;
-        auto ref = nearest(**query, start, extent, from);
+        auto ref = nearest(**query, start, extent, from, filter);
         if (!ref)
             return std::unexpected(ref.error());
-        dtQueryFilter filter;
         float fraction;
         NavRaycast result;
         std::array<dtPolyRef, MaxPath> visited;

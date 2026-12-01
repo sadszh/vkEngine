@@ -4,6 +4,45 @@ namespace vkEngine.EngineCore
     public sealed record NavPath(NavPathStatus Status, NVec3[] Points);
     public readonly record struct NavRaycastHit(bool Blocked, NVec3 Position, NVec3 Normal);
 
+    public sealed unsafe class NavQueryFilter
+    {
+        public const int AreaCount = 64;
+        internal NativeReferenceHandle Reference { get; }
+
+        public NavQueryFilter()
+        {
+            Reference = new NativeReferenceHandle(NativeFunctionRegistry.Functions.CreateNavQueryFilter());
+        }
+
+        public ushort IncludeFlags
+        {
+            get => NavigationInterop.GetIncludeFlags(Reference);
+            set => NavigationInterop.SetIncludeFlags(Reference, value);
+        }
+
+        public ushort ExcludeFlags
+        {
+            get => NavigationInterop.GetExcludeFlags(Reference);
+            set => NavigationInterop.SetExcludeFlags(Reference, value);
+        }
+
+        public void SetAreaCost(int area, float cost)
+        {
+            if ((uint)area >= AreaCount)
+                throw new ArgumentOutOfRangeException(nameof(area));
+            if (!float.IsFinite(cost) || cost < 1.0f)
+                throw new ArgumentOutOfRangeException(nameof(cost), "Area cost must be finite and at least one.");
+            NavigationInterop.SetAreaCost(Reference, area, cost);
+        }
+
+        public float GetAreaCost(int area)
+        {
+            if ((uint)area >= AreaCount)
+                throw new ArgumentOutOfRangeException(nameof(area));
+            return NavigationInterop.GetAreaCost(Reference, area);
+        }
+    }
+
     public static unsafe class Navigation
     {
         public static ulong AddBoxObstacle(uint navMeshId, NVec3 center, NVec3 halfExtents)
@@ -22,29 +61,29 @@ namespace vkEngine.EngineCore
             => NativeFunctionRegistry.Functions.NavRemoveObstacle(navMeshId, handle) != 0;
 
         internal const int MaxPoints = 4096;
-        public static NavPath FindPath(uint navMeshId, NVec3 start, NVec3 end, NVec3 extent)
+        public static NavPath FindPath(uint navMeshId, NVec3 start, NVec3 end, NVec3 extent, NavQueryFilter? filter = null)
         {
             var points = new NVec3[MaxPoints];
             int count = 0;
             NavPathStatus status;
             fixed (NVec3* buffer = points)
-                status = (NavPathStatus)NativeFunctionRegistry.Functions.NavFindPath(navMeshId, &start, &end, &extent, buffer, points.Length, &count);
+                status = (NavPathStatus)NavigationInterop.FindPath(navMeshId, &start, &end, &extent, buffer, points.Length, &count, filter?.Reference);
             Array.Resize(ref points, count);
             return new(status, points);
         }
-        public static bool SamplePosition(uint navMeshId, NVec3 position, NVec3 extent, out NVec3 point)
+        public static bool SamplePosition(uint navMeshId, NVec3 position, NVec3 extent, out NVec3 point, NavQueryFilter? filter = null)
         {
             NVec3 result = default;
-            bool success = NativeFunctionRegistry.Functions.NavSamplePosition(navMeshId, &position, &extent, &result) != 0;
+            bool success = NavigationInterop.SamplePosition(navMeshId, &position, &extent, &result, filter?.Reference) != 0;
             point = result;
             return success;
         }
 
-        public static bool Raycast(uint navMeshId, NVec3 start, NVec3 end, NVec3 extent, out NavRaycastHit hit)
+        public static bool Raycast(uint navMeshId, NVec3 start, NVec3 end, NVec3 extent, out NavRaycastHit hit, NavQueryFilter? filter = null)
         {
             NVec3 point = default, normal = default;
             int blocked = 0;
-            bool success = NativeFunctionRegistry.Functions.NavRaycast(navMeshId, &start, &end, &extent, &point, &normal, &blocked) != 0;
+            bool success = NavigationInterop.Raycast(navMeshId, &start, &end, &extent, &point, &normal, &blocked, filter?.Reference) != 0;
             hit = new(blocked != 0, point, normal);
             return success;
         }
@@ -73,13 +112,13 @@ namespace vkEngine.EngineCore
     {
         public uint Entity { get; }
         public NavMeshAgent(uint entity) { Entity = entity; }
-        public NavPath FindPath(NVec3 destination, NVec3 extent)
+        public NavPath FindPath(NVec3 destination, NVec3 extent, NavQueryFilter? filter = null)
         {
             var points = new NVec3[Navigation.MaxPoints];
             int count = 0;
             NavPathStatus status;
             fixed (NVec3* buffer = points)
-                status = (NavPathStatus)NativeFunctionRegistry.Functions.NavAgentFindPath(Entity, &destination, &extent, buffer, points.Length, &count);
+                status = (NavPathStatus)NavigationInterop.AgentFindPath(Entity, &destination, &extent, buffer, points.Length, &count, filter?.Reference);
             Array.Resize(ref points, count);
             return new(status, points);
         }

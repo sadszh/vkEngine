@@ -41,10 +41,13 @@ namespace vke_navmesh
     }
 
     Result<std::vector<NavMeshTile>> BuildNavMeshTiles(
-        const std::vector<glm::vec3> &triangles,
+        const NavMeshGeometry &geometry,
         const NavMeshBuildSettings &settings,
         const NavAgentConfig &agent, bool updatable)
     {
+        const auto &triangles = geometry.triangles;
+        if (geometry.surfaceInfos.size() != triangles.size() / 3)
+            return std::unexpected("navmesh requires one surface per triangle");
         if (auto valid = settings.Validate(); !valid)
             return std::unexpected(valid.error());
         if (auto valid = agent.Validate(); !valid)
@@ -101,11 +104,28 @@ namespace vke_navmesh
         const int triangleCount = static_cast<int>(triangles.size() / 3);
         std::vector<int> indices(triangles.size());
         std::iota(indices.begin(), indices.end(), 0);
-        std::vector<unsigned char> areas(triangleCount, RC_NULL_AREA);
+        std::vector<unsigned char> areas;
+        areas.reserve(triangleCount);
+        std::vector<NavSurfaceInfo> surfaceInfoTable;
+        for (const auto &surfaceInfo : geometry.surfaceInfos)
+        {
+            if (surfaceInfo.area >= DT_MAX_AREAS)
+                return std::unexpected("navmesh area must be in 0..63");
+            auto found = std::find(surfaceInfoTable.begin(), surfaceInfoTable.end(), surfaceInfo);
+            if (found == surfaceInfoTable.end())
+            {
+                if (surfaceInfoTable.size() == RC_WALKABLE_AREA)
+                    return std::unexpected("navmesh bake supports at most 63 distinct area/flags combinations");
+                surfaceInfoTable.push_back(surfaceInfo);
+                areas.push_back(static_cast<unsigned char>(surfaceInfoTable.size()));
+            }
+            else
+                areas.push_back(static_cast<unsigned char>(found - surfaceInfoTable.begin() + 1));
+        }
 
         BuildContext context;
-        rcMarkWalkableTriangles(&context, agent.maxSlopeAngle, vertices.data(),
-                                static_cast<int>(triangles.size()), indices.data(), triangleCount, areas.data());
+        rcClearUnwalkableTriangles(&context, agent.maxSlopeAngle, vertices.data(),
+                                   static_cast<int>(triangles.size()), indices.data(), triangleCount, areas.data());
 
         std::unique_ptr<NavMeshTileCache> tileCache;
         std::unique_ptr<dtNavMesh, decltype(&dtFreeNavMesh)> cacheMesh(nullptr, dtFreeNavMesh);
@@ -200,6 +220,8 @@ namespace vke_navmesh
                         tile.y = header.ty;
                         tile.layer = index;
                         tile.cacheData.assign(bytes, bytes + size);
+                        tile.cacheSurfaceInfos = surfaceInfoTable;
+                        tileCache->process.surfaceInfosByTile[{tile.x, tile.y, tile.layer}] = surfaceInfoTable;
                         dtCompressedTileRef ref = 0;
                         const auto added = tileCache->cache->addTile(bytes, size, DT_COMPRESSEDTILE_FREE_DATA, &ref);
                         if (dtStatusFailed(added))
@@ -209,6 +231,7 @@ namespace vke_navmesh
                         }
                         const auto built = tileCache->cache->buildNavMeshTile(ref, cacheMesh.get());
                         tileCache->cache->removeTile(ref, nullptr, nullptr);
+                        tileCache->process.surfaceInfosByTile.erase({tile.x, tile.y, tile.layer});
                         if (dtStatusFailed(built))
                             return std::unexpected("cannot build cached navigation tile");
                         const auto *builtTile = cacheMesh->getTileAt(tile.x, tile.y, tile.layer);
@@ -243,9 +266,9 @@ namespace vke_navmesh
 
                 for (int i = 0; i < polyMesh->npolys; ++i)
                 {
-                    if (polyMesh->areas[i] == RC_WALKABLE_AREA)
-                        polyMesh->areas[i] = 0;
-                    polyMesh->flags[i] = 1;
+                    const auto &surfaceInfo = surfaceInfoTable[polyMesh->areas[i] - 1];
+                    polyMesh->areas[i] = surfaceInfo.area;
+                    polyMesh->flags[i] = surfaceInfo.flags;
                 }
 
                 RecastPtr<rcPolyMeshDetail, rcFreePolyMeshDetail> detailMesh(
@@ -311,8 +334,15 @@ namespace vke_navmesh
         if (tiles.size() > MaxNavMeshTiles)
             return std::unexpected(PathToUTF8(path) + ": too many navmesh tiles");
         for (const NavMeshTile &tile : tiles)
+        {
             if (tile.data.empty() || tile.data.size() > MaxNavMeshTileBytes || tile.cacheData.size() > MaxNavMeshTileBytes)
                 return std::unexpected(PathToUTF8(path) + ": invalid navmesh tile size");
+            if (tile.cacheSurfaceInfos.size() > 63 || tile.cacheData.empty() != tile.cacheSurfaceInfos.empty())
+                return std::unexpected("invalid tile cache surface table");
+            for (const auto &surfaceInfo : tile.cacheSurfaceInfos)
+                if (surfaceInfo.area >= DT_MAX_AREAS)
+                    return std::unexpected("invalid tile cache surface area");
+        }
 
         auto temporary = path;
         temporary += ".tmp";
@@ -333,16 +363,17 @@ namespace vke_navmesh
             const int32_t layer = tile.layer;
             const uint32_t dataSize = static_cast<uint32_t>(tile.data.size());
             const uint32_t cacheSize = static_cast<uint32_t>(tile.cacheData.size());
-            if (!written ||
-                !WriteBytes(out, &x, sizeof(x)) || !WriteBytes(out, &y, sizeof(y)) ||
-                !WriteBytes(out, &layer, sizeof(layer)) || !WriteBytes(out, &dataSize, sizeof(dataSize)) ||
-                !WriteBytes(out, &cacheSize, sizeof(cacheSize)) ||
-                !WriteBytes(out, tile.data.data(), tile.data.size()) ||
-                (cacheSize && !WriteBytes(out, tile.cacheData.data(), tile.cacheData.size())))
-            {
-                written = false;
+            const uint8_t surfaceInfoCount = static_cast<uint8_t>(tile.cacheSurfaceInfos.size());
+            written = written && WriteBytes(out, &x, sizeof(x)) && WriteBytes(out, &y, sizeof(y)) &&
+                      WriteBytes(out, &layer, sizeof(layer)) && WriteBytes(out, &dataSize, sizeof(dataSize)) &&
+                      WriteBytes(out, &cacheSize, sizeof(cacheSize)) && WriteBytes(out, &surfaceInfoCount, sizeof(surfaceInfoCount));
+            for (const auto &surfaceInfo : tile.cacheSurfaceInfos)
+                written = written && WriteBytes(out, &surfaceInfo.area, sizeof(surfaceInfo.area)) &&
+                          WriteBytes(out, &surfaceInfo.flags, sizeof(surfaceInfo.flags));
+            written = written && WriteBytes(out, tile.data.data(), tile.data.size()) &&
+                      (!cacheSize || WriteBytes(out, tile.cacheData.data(), tile.cacheData.size()));
+            if (!written)
                 break;
-            }
         }
         out.close();
         if (!written || out.fail())
@@ -402,6 +433,15 @@ namespace vke_navmesh
             tile.x = x;
             tile.y = y;
             tile.layer = layer;
+            uint8_t surfaceInfoCount = 0;
+            if (!ReadBytes(in, &surfaceInfoCount, sizeof(surfaceInfoCount)) || surfaceInfoCount > 63 ||
+                (cacheSize == 0) != (surfaceInfoCount == 0))
+                return std::unexpected("invalid tile cache surface table");
+            tile.cacheSurfaceInfos.resize(surfaceInfoCount);
+            for (auto &surfaceInfo : tile.cacheSurfaceInfos)
+                if (!ReadBytes(in, &surfaceInfo.area, sizeof(surfaceInfo.area)) ||
+                    !ReadBytes(in, &surfaceInfo.flags, sizeof(surfaceInfo.flags)) || surfaceInfo.area >= DT_MAX_AREAS)
+                    return std::unexpected("invalid tile cache surface entry");
             tile.data.resize(dataSize);
             if (!ReadBytes(in, tile.data.data(), tile.data.size()))
                 return std::unexpected(PathToUTF8(path) + ": truncated navmesh tile data");
@@ -457,7 +497,7 @@ namespace vke_navmesh
                     decoded != static_cast<int>(grids.size()))
                     return std::unexpected("invalid tile cache layer grids");
                 for (int cell = 0; cell < gridSize; ++cell)
-                    if (grids[gridSize + cell] > DT_TILECACHE_WALKABLE_AREA)
+                    if (grids[gridSize + cell] > tile.cacheSurfaceInfos.size())
                         return std::unexpected("invalid tile cache area");
             }
             tiles.push_back(std::move(tile));

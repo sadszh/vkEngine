@@ -2,6 +2,7 @@
 #define INTEROP_NATIVE_H
 
 #include <cstdint>
+#include <memory>
 #include <interop/interop.hpp>
 #include <interop/native_reference.hpp>
 #include <interop/math.hpp>
@@ -10,8 +11,11 @@
 #include <interop/ui.hpp>
 #include <interop/audio.hpp>
 
+class dtQueryFilter;
+
 namespace vke_interop
 {
+    using NavQueryFilterReference = SharedReference<std::shared_ptr<dtQueryFilter>>;
     using GetTransformLocalPositionFn = void(VKE_INTEROP_CDECL *)(uint32_t, Vector3<float> *);
     using SetTransformLocalPositionFn = void(VKE_INTEROP_CDECL *)(uint32_t, const Vector3<float> *);
     using GetTransformLocalRotationFn = void(VKE_INTEROP_CDECL *)(uint32_t, Quaternion<float> *);
@@ -345,10 +349,17 @@ namespace vke_interop
         SetUISelfLayoutFn SetUISelfLayout;
         GetUIGroupLayoutFn GetUIGroupLayout;
         SetUIGroupLayoutFn SetUIGroupLayout;
-        int32_t(VKE_INTEROP_CDECL *NavFindPath)(uint32_t, const Vector3<float> *, const Vector3<float> *, const Vector3<float> *, Vector3<float> *, int32_t, int32_t *);
-        int32_t(VKE_INTEROP_CDECL *NavAgentFindPath)(uint32_t, const Vector3<float> *, const Vector3<float> *, Vector3<float> *, int32_t, int32_t *);
-        int32_t(VKE_INTEROP_CDECL *NavSamplePosition)(uint32_t, const Vector3<float> *, const Vector3<float> *, Vector3<float> *);
-        int32_t(VKE_INTEROP_CDECL *NavRaycast)(uint32_t, const Vector3<float> *, const Vector3<float> *, const Vector3<float> *, Vector3<float> *, Vector3<float> *, int32_t *);
+        NavQueryFilterReference *(VKE_INTEROP_CDECL *CreateNavQueryFilter)();
+        float(VKE_INTEROP_CDECL *GetNavAreaCost)(const NavQueryFilterReference *, int32_t);
+        void(VKE_INTEROP_CDECL *SetNavAreaCost)(const NavQueryFilterReference *, int32_t, float);
+        uint16_t(VKE_INTEROP_CDECL *GetNavIncludeFlags)(const NavQueryFilterReference *);
+        void(VKE_INTEROP_CDECL *SetNavIncludeFlags)(const NavQueryFilterReference *, uint16_t);
+        uint16_t(VKE_INTEROP_CDECL *GetNavExcludeFlags)(const NavQueryFilterReference *);
+        void(VKE_INTEROP_CDECL *SetNavExcludeFlags)(const NavQueryFilterReference *, uint16_t);
+        int32_t(VKE_INTEROP_CDECL *NavFindPath)(uint32_t, const Vector3<float> *, const Vector3<float> *, const Vector3<float> *, Vector3<float> *, int32_t, int32_t *, const NavQueryFilterReference *);
+        int32_t(VKE_INTEROP_CDECL *NavAgentFindPath)(uint32_t, const Vector3<float> *, const Vector3<float> *, Vector3<float> *, int32_t, int32_t *, const NavQueryFilterReference *);
+        int32_t(VKE_INTEROP_CDECL *NavSamplePosition)(uint32_t, const Vector3<float> *, const Vector3<float> *, Vector3<float> *, const NavQueryFilterReference *);
+        int32_t(VKE_INTEROP_CDECL *NavRaycast)(uint32_t, const Vector3<float> *, const Vector3<float> *, const Vector3<float> *, Vector3<float> *, Vector3<float> *, int32_t *, const NavQueryFilterReference *);
         uint64_t(VKE_INTEROP_CDECL *NavAddObstacle)(uint32_t, int32_t, const Vector3<float> *, const Vector3<float> *, float);
         int32_t(VKE_INTEROP_CDECL *NavRemoveObstacle)(uint32_t, uint64_t);
         int32_t(VKE_INTEROP_CDECL *NavGetObstacleEnabled)(uint32_t);

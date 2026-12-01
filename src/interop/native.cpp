@@ -13,6 +13,47 @@
 
 namespace vke_interop
 {
+    static NavQueryFilterReference *VKE_INTEROP_CDECL CreateNavQueryFilter()
+    {
+        return NavQueryFilterReference::Create(std::make_shared<dtQueryFilter>());
+    }
+
+    static float VKE_INTEROP_CDECL GetNavAreaCost(const NavQueryFilterReference *reference, int32_t area)
+    {
+        return reference->owner->getAreaCost(area);
+    }
+
+    static void VKE_INTEROP_CDECL SetNavAreaCost(const NavQueryFilterReference *reference, int32_t area, float cost)
+    {
+        reference->owner->setAreaCost(area, cost);
+    }
+
+    static uint16_t VKE_INTEROP_CDECL GetNavIncludeFlags(const NavQueryFilterReference *reference)
+    {
+        return reference->owner->getIncludeFlags();
+    }
+
+    static void VKE_INTEROP_CDECL SetNavIncludeFlags(const NavQueryFilterReference *reference, uint16_t flags)
+    {
+        reference->owner->setIncludeFlags(flags);
+    }
+
+    static uint16_t VKE_INTEROP_CDECL GetNavExcludeFlags(const NavQueryFilterReference *reference)
+    {
+        return reference->owner->getExcludeFlags();
+    }
+
+    static void VKE_INTEROP_CDECL SetNavExcludeFlags(const NavQueryFilterReference *reference, uint16_t flags)
+    {
+        reference->owner->setExcludeFlags(flags);
+    }
+
+    static const dtQueryFilter &GetNavQueryFilter(const NavQueryFilterReference *reference)
+    {
+        static const dtQueryFilter defaultFilter;
+        return reference ? *reference->owner : defaultFilter;
+    }
+
     static int32_t CopyNavPath(const vke_common::Result<vke_navmesh::NavPath> &path, Vector3<float> *points, int32_t capacity, int32_t *count)
     {
         *count = 0;
@@ -23,19 +64,20 @@ namespace vke_interop
         return static_cast<int32_t>(path->status);
     }
     static int32_t VKE_INTEROP_CDECL NavFindPath(uint32_t id, const Vector3<float> *start, const Vector3<float> *end,
-                                                 const Vector3<float> *extent, Vector3<float> *points, int32_t capacity, int32_t *count)
+                                                 const Vector3<float> *extent, Vector3<float> *points, int32_t capacity, int32_t *count, const NavQueryFilterReference *reference)
     {
         if (!count)
             return 0;
         *count = 0;
         if (!start || !end || !extent || !points || capacity <= 0)
             return 0;
+        const auto &filter = GetNavQueryFilter(reference);
         return CopyNavPath(vke_navmesh::NavMeshManager::GetInstance()->FindPath(id,
-                                                                                {start->x, start->y, start->z}, {end->x, end->y, end->z}, {extent->x, extent->y, extent->z}),
+                                                                                {start->x, start->y, start->z}, {end->x, end->y, end->z}, {extent->x, extent->y, extent->z}, filter),
                            points, capacity, count);
     }
     static int32_t VKE_INTEROP_CDECL NavAgentFindPath(uint32_t entity, const Vector3<float> *end,
-                                                      const Vector3<float> *extent, Vector3<float> *points, int32_t capacity, int32_t *count)
+                                                      const Vector3<float> *extent, Vector3<float> *points, int32_t capacity, int32_t *count, const NavQueryFilterReference *reference)
     {
         if (!count)
             return 0;
@@ -45,30 +87,33 @@ namespace vke_interop
         auto *agent = vke_common::SceneManager::GetInstance()->registry.try_get<vke_component::NavMeshAgent>(static_cast<entt::entity>(entity));
         if (!agent)
             return 0;
-        return CopyNavPath(agent->FindPath({end->x, end->y, end->z}, {extent->x, extent->y, extent->z}), points, capacity, count);
+        const auto &filter = GetNavQueryFilter(reference);
+        return CopyNavPath(agent->FindPath({end->x, end->y, end->z}, {extent->x, extent->y, extent->z}, filter), points, capacity, count);
     }
-    static int32_t VKE_INTEROP_CDECL NavSamplePosition(uint32_t id, const Vector3<float> *position, const Vector3<float> *extent, Vector3<float> *point)
+    static int32_t VKE_INTEROP_CDECL NavSamplePosition(uint32_t id, const Vector3<float> *position, const Vector3<float> *extent, Vector3<float> *point, const NavQueryFilterReference *reference)
     {
         if (!position || !extent || !point)
             return 0;
         *point = {};
+        const auto &filter = GetNavQueryFilter(reference);
         auto result = vke_navmesh::NavMeshManager::GetInstance()->SamplePosition(id,
-                                                                                 {position->x, position->y, position->z}, {extent->x, extent->y, extent->z});
+                                                                                 {position->x, position->y, position->z}, {extent->x, extent->y, extent->z}, filter);
         if (!result)
             return 0;
         *point = {result->x, result->y, result->z};
         return 1;
     }
     static int32_t VKE_INTEROP_CDECL NavRaycast(uint32_t id, const Vector3<float> *start, const Vector3<float> *end,
-                                                const Vector3<float> *extent, Vector3<float> *point, Vector3<float> *normal, int32_t *blocked)
+                                                const Vector3<float> *extent, Vector3<float> *point, Vector3<float> *normal, int32_t *blocked, const NavQueryFilterReference *reference)
     {
         if (!start || !end || !extent || !point || !normal || !blocked)
             return 0;
         *point = {};
         *normal = {};
         *blocked = 0;
+        const auto &filter = GetNavQueryFilter(reference);
         auto result = vke_navmesh::NavMeshManager::GetInstance()->Raycast(id,
-                                                                          {start->x, start->y, start->z}, {end->x, end->y, end->z}, {extent->x, extent->y, extent->z});
+                                                                          {start->x, start->y, start->z}, {end->x, end->y, end->z}, {extent->x, extent->y, extent->z}, filter);
         if (!result)
             return 0;
         *point = {result->position.x, result->position.y, result->position.z};
@@ -806,6 +851,13 @@ namespace vke_common
             &vke_interop::SetUISelfLayout,
             &vke_interop::GetUIGroupLayout,
             &vke_interop::SetUIGroupLayout,
+            &vke_interop::CreateNavQueryFilter,
+            &vke_interop::GetNavAreaCost,
+            &vke_interop::SetNavAreaCost,
+            &vke_interop::GetNavIncludeFlags,
+            &vke_interop::SetNavIncludeFlags,
+            &vke_interop::GetNavExcludeFlags,
+            &vke_interop::SetNavExcludeFlags,
             &vke_interop::NavFindPath,
             &vke_interop::NavAgentFindPath,
             &vke_interop::NavSamplePosition,

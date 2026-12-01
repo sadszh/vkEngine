@@ -65,12 +65,12 @@ namespace vke_component
             value.agentConfig.SetAsset(agentConfig);
             value.navMeshId = navMeshId;
         }
-        vke_common::Result<vke_navmesh::NavPath> FindPath(const glm::vec3 &destination, const glm::vec3 &extent)
+        vke_common::Result<vke_navmesh::NavPath> FindPath(const glm::vec3 &destination, const glm::vec3 &extent, const dtQueryFilter &filter = {})
         {
             auto &manager = *vke_navmesh::NavMeshManager::GetInstance();
             if (!manager.MatchesAgent(navMeshId, agentConfig->handle))
                 return std::unexpected("navigation mesh unavailable or agent config mismatch");
-            return manager.FindPath(navMeshId, position, destination, extent);
+            return manager.FindPath(navMeshId, position, destination, extent, filter);
         }
 
     private:

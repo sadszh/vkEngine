@@ -17,6 +17,7 @@
     X(NavMeshTile, 16, "navMeshTile", "NavMeshTile", false)                       \
     X(NavMeshObstacle, 29, "navMeshObstacle", "NavMeshObstacle", true)             \
     X(NavMeshAgent, 17, "navMeshAgent", "NavMeshAgent", false)                    \
+    X(NavMeshSurface, 30, "navMeshSurface", "NavMeshSurface", true)              \
     X(NavMeshRegion, 15, "navMeshRegion", "NavMeshRegion", true)                  \
     X(DirectionalLight, 7, "directionalLight", "DirectionalLight", true)          \
     X(PointLight, 8, "pointLight", "PointLight", true)                            \

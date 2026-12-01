@@ -1,6 +1,7 @@
 #include <navigation/navmesh_bake.hpp>
 #include <component/navmesh_obstacle.hpp>
 #include <component/navmesh_region.hpp>
+#include <component/navmesh_surface.hpp>
 #include <component/skeleton_animator.hpp>
 #include <scene.hpp>
 #include <asset/asset_manager.hpp>
@@ -73,14 +74,34 @@ namespace vke_navmesh
         }
     }
 
-    Result<std::vector<glm::vec3>> CollectNavMeshGeometry(
+    Result<NavMeshGeometry> CollectNavMeshGeometry(
         const vke_common::SceneManager &scene, entt::entity root, const vke_render::AABB &bounds, bool collectSubtreeOnly)
     {
         const entt::registry &registry = scene.registry;
         if (!registry.valid(root) || !registry.all_of<vke_common::GameObject, vke_common::Transform>(root))
             return std::unexpected("navmesh region requires GameObject and Transform");
 
-        std::vector<glm::vec3> triangles;
+        NavMeshGeometry result;
+        auto &triangles = result.triangles;
+        std::unordered_map<entt::entity, NavSurfaceInfo> inheritedSurfaceInfos;
+        auto resolveSurfaceInfo = [&](auto &&self, entt::entity entity) -> NavSurfaceInfo
+        {
+            if (entity == entt::null)
+                return {};
+            if (auto found = inheritedSurfaceInfos.find(entity); found != inheritedSurfaceInfos.end())
+                return found->second;
+            NavSurfaceInfo surfaceInfo;
+            if (auto *component = registry.try_get<vke_component::NavMeshSurface>(entity))
+                surfaceInfo = {component->area, component->flags};
+            else
+                surfaceInfo = self(self, registry.get<vke_common::Transform>(entity).parent);
+            inheritedSurfaceInfos.emplace(entity, surfaceInfo);
+            return surfaceInfo;
+        };
+        auto markTriangles = [&](entt::entity entity)
+        {
+            result.surfaceInfos.resize(triangles.size() / 3, resolveSurfaceInfo(resolveSurfaceInfo, entity));
+        };
         std::unordered_map<const vke_render::Mesh *, MeshGeometry> meshGeometry;
 
         auto collectEntities = [&](const auto &entities)
@@ -111,7 +132,10 @@ namespace vke_navmesh
                         const size_t triangleStart = triangles.size();
                         appendColliderTriangles(shape, triangles);
                         if (triangles.size() != triangleStart)
+                        {
+                            markTriangles(entity);
                             continue;
+                        }
                     }
                 }
 
@@ -139,6 +163,7 @@ namespace vke_navmesh
                         mesh->ReadData(geometry.vertices, geometry.indices);
 
                     appendMeshTriangles(*mesh, geometry, transform->model, triangles);
+                    markTriangles(entity);
                 }
             }
         };
@@ -156,7 +181,7 @@ namespace vke_navmesh
 
         if (triangles.empty())
             return std::unexpected("navmesh region contains no bakeable geometry");
-        return triangles;
+        return result;
     }
 
     Result<NavMeshBakeResult> BakeNavMeshRegion(entt::entity regionEntity, vke_common::AssetHandle agentConfigHandle)

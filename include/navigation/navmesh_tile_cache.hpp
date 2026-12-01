@@ -5,6 +5,8 @@
 #include <DetourNavMeshBuilder.h>
 #include <cstring>
 #include <memory>
+#include <map>
+#include <tuple>
 
 namespace vke_navmesh
 {
@@ -48,13 +50,16 @@ namespace vke_navmesh
 
     struct NavMeshCacheProcess final : dtTileCacheMeshProcess
     {
+        std::map<std::tuple<int, int, int>, std::vector<NavSurfaceInfo>> surfaceInfosByTile;
+
         void process(dtNavMeshCreateParams *params, unsigned char *areas, unsigned short *flags) override
         {
+            const auto &surfaceInfoTable = surfaceInfosByTile.at({params->tileX, params->tileY, params->tileLayer});
             for (int i = 0; i < params->polyCount; ++i)
             {
-                if (areas[i] == DT_TILECACHE_WALKABLE_AREA)
-                    areas[i] = 0;
-                flags[i] = 1;
+                const auto &surfaceInfo = surfaceInfoTable[areas[i] - 1];
+                areas[i] = surfaceInfo.area;
+                flags[i] = surfaceInfo.flags;
             }
         }
     };

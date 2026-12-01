@@ -107,6 +107,20 @@ namespace vke_editor
         }
     }
 
+    void Editor::drawNavMeshSurfaceComponent()
+    {
+        auto *surface = sceneManager->registry.try_get<vke_component::NavMeshSurface>(selectedEntity);
+        if (!surface || !ImGui::CollapsingHeader("NavMeshSurface"))
+            return;
+        int area = surface->area;
+        int flags = surface->flags;
+        if (ImGui::InputInt("Area", &area))
+            surface->area = static_cast<uint8_t>(std::clamp(area, 0, 63));
+        if (ImGui::InputInt("Flags", &flags))
+            surface->flags = static_cast<uint16_t>(std::clamp(flags, 0, 65535));
+        ImGui::TextWrapped("Applies to this entity and descendants. Nested surfaces override both values. Rebuild affected navmeshes after editing.");
+    }
+
     void Editor::drawNavMeshRegionComponent()
     {
         if (selectedEntity == entt::null ||

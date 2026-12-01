@@ -12,6 +12,7 @@
 #include <component/audio_source.hpp>
 #include <component/audio_listener.hpp>
 #include <component/navmesh_region.hpp>
+#include <component/navmesh_surface.hpp>
 #include <component/navmesh_tile.hpp>
 #include <component/navmesh_agent.hpp>
 #include <component/navmesh_obstacle.hpp>
