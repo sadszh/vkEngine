@@ -234,6 +234,7 @@ namespace vke_editor
             if (const auto *sceneCamera = sceneManager->registry.try_get<vke_component::Camera>(selectedEntity);
                 sceneCamera && !sceneManager->IsPendingDestroy(selectedEntity))
                 appendFrustumLines(sceneCamera->cameraInfo, gizmoLines);
+            extractNavMeshLinkLines(*sceneManager, selectedEntity, gizmoLines);
             extractLightLines(*sceneManager, *vke_render::Renderer::GetInstance()->lightManager, selectedEntity, gizmoLines);
             const auto vertexCount = static_cast<uint32_t>(gizmoLines.size()) - firstVertex;
             if (vertexCount != 0)
@@ -555,6 +556,7 @@ namespace vke_editor
         drawAudioListenerComponent();
         drawNavMeshRegionComponent();
         drawNavMeshSurfaceComponent();
+        drawNavMeshLinkComponent();
         drawNavMeshTileComponent();
         drawNavMeshAgentComponent();
         drawNavMeshObstacleComponent();

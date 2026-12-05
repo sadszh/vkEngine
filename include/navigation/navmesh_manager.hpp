@@ -1,6 +1,7 @@
 #pragma once
 #include <navigation/navmesh.hpp>
 #include <navigation/navmesh_tile_cache.hpp>
+#include <navigation/navmesh_tile_key.hpp>
 #include <DetourNavMesh.h>
 #include <DetourNavMeshQuery.h>
 #include <memory>
@@ -14,10 +15,17 @@ namespace vke_navmesh
         Complete,
         Partial
     };
+    struct NavLinkTraversal
+    {
+        uint32_t linkId;
+        uint32_t entryPointIndex;
+        uint32_t exitPointIndex;
+    };
     struct NavPath
     {
         PathStatus status = PathStatus::Failed;
         std::vector<glm::vec3> points;
+        std::vector<NavLinkTraversal> traversals;
     };
     struct NavRaycast
     {
@@ -70,6 +78,14 @@ namespace vke_navmesh
             dtObstacleRef ref = 0;
         };
         std::unordered_map<ObstacleHandle, Obstacle> obstacles;
+        NavLinksByTile linksByTile;
+        struct LinkLocation
+        {
+            NavTileKey tile;
+            size_t index;
+        };
+        std::unordered_map<uint32_t, LinkLocation> links;
+
         vke_common::Result<void> flushObstacles();
         vke_common::Result<void> attachObstacle(Obstacle &obstacle);
         vke_common::Result<void> detachObstacles();
@@ -99,6 +115,7 @@ namespace vke_navmesh
         void Clear() { meshes.clear(); }
         vke_common::Result<ObstacleHandle> AddObstacle(uint32_t id, const NavObstacle &obstacle);
         vke_common::Result<void> RemoveObstacle(uint32_t id, ObstacleHandle handle);
+        vke_common::Result<void> SetLinkEnabled(uint32_t id, uint32_t linkId, bool enabled);
         bool MatchesAgent(uint32_t id, vke_common::AssetHandle agent) const;
         vke_common::Result<glm::vec3> SamplePosition(uint32_t id, const glm::vec3 &position, const glm::vec3 &extent, const dtQueryFilter &filter = {});
         vke_common::Result<NavPath> FindPath(uint32_t id, const glm::vec3 &start, const glm::vec3 &end, const glm::vec3 &extent, const dtQueryFilter &filter = {});

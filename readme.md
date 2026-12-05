@@ -111,6 +111,8 @@ Or launch the editor with your project's config:
   - [x] spot light shadows
   - [ ] point light shadows
   - [ ] anti-aliasing
+  - [ ] mesh LOD
+  - [ ] decal
   - [ ] baked irradiance probes
   - [ ] baked reflection probes
 - **UI**
@@ -130,8 +132,10 @@ Or launch the editor with your project's config:
   - [x] rigidbody
   - [x] collision detection
   - [x] spatial queries
+  - [x] collision layers and filtering
   - [x] character controller
   - [x] constraints
+  - [ ] ragdoll and animation integration
 - **Animation**:
   - [x] animation sampling
   - [x] GPU skinning
@@ -162,7 +166,9 @@ Or launch the editor with your project's config:
   - [x] updatable tile cache
   - [x] dynamic obstacles
   - [x] navigation areas, traversal costs and query filters
-  - [ ] off-mesh links
+  - [x] off-mesh links
+  - [ ] crowd navigation
+  - [ ] agent path following
 - **Particles**
   - [ ] particle simulation & rendering
 - **Editor**:

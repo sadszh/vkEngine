@@ -14,7 +14,7 @@
 namespace vke_navmesh
 {
     inline constexpr uint32_t NavMeshFileMagic = 0x4E4D4B56; // "VKMN"
-    inline constexpr uint32_t NavMeshFileVersion = 4;
+    inline constexpr uint32_t NavMeshFileVersion = 5;
     inline constexpr uint32_t MaxNavMeshTiles = 1u << 16;
     inline constexpr uint32_t MaxNavMeshTileBytes = 64u << 20;
 
@@ -169,10 +169,32 @@ namespace vke_navmesh
         bool operator==(const NavSurfaceInfo &) const = default;
     };
 
+    struct NavOffMeshLink
+    {
+        uint32_t id = 1;
+        glm::vec3 start{0};
+        glm::vec3 end{0, 0, 1};
+        float radius = 0.5f; // World-space horizontal attachment tolerance.
+        NavSurfaceInfo surface;
+        bool bidirectional = true;
+        bool enabled = true;
+
+        vke_common::Result<void> Validate() const
+        {
+            if (!id || !std::isfinite(radius) || radius <= 0 || surface.area >= 64)
+                return std::unexpected("link requires a nonzero ID, positive finite radius and area in [0, 63]");
+            for (int i = 0; i < 3; ++i)
+                if (!std::isfinite(start[i]) || !std::isfinite(end[i]))
+                    return std::unexpected("link endpoints must be finite");
+            return {};
+        }
+    };
+
     struct NavMeshGeometry
     {
         std::vector<glm::vec3> triangles;
         std::vector<NavSurfaceInfo> surfaceInfos;
+        std::vector<NavOffMeshLink> links;
     };
 
     struct NavMeshTile
@@ -183,6 +205,7 @@ namespace vke_navmesh
         std::vector<unsigned char> data;
         std::vector<unsigned char> cacheData;
         std::vector<NavSurfaceInfo> cacheSurfaceInfos;
+        std::vector<NavOffMeshLink> links;
     };
 
     struct NavMeshTilesData

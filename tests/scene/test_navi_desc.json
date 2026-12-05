@@ -17,26 +17,320 @@
     "path": "tests/navigation/test_navi.navmesh",
     "settings": {
       "boundsMax": [
-        16.0,
-        4.0,
-        8.0
+        20,
+        4,
+        10
       ],
       "boundsMin": [
-        -16.0,
-        -2.0,
-        -8.0
+        -18,
+        -2,
+        -10
       ],
-      "cellHeight": 0.20000000298023224,
-      "cellSize": 0.25,
+      "cellHeight": 0.2,
+      "cellSize": 0.3,
       "detailSampleDistance": 1.7999999523162842,
       "detailSampleMaxError": 0.20000000298023224,
       "maxEdgeLength": 12.0,
       "maxSimplificationError": 0.38999998569488525,
       "maxVertsPerPoly": 6,
-      "mergeRegionArea": 0.0,
-      "minRegionArea": 0.0,
-      "tileSize": 32
+      "mergeRegionArea": 36,
+      "minRegionArea": 5.76,
+      "tileSize": 128
     },
     "type": 11
+  },
+  {
+    "type": 2,
+    "id": 2100,
+    "name": "Navigation colors",
+    "path": "tests/shader/material_constant_vert.spv",
+    "fragPath": "tests/shader/material_constant_frag.spv"
+  },
+  {
+    "type": 4,
+    "id": 2100,
+    "name": "Walk blue",
+    "path": "",
+    "shader": 2100,
+    "textures": [],
+    "bindingInfos": [],
+    "pushConstantInfos": [
+      {
+        "name": "baseColor",
+        "offset": 64,
+        "component_cnt": 4,
+        "component_type": "float",
+        "data": [
+          0.04,
+          0.23,
+          0.6,
+          1
+        ]
+      },
+      {
+        "name": "metallic",
+        "offset": 80,
+        "component_cnt": 1,
+        "component_type": "float",
+        "data": [
+          0
+        ]
+      },
+      {
+        "name": "roughness",
+        "offset": 84,
+        "component_cnt": 1,
+        "component_type": "float",
+        "data": [
+          0.8
+        ]
+      }
+    ]
+  },
+  {
+    "type": 4,
+    "id": 2101,
+    "name": "Cost amber",
+    "path": "",
+    "shader": 2100,
+    "textures": [],
+    "bindingInfos": [],
+    "pushConstantInfos": [
+      {
+        "name": "baseColor",
+        "offset": 64,
+        "component_cnt": 4,
+        "component_type": "float",
+        "data": [
+          0.85,
+          0.4,
+          0.025,
+          1
+        ]
+      },
+      {
+        "name": "metallic",
+        "offset": 80,
+        "component_cnt": 1,
+        "component_type": "float",
+        "data": [
+          0
+        ]
+      },
+      {
+        "name": "roughness",
+        "offset": 84,
+        "component_cnt": 1,
+        "component_type": "float",
+        "data": [
+          0.8
+        ]
+      }
+    ]
+  },
+  {
+    "type": 4,
+    "id": 2102,
+    "name": "Restricted purple",
+    "path": "",
+    "shader": 2100,
+    "textures": [],
+    "bindingInfos": [],
+    "pushConstantInfos": [
+      {
+        "name": "baseColor",
+        "offset": 64,
+        "component_cnt": 4,
+        "component_type": "float",
+        "data": [
+          0.45,
+          0.07,
+          0.7,
+          1
+        ]
+      },
+      {
+        "name": "metallic",
+        "offset": 80,
+        "component_cnt": 1,
+        "component_type": "float",
+        "data": [
+          0
+        ]
+      },
+      {
+        "name": "roughness",
+        "offset": 84,
+        "component_cnt": 1,
+        "component_type": "float",
+        "data": [
+          0.8
+        ]
+      }
+    ]
+  },
+  {
+    "type": 4,
+    "id": 2103,
+    "name": "Island cyan",
+    "path": "",
+    "shader": 2100,
+    "textures": [],
+    "bindingInfos": [],
+    "pushConstantInfos": [
+      {
+        "name": "baseColor",
+        "offset": 64,
+        "component_cnt": 4,
+        "component_type": "float",
+        "data": [
+          0.025,
+          0.58,
+          0.55,
+          1
+        ]
+      },
+      {
+        "name": "metallic",
+        "offset": 80,
+        "component_cnt": 1,
+        "component_type": "float",
+        "data": [
+          0
+        ]
+      },
+      {
+        "name": "roughness",
+        "offset": 84,
+        "component_cnt": 1,
+        "component_type": "float",
+        "data": [
+          0.8
+        ]
+      }
+    ]
+  },
+  {
+    "type": 4,
+    "id": 2104,
+    "name": "Obstacle red",
+    "path": "",
+    "shader": 2100,
+    "textures": [],
+    "bindingInfos": [],
+    "pushConstantInfos": [
+      {
+        "name": "baseColor",
+        "offset": 64,
+        "component_cnt": 4,
+        "component_type": "float",
+        "data": [
+          0.8,
+          0.035,
+          0.02,
+          1
+        ]
+      },
+      {
+        "name": "metallic",
+        "offset": 80,
+        "component_cnt": 1,
+        "component_type": "float",
+        "data": [
+          0
+        ]
+      },
+      {
+        "name": "roughness",
+        "offset": 84,
+        "component_cnt": 1,
+        "component_type": "float",
+        "data": [
+          0.8
+        ]
+      }
+    ]
+  },
+  {
+    "type": 4,
+    "id": 2105,
+    "name": "Link pink",
+    "path": "",
+    "shader": 2100,
+    "textures": [],
+    "bindingInfos": [],
+    "pushConstantInfos": [
+      {
+        "name": "baseColor",
+        "offset": 64,
+        "component_cnt": 4,
+        "component_type": "float",
+        "data": [
+          0.95,
+          0.06,
+          0.38,
+          1
+        ]
+      },
+      {
+        "name": "metallic",
+        "offset": 80,
+        "component_cnt": 1,
+        "component_type": "float",
+        "data": [
+          0
+        ]
+      },
+      {
+        "name": "roughness",
+        "offset": 84,
+        "component_cnt": 1,
+        "component_type": "float",
+        "data": [
+          0.8
+        ]
+      }
+    ]
+  },
+  {
+    "type": 4,
+    "id": 2106,
+    "name": "Agent white",
+    "path": "",
+    "shader": 2100,
+    "textures": [],
+    "bindingInfos": [],
+    "pushConstantInfos": [
+      {
+        "name": "baseColor",
+        "offset": 64,
+        "component_cnt": 4,
+        "component_type": "float",
+        "data": [
+          0.95,
+          0.95,
+          0.95,
+          1
+        ]
+      },
+      {
+        "name": "metallic",
+        "offset": 80,
+        "component_cnt": 1,
+        "component_type": "float",
+        "data": [
+          0
+        ]
+      },
+      {
+        "name": "roughness",
+        "offset": 84,
+        "component_cnt": 1,
+        "component_type": "float",
+        "data": [
+          0.8
+        ]
+      }
+    ]
   }
 ]

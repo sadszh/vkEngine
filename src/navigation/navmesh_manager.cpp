@@ -81,6 +81,10 @@ namespace vke_navmesh
             if (entry.agent != agent || expected != settings)
                 return fail("navmesh resources require matching agent, build settings and vertical bounds");
         }
+        for (const auto &tile : data.tiles)
+            for (const auto &link : tile.links)
+                if (entry.links.contains(link.id))
+                    return fail("off-mesh link ID is already registered");
         NavMeshState::Registration registration;
         const bool hadCache = bool(entry.tileCache);
         auto rollback = [&]()
@@ -117,6 +121,13 @@ namespace vke_navmesh
                 return fail("cannot register navigation tile");
             }
             registration.tiles.push_back({tile.x, tile.y, tile.layer});
+            if (!tile.links.empty())
+            {
+                const NavTileKey key{tile.x, tile.y, tile.layer};
+                entry.linksByTile.emplace(key, tile.links);
+                for (size_t i = 0; i < tile.links.size(); ++i)
+                    entry.links.emplace(tile.links[i].id, NavMeshState::LinkLocation{key, i});
+            }
             if (!tile.cacheData.empty())
             {
                 const auto *layer = reinterpret_cast<const dtTileCacheLayerHeader *>(tile.cacheData.data());
@@ -128,6 +139,7 @@ namespace vke_navmesh
                 if (!entry.tileCache)
                 {
                     entry.tileCache = std::make_unique<NavMeshTileCache>();
+                    entry.tileCache->process.linksByTile = &entry.linksByTile;
                     if (!entry.tileCache->Init(settings, header->walkableHeight, header->walkableRadius,
                                                header->walkableClimb, 4096))
                     {
@@ -182,6 +194,12 @@ namespace vke_navmesh
     {
         for (const auto &tile : registration.tiles)
         {
+            if (auto found = linksByTile.find({tile.x, tile.y, tile.layer}); found != linksByTile.end())
+            {
+                for (const auto &link : found->second)
+                    links.erase(link.id);
+                linksByTile.erase(found);
+            }
             if (auto ref = mesh->getTileRefAt(tile.x, tile.y, tile.layer))
                 mesh->removeTile(ref, nullptr, nullptr);
             if (tile.cacheRef)
@@ -347,6 +365,29 @@ namespace vke_navmesh
         return result;
     }
 
+    Result<void> NavMeshManager::SetLinkEnabled(uint32_t id, uint32_t linkId, bool enabled)
+    {
+        auto found = meshes.find(id);
+        if (found == meshes.end())
+            return std::unexpected("navigation mesh is unavailable");
+        auto &state = found->second;
+        auto location = state.links.find(linkId);
+        if (location == state.links.end())
+            return std::unexpected("unknown off-mesh link ID");
+        auto &link = state.linksByTile.at(location->second.tile)[location->second.index];
+        link.enabled = enabled;
+        const auto &key = location->second.tile;
+        if (const auto *tile = state.mesh->getTileAt(key.X(), key.Y(), key.Layer()))
+            for (int i = 0; i < tile->header->offMeshConCount; ++i)
+                if (tile->offMeshCons[i].userId == linkId)
+                {
+                    state.mesh->setPolyFlags(state.mesh->getPolyRefBase(tile) | tile->offMeshCons[i].poly,
+                                             enabled ? link.surface.flags : 0);
+                    break;
+                }
+        return {};
+    }
+
     bool NavMeshManager::MatchesAgent(uint32_t id, vke_common::AssetHandle agent) const
     {
         auto it = meshes.find(id);
@@ -393,19 +434,72 @@ namespace vke_navmesh
         auto status = (*query)->findPath(*a, *b, glm::value_ptr(from), glm::value_ptr(to), &filter, corridor.data(), &count, MaxPath);
         if (dtStatusFailed(status) || !count)
             return std::unexpected("path search failed");
+        const auto *mesh = (*query)->getAttachedNavMesh();
+        auto isLink = [&](dtPolyRef ref)
+        {
+            const dtMeshTile *tile;
+            const dtPoly *poly;
+            mesh->getTileAndPolyByRefUnsafe(ref, &tile, &poly);
+            return poly->getType() == DT_POLYTYPE_OFFMESH_CONNECTION;
+        };
+        if (isLink(corridor[count - 1]))
+            --count;
         bool partial = corridor[count - 1] != *b || dtStatusDetail(status, DT_PARTIAL_RESULT | DT_BUFFER_TOO_SMALL | DT_OUT_OF_NODES);
         if (partial && dtStatusFailed((*query)->closestPointOnPoly(corridor[count - 1], glm::value_ptr(to), glm::value_ptr(to), nullptr)))
             return std::unexpected("cannot project partial path endpoint");
-        std::array<float, MaxPath * 3> points;
-        int pointCount = 0;
-        status = (*query)->findStraightPath(glm::value_ptr(from), glm::value_ptr(to), corridor.data(), count, points.data(), nullptr, nullptr, &pointCount, MaxPath);
-        if (dtStatusFailed(status))
-            return std::unexpected("cannot extract path points");
-        partial |= dtStatusDetail(status, DT_BUFFER_TOO_SMALL);
         NavPath result;
         result.status = partial ? PathStatus::Partial : PathStatus::Complete;
-        for (int i = 0; i < pointCount; ++i)
-            result.points.emplace_back(points[i * 3], points[i * 3 + 1], points[i * 3 + 2]);
+        std::array<float, MaxPath * 3> points;
+        auto appendGround = [&](const glm::vec3 &startPoint, const glm::vec3 &endPoint, int first, int length) -> Result<bool>
+        {
+            const int capacity = MaxPath - static_cast<int>(result.points.size());
+            if (capacity < 2)
+            {
+                result.status = PathStatus::Partial;
+                return false;
+            }
+            int pointCount = 0;
+            const auto straight = (*query)->findStraightPath(glm::value_ptr(startPoint), glm::value_ptr(endPoint),
+                                                             corridor.data() + first, length, points.data(), nullptr, nullptr, &pointCount, capacity);
+            if (dtStatusFailed(straight))
+                return std::unexpected("cannot extract path points");
+            for (int i = 0; i < pointCount; ++i)
+            {
+                glm::vec3 point(points[i * 3], points[i * 3 + 1], points[i * 3 + 2]);
+                if (result.points.empty() || result.points.back() != point)
+                    result.points.push_back(point);
+            }
+            if (dtStatusDetail(straight, DT_BUFFER_TOO_SMALL))
+            {
+                result.status = PathStatus::Partial;
+                return false;
+            }
+            return true;
+        };
+        int first = 0;
+        glm::vec3 segmentStart = from;
+        for (int i = 1; i < count; ++i)
+        {
+            if (!isLink(corridor[i]))
+                continue;
+            glm::vec3 entry, exit;
+            if (dtStatusFailed(mesh->getOffMeshConnectionPolyEndPoints(corridor[i - 1], corridor[i],
+                                                                       glm::value_ptr(entry), glm::value_ptr(exit))))
+                return std::unexpected("cannot resolve off-mesh endpoints");
+            auto appended = appendGround(segmentStart, entry, first, i - first);
+            if (!appended)
+                return std::unexpected(appended.error());
+            if (!*appended)
+                return result;
+            const uint32_t entryIndex = static_cast<uint32_t>(result.points.size() - 1);
+            result.points.push_back(exit);
+            result.traversals.push_back({mesh->getOffMeshConnectionByRef(corridor[i])->userId, entryIndex, entryIndex + 1});
+            first = i + 1;
+            segmentStart = exit;
+        }
+        auto appended = appendGround(segmentStart, to, first, count - first);
+        if (!appended)
+            return std::unexpected(appended.error());
         return result;
     }
 

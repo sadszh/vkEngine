@@ -26,6 +26,7 @@ namespace vkEngine.EngineCore
         NavMeshAgent = 17,
         NavMeshObstacle = 29,
         NavMeshSurface = 30,
+        NavMeshLink = 31,
         FixedJoint = 18,
         PointJoint = 19,
         HingeJoint = 20,

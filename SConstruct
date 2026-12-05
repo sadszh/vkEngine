@@ -205,6 +205,7 @@ commonsrc = (
         "./third_party/vma/vma.cpp",
         "./third_party/miniaudio/miniaudio.c",
         "./src/interop/native.cpp",
+        "./src/interop/navigation.cpp",
         "./src/interop/light.cpp",
         "./src/interop/ui.cpp",
         "./src/interop/physics.cpp",

@@ -38,20 +38,50 @@ namespace vkEngine.EngineCore
             call(reference, flags);
         }
 
-        internal static int FindPath(uint id, NVec3* start, NVec3* end, NVec3* extent, NVec3* points, int capacity, int* count, NativeReferenceHandle? reference)
+        internal static int GetPathStatus(NativeReferenceHandle reference)
         {
-            if (reference is null)
-                return NativeFunctionRegistry.Functions.NavFindPath(id, start, end, extent, points, capacity, count, 0);
-            var call = (delegate* unmanaged[Cdecl]<uint, NVec3*, NVec3*, NVec3*, NVec3*, int, int*, NativeReferenceHandle, int>)NativeFunctionRegistry.Functions.NavFindPath;
-            return call(id, start, end, extent, points, capacity, count, reference);
+            var call = (delegate* unmanaged[Cdecl]<NativeReferenceHandle, int>)NativeFunctionRegistry.Functions.GetNavPathStatus;
+            return call(reference);
         }
 
-        internal static int AgentFindPath(uint entity, NVec3* end, NVec3* extent, NVec3* points, int capacity, int* count, NativeReferenceHandle? reference)
+        internal static int GetPathPointCount(NativeReferenceHandle reference)
+        {
+            var call = (delegate* unmanaged[Cdecl]<NativeReferenceHandle, int>)NativeFunctionRegistry.Functions.GetNavPathPointCount;
+            return call(reference);
+        }
+
+        internal static void GetPathPoint(NativeReferenceHandle reference, uint index, NVec3* point)
+        {
+            var call = (delegate* unmanaged[Cdecl]<NativeReferenceHandle, uint, NVec3*, void>)NativeFunctionRegistry.Functions.GetNavPathPoint;
+            call(reference, index, point);
+        }
+
+        internal static int GetPathTraversalCount(NativeReferenceHandle reference)
+        {
+            var call = (delegate* unmanaged[Cdecl]<NativeReferenceHandle, int>)NativeFunctionRegistry.Functions.GetNavPathTraversalCount;
+            return call(reference);
+        }
+
+        internal static void GetPathTraversal(NativeReferenceHandle reference, uint index, NavLinkTraversal* traversal)
+        {
+            var call = (delegate* unmanaged[Cdecl]<NativeReferenceHandle, uint, NavLinkTraversal*, void>)NativeFunctionRegistry.Functions.GetNavPathTraversal;
+            call(reference, index, traversal);
+        }
+
+        internal static nint FindPath(uint id, NVec3* start, NVec3* end, NVec3* extent, NativeReferenceHandle? reference)
         {
             if (reference is null)
-                return NativeFunctionRegistry.Functions.NavAgentFindPath(entity, end, extent, points, capacity, count, 0);
-            var call = (delegate* unmanaged[Cdecl]<uint, NVec3*, NVec3*, NVec3*, int, int*, NativeReferenceHandle, int>)NativeFunctionRegistry.Functions.NavAgentFindPath;
-            return call(entity, end, extent, points, capacity, count, reference);
+                return NativeFunctionRegistry.Functions.NavFindPath(id, start, end, extent, 0);
+            var call = (delegate* unmanaged[Cdecl]<uint, NVec3*, NVec3*, NVec3*, NativeReferenceHandle, nint>)NativeFunctionRegistry.Functions.NavFindPath;
+            return call(id, start, end, extent, reference);
+        }
+
+        internal static nint AgentFindPath(uint entity, NVec3* end, NVec3* extent, NativeReferenceHandle? reference)
+        {
+            if (reference is null)
+                return NativeFunctionRegistry.Functions.NavAgentFindPath(entity, end, extent, 0);
+            var call = (delegate* unmanaged[Cdecl]<uint, NVec3*, NVec3*, NativeReferenceHandle, nint>)NativeFunctionRegistry.Functions.NavAgentFindPath;
+            return call(entity, end, extent, reference);
         }
 
         internal static int SamplePosition(uint id, NVec3* position, NVec3* extent, NVec3* point, NativeReferenceHandle? reference)

@@ -1,5 +1,5 @@
 {
-  "maxid": 10,
+  "maxid": 27,
   "objects": [
     {
       "id": 1,
@@ -9,8 +9,8 @@
       "transform": {
         "pos": [
           0,
-          26,
-          23
+          38,
+          28
         ],
         "scl": [
           1,
@@ -18,17 +18,17 @@
           1
         ],
         "rot": [
-          -0.4,
+          -0.4509994245839732,
           0,
           0,
-          0.916515
+          0.8925242400209223
         ]
       },
       "components": [
         {
           "type": "camera",
           "id": 1,
-          "fov": 60,
+          "fov": 55,
           "width": 1920,
           "height": 1080,
           "near": 0.1,
@@ -38,19 +38,19 @@
     },
     {
       "id": 2,
-      "name": "Main floor",
+      "name": "Blue - west plaza",
       "parent": 0,
       "static": true,
       "transform": {
         "pos": [
-          0,
-          -0.2,
-          0
+          -14.0,
+          -0.3,
+          0.0
         ],
         "scl": [
-          16,
-          0.2,
-          8
+          4.0,
+          0.3,
+          10.0
         ],
         "rot": [
           0,
@@ -62,26 +62,31 @@
       "components": [
         {
           "type": "renderableObject",
-          "material": 1,
-          "mesh": 2
+          "mesh": 2,
+          "material": 2100
+        },
+        {
+          "type": "navMeshSurface",
+          "area": 0,
+          "flags": 1
         }
       ]
     },
     {
       "id": 3,
-      "name": "Navigation obstacle",
+      "name": "Blue - east plaza",
       "parent": 0,
-      "static": false,
+      "static": true,
       "transform": {
         "pos": [
-          0,
-          1,
-          0
+          4.0,
+          -0.3,
+          0.0
         ],
         "scl": [
-          1,
-          1,
-          3
+          4.0,
+          0.3,
+          10.0
         ],
         "rot": [
           0,
@@ -93,8 +98,224 @@
       "components": [
         {
           "type": "renderableObject",
-          "material": 1,
-          "mesh": 2
+          "mesh": 2,
+          "material": 2100
+        },
+        {
+          "type": "navMeshSurface",
+          "area": 0,
+          "flags": 1
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "name": "Blue - north detour",
+      "parent": 0,
+      "static": true,
+      "transform": {
+        "pos": [
+          -5.0,
+          -0.3,
+          -6.5
+        ],
+        "scl": [
+          5.0,
+          0.3,
+          3.5
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2100
+        },
+        {
+          "type": "navMeshSurface",
+          "area": 0,
+          "flags": 1
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "name": "Amber - expensive terrain",
+      "parent": 0,
+      "static": true,
+      "transform": {
+        "pos": [
+          -5.0,
+          -0.3,
+          0.0
+        ],
+        "scl": [
+          5.0,
+          0.3,
+          3.0
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2101
+        },
+        {
+          "type": "navMeshSurface",
+          "area": 1,
+          "flags": 1
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "name": "Purple - restricted shortcut",
+      "parent": 0,
+      "static": true,
+      "transform": {
+        "pos": [
+          -5.0,
+          -0.3,
+          5.0
+        ],
+        "scl": [
+          5.0,
+          0.3,
+          2.0
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2102
+        },
+        {
+          "type": "navMeshSurface",
+          "area": 2,
+          "flags": 2
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "name": "Blue - south bypass",
+      "parent": 0,
+      "static": true,
+      "transform": {
+        "pos": [
+          -5.0,
+          -0.3,
+          8.5
+        ],
+        "scl": [
+          5.0,
+          0.3,
+          1.5
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2100
+        },
+        {
+          "type": "navMeshSurface",
+          "area": 0,
+          "flags": 1
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "name": "Cyan - off-mesh island",
+      "parent": 0,
+      "static": true,
+      "transform": {
+        "pos": [
+          16.0,
+          -0.3,
+          0.0
+        ],
+        "scl": [
+          4.0,
+          0.3,
+          4.0
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2103
+        },
+        {
+          "type": "navMeshSurface",
+          "area": 4,
+          "flags": 1
+        }
+      ]
+    },
+    {
+      "id": 9,
+      "name": "Red - dynamic obstacle",
+      "parent": 0,
+      "static": false,
+      "transform": {
+        "pos": [
+          -5,
+          1,
+          8
+        ],
+        "scl": [
+          1,
+          1,
+          1.4
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2104
         },
         {
           "type": "navMeshObstacle",
@@ -109,71 +330,8 @@
             1,
             1,
             1
-          ]
-        },
-        {
-          "type": "canvas",
-          "mode": "screenSpace",
-          "referenceResolution": [
-            1920,
-            1080
           ],
-          "sortOrder": 10,
-          "children": [
-            {
-              "type": "uiImage",
-              "name": "HelpBackground",
-              "rectTransform": {
-                "offsetMin": [
-                  16,
-                  16
-                ],
-                "offsetMax": [
-                  850,
-                  152
-                ],
-                "pivot": [
-                  0,
-                  0
-                ]
-              },
-              "texture": 0,
-              "color": [
-                0.02,
-                0.03,
-                0.05,
-                0.9
-              ],
-              "children": []
-            },
-            {
-              "type": "uiText",
-              "name": "ObstacleStatus",
-              "rectTransform": {
-                "offsetMin": [
-                  32,
-                  28
-                ],
-                "offsetMax": [
-                  830,
-                  140
-                ],
-                "pivot": [
-                  0,
-                  0
-                ]
-              },
-              "text": "Obstacle: ON",
-              "fontSize": 28,
-              "color": [
-                1,
-                1,
-                1,
-                1
-              ],
-              "children": []
-            }
-          ]
+          "enabled": true
         },
         {
           "type": "script",
@@ -183,15 +341,464 @@
       ]
     },
     {
-      "id": 5,
+      "id": 10,
+      "name": "Jump link 701",
+      "parent": 0,
+      "static": true,
+      "transform": {
+        "pos": [
+          0,
+          0,
+          0
+        ],
+        "scl": [
+          1,
+          1,
+          1
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "navMeshLink",
+          "navMeshId": 7,
+          "linkId": 701,
+          "start": [
+            6,
+            0,
+            0
+          ],
+          "end": [
+            14,
+            0,
+            0
+          ],
+          "radius": 0.7,
+          "bidirectional": true,
+          "enabled": true,
+          "area": 3,
+          "flags": 4
+        }
+      ]
+    },
+    {
+      "id": 11,
+      "name": "Magenta - jump landing pad",
+      "parent": 0,
+      "static": false,
+      "transform": {
+        "pos": [
+          6,
+          0.04,
+          0
+        ],
+        "scl": [
+          0.65,
+          0.04,
+          0.65
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2105
+        }
+      ]
+    },
+    {
+      "id": 12,
+      "name": "Magenta - jump landing pad",
+      "parent": 0,
+      "static": false,
+      "transform": {
+        "pos": [
+          14,
+          0.04,
+          0
+        ],
+        "scl": [
+          0.65,
+          0.04,
+          0.65
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2105
+        }
+      ]
+    },
+    {
+      "id": 13,
+      "name": "Jump arc marker",
+      "parent": 0,
+      "static": false,
+      "transform": {
+        "pos": [
+          6.666666666666667,
+          0.5176380902050415,
+          0
+        ],
+        "scl": [
+          0.08,
+          0.08,
+          0.08
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2105
+        }
+      ]
+    },
+    {
+      "id": 14,
+      "name": "Jump arc marker",
+      "parent": 0,
+      "static": false,
+      "transform": {
+        "pos": [
+          7.333333333333333,
+          0.9999999999999999,
+          0
+        ],
+        "scl": [
+          0.08,
+          0.08,
+          0.08
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2105
+        }
+      ]
+    },
+    {
+      "id": 15,
+      "name": "Jump arc marker",
+      "parent": 0,
+      "static": false,
+      "transform": {
+        "pos": [
+          8.0,
+          1.4142135623730951,
+          0
+        ],
+        "scl": [
+          0.08,
+          0.08,
+          0.08
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2105
+        }
+      ]
+    },
+    {
+      "id": 16,
+      "name": "Jump arc marker",
+      "parent": 0,
+      "static": false,
+      "transform": {
+        "pos": [
+          8.666666666666666,
+          1.7320508075688772,
+          0
+        ],
+        "scl": [
+          0.08,
+          0.08,
+          0.08
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2105
+        }
+      ]
+    },
+    {
+      "id": 17,
+      "name": "Jump arc marker",
+      "parent": 0,
+      "static": false,
+      "transform": {
+        "pos": [
+          9.333333333333334,
+          1.9318516525781366,
+          0
+        ],
+        "scl": [
+          0.08,
+          0.08,
+          0.08
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2105
+        }
+      ]
+    },
+    {
+      "id": 18,
+      "name": "Jump arc marker",
+      "parent": 0,
+      "static": false,
+      "transform": {
+        "pos": [
+          10.0,
+          2.0,
+          0
+        ],
+        "scl": [
+          0.08,
+          0.08,
+          0.08
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2105
+        }
+      ]
+    },
+    {
+      "id": 19,
+      "name": "Jump arc marker",
+      "parent": 0,
+      "static": false,
+      "transform": {
+        "pos": [
+          10.666666666666668,
+          1.9318516525781366,
+          0
+        ],
+        "scl": [
+          0.08,
+          0.08,
+          0.08
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2105
+        }
+      ]
+    },
+    {
+      "id": 20,
+      "name": "Jump arc marker",
+      "parent": 0,
+      "static": false,
+      "transform": {
+        "pos": [
+          11.333333333333332,
+          1.7320508075688774,
+          0
+        ],
+        "scl": [
+          0.08,
+          0.08,
+          0.08
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2105
+        }
+      ]
+    },
+    {
+      "id": 21,
+      "name": "Jump arc marker",
+      "parent": 0,
+      "static": false,
+      "transform": {
+        "pos": [
+          12.0,
+          1.4142135623730951,
+          0
+        ],
+        "scl": [
+          0.08,
+          0.08,
+          0.08
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2105
+        }
+      ]
+    },
+    {
+      "id": 22,
+      "name": "Jump arc marker",
+      "parent": 0,
+      "static": false,
+      "transform": {
+        "pos": [
+          12.666666666666668,
+          0.9999999999999999,
+          0
+        ],
+        "scl": [
+          0.08,
+          0.08,
+          0.08
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2105
+        }
+      ]
+    },
+    {
+      "id": 23,
+      "name": "Jump arc marker",
+      "parent": 0,
+      "static": false,
+      "transform": {
+        "pos": [
+          13.333333333333332,
+          0.517638090205042,
+          0
+        ],
+        "scl": [
+          0.08,
+          0.08,
+          0.08
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2105
+        }
+      ]
+    },
+    {
+      "id": 24,
       "name": "Agent",
       "parent": 0,
       "static": false,
       "transform": {
         "pos": [
-          -12,
-          0,
-          0
+          -15,
+          0.6,
+          8
         ],
         "scl": [
           0.35,
@@ -208,13 +815,346 @@
       "components": [
         {
           "type": "renderableObject",
-          "material": 1,
-          "mesh": 2
+          "mesh": 2,
+          "material": 2106
         },
         {
           "type": "navMeshAgent",
           "agentConfig": 2001,
           "navMeshId": 7
+        },
+        {
+          "type": "canvas",
+          "mode": "screenSpace",
+          "referenceResolution": [
+            1920,
+            1080
+          ],
+          "sortOrder": 10,
+          "children": [
+            {
+              "type": "uiImage",
+              "name": "Panel",
+              "rectTransform": {
+                "offsetMin": [
+                  20,
+                  20
+                ],
+                "offsetMax": [
+                  1900,
+                  200
+                ],
+                "pivot": [
+                  0,
+                  0
+                ]
+              },
+              "texture": 0,
+              "color": [
+                0.015,
+                0.025,
+                0.045,
+                0.93
+              ],
+              "children": []
+            },
+            {
+              "type": "uiText",
+              "name": "Title",
+              "rectTransform": {
+                "offsetMin": [
+                  40,
+                  30
+                ],
+                "offsetMax": [
+                  1850,
+                  70
+                ],
+                "pivot": [
+                  0,
+                  0
+                ]
+              },
+              "text": "NAVIGATION LAB    1 Ground + obstacle    2 Area cost    3 Flags    4 Off-mesh",
+              "fontSize": 28,
+              "color": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "children": []
+            },
+            {
+              "type": "uiText",
+              "name": "Controls",
+              "rectTransform": {
+                "offsetMin": [
+                  40,
+                  72
+                ],
+                "offsetMax": [
+                  1850,
+                  107
+                ],
+                "pivot": [
+                  0,
+                  0
+                ]
+              },
+              "text": "O obstacle | C amber cost | F purple access | L link | R replay | Space pause | Click destination | Esc exit",
+              "fontSize": 23,
+              "color": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "children": []
+            },
+            {
+              "type": "uiText",
+              "name": "Status",
+              "rectTransform": {
+                "offsetMin": [
+                  40,
+                  111
+                ],
+                "offsetMax": [
+                  1850,
+                  183
+                ],
+                "pivot": [
+                  0,
+                  0
+                ]
+              },
+              "text": "Loading navigation...",
+              "fontSize": 23,
+              "color": [
+                1,
+                1,
+                1,
+                1
+              ],
+              "children": []
+            },
+            {
+              "type": "uiImage",
+              "name": "LegendPanel",
+              "rectTransform": {
+                "offsetMin": [
+                  20,
+                  998
+                ],
+                "offsetMax": [
+                  1900,
+                  1060
+                ],
+                "pivot": [
+                  0,
+                  0
+                ]
+              },
+              "texture": 0,
+              "color": [
+                0.015,
+                0.025,
+                0.045,
+                0.93
+              ],
+              "children": []
+            },
+            {
+              "type": "uiText",
+              "name": "Legend0",
+              "rectTransform": {
+                "offsetMin": [
+                  40,
+                  1015
+                ],
+                "offsetMax": [
+                  295,
+                  1050
+                ],
+                "pivot": [
+                  0,
+                  0
+                ]
+              },
+              "text": "BLUE: walk",
+              "fontSize": 23,
+              "color": [
+                0.15,
+                0.48,
+                0.95,
+                1
+              ],
+              "children": []
+            },
+            {
+              "type": "uiText",
+              "name": "Legend1",
+              "rectTransform": {
+                "offsetMin": [
+                  300,
+                  1015
+                ],
+                "offsetMax": [
+                  555,
+                  1050
+                ],
+                "pivot": [
+                  0,
+                  0
+                ]
+              },
+              "text": "AMBER: cost",
+              "fontSize": 23,
+              "color": [
+                1,
+                0.64,
+                0.12,
+                1
+              ],
+              "children": []
+            },
+            {
+              "type": "uiText",
+              "name": "Legend2",
+              "rectTransform": {
+                "offsetMin": [
+                  560,
+                  1015
+                ],
+                "offsetMax": [
+                  815,
+                  1050
+                ],
+                "pivot": [
+                  0,
+                  0
+                ]
+              },
+              "text": "PURPLE: filter",
+              "fontSize": 23,
+              "color": [
+                0.73,
+                0.33,
+                0.95,
+                1
+              ],
+              "children": []
+            },
+            {
+              "type": "uiText",
+              "name": "Legend3",
+              "rectTransform": {
+                "offsetMin": [
+                  820,
+                  1015
+                ],
+                "offsetMax": [
+                  1075,
+                  1050
+                ],
+                "pivot": [
+                  0,
+                  0
+                ]
+              },
+              "text": "CYAN: island",
+              "fontSize": 23,
+              "color": [
+                0.1,
+                0.9,
+                0.85,
+                1
+              ],
+              "children": []
+            },
+            {
+              "type": "uiText",
+              "name": "Legend4",
+              "rectTransform": {
+                "offsetMin": [
+                  1080,
+                  1015
+                ],
+                "offsetMax": [
+                  1335,
+                  1050
+                ],
+                "pivot": [
+                  0,
+                  0
+                ]
+              },
+              "text": "RED: obstacle",
+              "fontSize": 23,
+              "color": [
+                1,
+                0.24,
+                0.18,
+                1
+              ],
+              "children": []
+            },
+            {
+              "type": "uiText",
+              "name": "Legend5",
+              "rectTransform": {
+                "offsetMin": [
+                  1340,
+                  1015
+                ],
+                "offsetMax": [
+                  1595,
+                  1050
+                ],
+                "pivot": [
+                  0,
+                  0
+                ]
+              },
+              "text": "PINK: jump",
+              "fontSize": 23,
+              "color": [
+                1,
+                0.3,
+                0.65,
+                1
+              ],
+              "children": []
+            },
+            {
+              "type": "uiText",
+              "name": "Legend6",
+              "rectTransform": {
+                "offsetMin": [
+                  1600,
+                  1015
+                ],
+                "offsetMax": [
+                  1855,
+                  1050
+                ],
+                "pivot": [
+                  0,
+                  0
+                ]
+              },
+              "text": "GREEN: path",
+              "fontSize": 23,
+              "color": [
+                0.3,
+                1,
+                0.35,
+                1
+              ],
+              "children": []
+            }
+          ]
         },
         {
           "type": "script",
@@ -224,7 +1164,7 @@
       ]
     },
     {
-      "id": 6,
+      "id": 25,
       "name": "Navigation mesh",
       "parent": 0,
       "static": true,
@@ -257,38 +1197,38 @@
           "collectSubtreeOnly": false,
           "updatable": true,
           "center": [
-            0,
+            1,
             1,
             0
           ],
           "halfExtent": [
-            16,
+            19,
             3,
-            8
+            10
           ]
         }
       ]
     },
     {
-      "id": 9,
-      "static": true,
-      "name": "sun_directional_light",
+      "id": 26,
+      "name": "Sun",
       "parent": 0,
+      "static": true,
       "transform": {
         "pos": [
-          0.0,
-          0.0,
-          0.0
+          0,
+          0,
+          0
         ],
         "scl": [
-          1.0,
-          1.0,
-          1.0
+          1,
+          1,
+          1
         ],
         "rot": [
           -0.6324555,
           0.3162278,
-          0.0,
+          0,
           0.7071068
         ]
       },
@@ -296,14 +1236,13 @@
         {
           "type": "directionalLight",
           "color": [
-            1.0,
+            1,
             0.96,
             0.9
           ],
           "intensity": 2.5
         }
-      ],
-      "children": []
+      ]
     }
   ]
 }

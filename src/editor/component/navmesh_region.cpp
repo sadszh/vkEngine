@@ -107,6 +107,28 @@ namespace vke_editor
         }
     }
 
+    void Editor::drawNavMeshLinkComponent()
+    {
+        auto *component = sceneManager->registry.try_get<vke_component::NavMeshLink>(selectedEntity);
+        if (!component || !ImGui::CollapsingHeader("NavMeshLink"))
+            return;
+        auto &data = component->data;
+        auto &link = data.link;
+        ImGui::InputScalar("Link NavMesh ID", ImGuiDataType_U32, &data.navMeshId);
+        ImGui::InputScalar("Link ID", ImGuiDataType_U32, &link.id);
+        ImGui::DragFloat3("Link start", &link.start.x, 0.1f);
+        ImGui::DragFloat3("Link end", &link.end.x, 0.1f);
+        ImGui::DragFloat("Attachment radius", &link.radius, 0.05f, 0.01f, 100.0f);
+        ImGui::Checkbox("Bidirectional", &link.bidirectional);
+        ImGui::Checkbox("Initially enabled", &link.enabled);
+        int area = link.surface.area, flags = link.surface.flags;
+        if (ImGui::InputInt("Link area", &area))
+            link.surface.area = static_cast<uint8_t>(std::clamp(area, 0, 63));
+        if (ImGui::InputInt("Link flags", &flags))
+            link.surface.flags = static_cast<uint16_t>(std::clamp(flags, 0, 65535));
+        ImGui::TextWrapped("Endpoints are local; radius is in world units. Use a unique nonzero ID within the NavMesh. Rebuild after editing.");
+    }
+
     void Editor::drawNavMeshSurfaceComponent()
     {
         auto *surface = sceneManager->registry.try_get<vke_component::NavMeshSurface>(selectedEntity);

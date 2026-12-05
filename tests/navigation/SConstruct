@@ -1,0 +1,30 @@
+# Run from the repository root: python -m SCons -f tests/navigation/SConstruct
+from pathlib import Path
+
+env = Environment(
+    CC="cl",
+    CXX="cl",
+    CCFLAGS=["/std:c++23preview", "/EHsc", "/O2", "/utf-8", "/MD"],
+    CPPPATH=["include", "third_party", "D:/VulkanSDK/Include"]
+    + [
+        "third_party/recast/" + part + "/Include"
+        for part in ["Recast", "Detour", "DetourTileCache"]
+    ],
+    CPPDEFINES=["JSON_NOEXCEPTION", "SPDLOG_NO_EXCEPTIONS", "RC_DISABLE_ASSERTS"],
+)
+sources = [
+    "tests/navigation/bake_test_navi.cpp",
+    "src/navigation/navmesh.cpp",
+    "src/navigation/navmesh_manager.cpp",
+    "src/logger.cpp",
+    "src/paths.cpp",
+]
+for part in ["Recast", "Detour", "DetourTileCache"]:
+    sources += sorted(
+        str(p) for p in Path("third_party/recast", part, "Source").glob("*.cpp")
+    )
+objects = [
+    env.Object("out/navitest/" + Path(source).stem + ".obj", source)
+    for source in sources
+]
+env.Program("out/test_navi_bake", objects, LIBS=["user32", "shell32"])

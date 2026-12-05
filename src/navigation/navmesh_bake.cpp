@@ -2,6 +2,7 @@
 #include <component/navmesh_obstacle.hpp>
 #include <component/navmesh_region.hpp>
 #include <component/navmesh_surface.hpp>
+#include <component/navmesh_link.hpp>
 #include <component/skeleton_animator.hpp>
 #include <scene.hpp>
 #include <asset/asset_manager.hpp>
@@ -74,8 +75,9 @@ namespace vke_navmesh
         }
     }
 
-    Result<NavMeshGeometry> CollectNavMeshGeometry(
-        const vke_common::SceneManager &scene, entt::entity root, const vke_render::AABB &bounds, bool collectSubtreeOnly)
+    static Result<NavMeshGeometry> collectNavMeshGeometry(
+        const vke_common::SceneManager &scene, entt::entity root, const vke_render::AABB &bounds,
+        bool collectSubtreeOnly, std::vector<entt::entity> &entities)
     {
         const entt::registry &registry = scene.registry;
         if (!registry.valid(root) || !registry.all_of<vke_common::GameObject, vke_common::Transform>(root))
@@ -170,7 +172,7 @@ namespace vke_navmesh
 
         if (collectSubtreeOnly)
         {
-            std::vector<entt::entity> entities{root};
+            entities.push_back(root);
             scene.transformSystem.CollectEntitySubtree(entities);
             collectEntities(entities);
         }
@@ -182,6 +184,28 @@ namespace vke_navmesh
         if (triangles.empty())
             return std::unexpected("navmesh region contains no bakeable geometry");
         return result;
+    }
+
+    template <typename Entities>
+    static void collectLinks(const vke_common::SceneManager &scene, const Entities &entities,
+                             uint32_t navMeshId, const vke_render::AABB &bounds, std::vector<NavOffMeshLink> &links)
+    {
+        for (const auto entity : entities)
+        {
+            if (scene.IsPendingDestroy(entity))
+                continue;
+            const auto *component = scene.registry.try_get<vke_component::NavMeshLink>(entity);
+            if (!component || component->data.navMeshId != navMeshId)
+                continue;
+            const auto &linkTransform = scene.registry.get<vke_common::Transform>(entity);
+            auto link = component->data.link;
+            link.start = glm::vec3(linkTransform.model * glm::vec4(link.start, 1));
+            link.end = glm::vec3(linkTransform.model * glm::vec4(link.end, 1));
+            if (glm::any(glm::lessThan(link.start, bounds.min)) ||
+                glm::any(glm::greaterThanEqual(link.start, bounds.max)))
+                continue;
+            links.push_back(link);
+        }
     }
 
     Result<NavMeshBakeResult> BakeNavMeshRegion(entt::entity regionEntity, vke_common::AssetHandle agentConfigHandle)
@@ -217,9 +241,16 @@ namespace vke_navmesh
             sampleBounds.min[axis] = std::floor(worldBounds.min[axis] / width) * width - border;
             sampleBounds.max[axis] = std::ceil(worldBounds.max[axis] / width) * width + border;
         }
-        auto triangles = CollectNavMeshGeometry(*scene, regionEntity, sampleBounds, region->collectSubtreeOnly);
+        std::vector<entt::entity> subtree;
+        auto triangles = collectNavMeshGeometry(*scene, regionEntity, sampleBounds, region->collectSubtreeOnly, subtree);
         if (!triangles)
             return std::unexpected(triangles.error());
+
+        if (region->collectSubtreeOnly)
+            collectLinks(*scene, subtree, region->navMeshId, worldBounds, triangles->links);
+        else
+            collectLinks(*scene, scene->registry.view<vke_component::NavMeshLink, vke_common::Transform>(),
+                         region->navMeshId, worldBounds, triangles->links);
 
         auto tiles = BuildNavMeshTiles(*triangles, result.settings, **agentConfig, region->updatable);
         if (!tiles)

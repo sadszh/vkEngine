@@ -1,12 +1,13 @@
 #pragma once
 #include <navigation/navmesh.hpp>
+#include <navigation/navmesh_links.hpp>
+#include <navigation/navmesh_tile_key.hpp>
 #include <DetourTileCache.h>
 #include <DetourTileCacheBuilder.h>
 #include <DetourNavMeshBuilder.h>
 #include <cstring>
 #include <memory>
 #include <map>
-#include <tuple>
 
 namespace vke_navmesh
 {
@@ -50,7 +51,9 @@ namespace vke_navmesh
 
     struct NavMeshCacheProcess final : dtTileCacheMeshProcess
     {
-        std::map<std::tuple<int, int, int>, std::vector<NavSurfaceInfo>> surfaceInfosByTile;
+        std::map<NavTileKey, std::vector<NavSurfaceInfo>> surfaceInfosByTile;
+        const NavLinksByTile *linksByTile = nullptr;
+        NavLinkBuildData linkBuildData;
 
         void process(dtNavMeshCreateParams *params, unsigned char *areas, unsigned short *flags) override
         {
@@ -61,6 +64,9 @@ namespace vke_navmesh
                 areas[i] = surfaceInfo.area;
                 flags[i] = surfaceInfo.flags;
             }
+            if (linksByTile)
+                if (auto found = linksByTile->find({params->tileX, params->tileY, params->tileLayer}); found != linksByTile->end())
+                    linkBuildData.Apply(*params, found->second);
         }
     };
 

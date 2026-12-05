@@ -298,12 +298,18 @@ namespace vkEngine.EngineCore
         public delegate* unmanaged[Cdecl]<nint, ushort, void> SetNavIncludeFlags;
         public delegate* unmanaged[Cdecl]<nint, ushort> GetNavExcludeFlags;
         public delegate* unmanaged[Cdecl]<nint, ushort, void> SetNavExcludeFlags;
-        public delegate* unmanaged[Cdecl]<UInt32, NVec3*, NVec3*, NVec3*, NVec3*, Int32, Int32*, nint, Int32> NavFindPath;
-        public delegate* unmanaged[Cdecl]<UInt32, NVec3*, NVec3*, NVec3*, Int32, Int32*, nint, Int32> NavAgentFindPath;
+        public delegate* unmanaged[Cdecl]<nint, int> GetNavPathStatus;
+        public delegate* unmanaged[Cdecl]<nint, int> GetNavPathPointCount;
+        public delegate* unmanaged[Cdecl]<nint, uint, NVec3*, void> GetNavPathPoint;
+        public delegate* unmanaged[Cdecl]<nint, int> GetNavPathTraversalCount;
+        public delegate* unmanaged[Cdecl]<nint, uint, NavLinkTraversal*, void> GetNavPathTraversal;
+        public delegate* unmanaged[Cdecl]<uint, NVec3*, NVec3*, NVec3*, nint, nint> NavFindPath;
+        public delegate* unmanaged[Cdecl]<uint, NVec3*, NVec3*, nint, nint> NavAgentFindPath;
         public delegate* unmanaged[Cdecl]<UInt32, NVec3*, NVec3*, NVec3*, nint, Int32> NavSamplePosition;
         public delegate* unmanaged[Cdecl]<UInt32, NVec3*, NVec3*, NVec3*, NVec3*, NVec3*, Int32*, nint, Int32> NavRaycast;
         public delegate* unmanaged[Cdecl]<UInt32, Int32, NVec3*, NVec3*, float, UInt64> NavAddObstacle;
         public delegate* unmanaged[Cdecl]<UInt32, UInt64, Int32> NavRemoveObstacle;
+        public delegate* unmanaged[Cdecl]<UInt32, UInt32, Int32, Int32> NavSetLinkEnabled;
         public delegate* unmanaged[Cdecl]<UInt32, Int32> NavGetObstacleEnabled;
         public delegate* unmanaged[Cdecl]<UInt32, Int32, Int32> NavSetObstacleEnabled;
     }

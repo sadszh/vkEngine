@@ -63,6 +63,32 @@ namespace vke_editor
         }
     }
 
+    void extractNavMeshLinkLines(const vke_common::SceneManager &scene, entt::entity entity,
+                                 std::vector<glm::vec3> &lines)
+    {
+        if (entity == entt::null || scene.IsPendingDestroy(entity))
+            return;
+        const auto *component = scene.registry.try_get<vke_component::NavMeshLink>(entity);
+        const auto *transform = scene.registry.try_get<vke_common::Transform>(entity);
+        if (!component || !transform)
+            return;
+        const auto &link = component->data.link;
+        const glm::vec3 start(transform->model * glm::vec4(link.start, 1));
+        const glm::vec3 end(transform->model * glm::vec4(link.end, 1));
+        appendCircle(start, {link.radius, 0, 0}, {0, 0, link.radius}, lines);
+        appendCircle(end, {link.radius, 0, 0}, {0, 0, link.radius}, lines);
+        lines.insert(lines.end(), {start, end});
+        const float distance = glm::length(end - start);
+        if (distance <= 0)
+            return;
+        const auto direction = (end - start) / distance;
+        const auto side = perpendicular(direction) * std::min(0.2f, distance * 0.1f);
+        const auto arrow = direction * std::min(0.4f, distance * 0.2f);
+        lines.insert(lines.end(), {end, end - arrow + side, end, end - arrow - side});
+        if (link.bidirectional)
+            lines.insert(lines.end(), {start, start + arrow + side, start, start + arrow - side});
+    }
+
     void extractLightLines(const vke_common::SceneManager &scene, const vke_render::LightManager &lights,
                            entt::entity entity, std::vector<glm::vec3> &lines)
     {

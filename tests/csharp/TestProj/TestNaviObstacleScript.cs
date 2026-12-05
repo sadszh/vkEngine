@@ -3,26 +3,35 @@ namespace TestProj;
 
 public sealed class TestNaviObstacleScript(uint entity) : EntityScript(entity)
 {
+    public static bool Active { get; private set; } = true;
     private NavMeshObstacle obstacle = null!;
-    private UIText status = null!;
+    private Transform transform = null!;
+    private NVec3 position;
 
     public override void Start()
     {
         obstacle = GetComponent<NavMeshObstacle>()!;
-        status = (UIText)GetComponent<Canvas>()!.Find("ObstacleStatus")!;
-        RefreshStatus();
+        transform = GetComponent<Transform>()!;
+        position = transform.LocalPosition;
+        Active = obstacle.Enabled;
     }
 
     public override void Update()
     {
         if (!Input.IsKeyPressed(KeyCode.O)) return;
-        obstacle.Enabled = !obstacle.Enabled;
-        RefreshStatus();
+        Active = !Active;
+        // Move the visible block with its navigation state; restore before inserting it.
+        if (Active)
+        {
+            transform.LocalPosition = position;
+            obstacle.Enabled = true;
+        }
+        else
+        {
+            obstacle.Enabled = false;
+            transform.LocalPosition = position + new NVec3(0, -6, 0);
+        }
     }
 
-    private void RefreshStatus()
-    {
-        status.Text = $"Obstacle: {(obstacle.Enabled ? "ON - walk around" : "OFF - walk through")}\n"
-            + "O: toggle obstacle | R: replay left to right\nLeft-click: destination | Esc: exit";
-    }
+    public override void Unload() { Active = true; }
 }

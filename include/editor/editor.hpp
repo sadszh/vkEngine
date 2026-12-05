@@ -101,6 +101,7 @@ namespace vke_editor
         void drawAudioListenerComponent();
         void drawNavMeshRegionComponent();
         void drawNavMeshSurfaceComponent();
+        void drawNavMeshLinkComponent();
         void drawNavMeshTileComponent();
         void drawNavMeshAgentComponent();
         void drawNavMeshObstacleComponent();

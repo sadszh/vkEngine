@@ -1,7 +1,48 @@
 namespace vkEngine.EngineCore
 {
     public enum NavPathStatus { Failed, Complete, Partial }
-    public sealed record NavPath(NavPathStatus Status, NVec3[] Points);
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    public readonly struct NavLinkTraversal
+    {
+        public readonly uint LinkId;
+        public readonly uint EntryPointIndex;
+        public readonly uint ExitPointIndex;
+    }
+    public sealed unsafe class NavPath
+    {
+        internal NativeReferenceHandle Reference { get; }
+        public NavPathStatus Status { get; }
+        public int PointCount { get; }
+        public int TraversalCount { get; }
+
+        internal NavPath(nint reference)
+        {
+            Reference = new NativeReferenceHandle(reference);
+            Status = (NavPathStatus)NavigationInterop.GetPathStatus(Reference);
+            PointCount = NavigationInterop.GetPathPointCount(Reference);
+            TraversalCount = NavigationInterop.GetPathTraversalCount(Reference);
+        }
+
+        public NVec3 GetPoint(int index) => GetPoint((uint)index);
+        public NVec3 GetPoint(uint index)
+        {
+            if (index >= (uint)PointCount)
+                throw new ArgumentOutOfRangeException(nameof(index));
+            NVec3 point;
+            NavigationInterop.GetPathPoint(Reference, index, &point);
+            return point;
+        }
+
+        public NavLinkTraversal GetTraversal(int index) => GetTraversal((uint)index);
+        public NavLinkTraversal GetTraversal(uint index)
+        {
+            if (index >= (uint)TraversalCount)
+                throw new ArgumentOutOfRangeException(nameof(index));
+            NavLinkTraversal traversal;
+            NavigationInterop.GetPathTraversal(Reference, index, &traversal);
+            return traversal;
+        }
+    }
     public readonly record struct NavRaycastHit(bool Blocked, NVec3 Position, NVec3 Normal);
 
     public sealed unsafe class NavQueryFilter
@@ -60,17 +101,12 @@ namespace vkEngine.EngineCore
         public static bool RemoveObstacle(uint navMeshId, ulong handle)
             => NativeFunctionRegistry.Functions.NavRemoveObstacle(navMeshId, handle) != 0;
 
-        internal const int MaxPoints = 4096;
+        public static bool SetLinkEnabled(uint navMeshId, uint linkId, bool enabled)
+            => NativeFunctionRegistry.Functions.NavSetLinkEnabled(navMeshId, linkId, enabled ? 1 : 0) != 0;
+
         public static NavPath FindPath(uint navMeshId, NVec3 start, NVec3 end, NVec3 extent, NavQueryFilter? filter = null)
-        {
-            var points = new NVec3[MaxPoints];
-            int count = 0;
-            NavPathStatus status;
-            fixed (NVec3* buffer = points)
-                status = (NavPathStatus)NavigationInterop.FindPath(navMeshId, &start, &end, &extent, buffer, points.Length, &count, filter?.Reference);
-            Array.Resize(ref points, count);
-            return new(status, points);
-        }
+            => new(NavigationInterop.FindPath(navMeshId, &start, &end, &extent, filter?.Reference));
+
         public static bool SamplePosition(uint navMeshId, NVec3 position, NVec3 extent, out NVec3 point, NavQueryFilter? filter = null)
         {
             NVec3 result = default;
@@ -113,14 +149,6 @@ namespace vkEngine.EngineCore
         public uint Entity { get; }
         public NavMeshAgent(uint entity) { Entity = entity; }
         public NavPath FindPath(NVec3 destination, NVec3 extent, NavQueryFilter? filter = null)
-        {
-            var points = new NVec3[Navigation.MaxPoints];
-            int count = 0;
-            NavPathStatus status;
-            fixed (NVec3* buffer = points)
-                status = (NavPathStatus)NavigationInterop.AgentFindPath(Entity, &destination, &extent, buffer, points.Length, &count, filter?.Reference);
-            Array.Resize(ref points, count);
-            return new(status, points);
-        }
+            => new(NavigationInterop.AgentFindPath(Entity, &destination, &extent, filter?.Reference));
     }
 }
