@@ -212,6 +212,10 @@ commonsrc = (
         "./src/audio/audio_manager.cpp",
         "./src/interop/audio.cpp",
         "./src/navigation/navmesh.cpp",
+        "./src/navigation/navmesh_config.cpp",
+        "./src/navigation/navmesh_io.cpp",
+        "./src/navigation/navmesh_link_build.cpp",
+        "./src/navigation/navmesh_tile_cache.cpp",
         "./src/navigation/navmesh_manager.cpp",
         "./src/navigation/navmesh_bake.cpp",
     ]

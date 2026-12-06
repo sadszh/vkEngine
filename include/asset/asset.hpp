@@ -1,6 +1,7 @@
 #ifndef ASSET_H
 #define ASSET_H
 #include <asset/texture_data.hpp>
+#include <navigation/navmesh_config.hpp>
 #include <asset/catalog.hpp>
 #include <common.hpp>
 #include <functional>

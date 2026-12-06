@@ -1,3 +1,5 @@
+#include <navigation/navmesh_bake.hpp>
+#include <navigation/navmesh_io.hpp>
 #include <navigation/navmesh_manager.hpp>
 #include <component/navmesh_link.hpp>
 #include <fstream>

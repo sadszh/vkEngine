@@ -1,30 +1,32 @@
-# Run from the repository root: python -m SCons -f tests/navigation/SConstruct
+# Build the engine first with python -m SCons, then run from the repository root:
+# python -m SCons -f tests/navigation/SConstruct
 from pathlib import Path
 
 env = Environment(
     CC="cl",
     CXX="cl",
-    CCFLAGS=["/std:c++23preview", "/EHsc", "/O2", "/utf-8", "/MD"],
-    CPPPATH=["include", "third_party", "D:/VulkanSDK/Include"]
-    + [
-        "third_party/recast/" + part + "/Include"
-        for part in ["Recast", "Detour", "DetourTileCache"]
+    CCFLAGS=["/std:c++23preview", "/EHs-", "/O2", "/utf-8", "/MD"],
+    CPPPATH=[
+        "include",
+        "third_party",
+        "D:/VulkanSDK/Include",
+        "third_party/recast/Detour/Include",
+        "third_party/recast/DetourTileCache/Include",
     ],
-    CPPDEFINES=["JSON_NOEXCEPTION", "SPDLOG_NO_EXCEPTIONS", "RC_DISABLE_ASSERTS"],
+    CPPDEFINES=["JSON_NOEXCEPTION", "SPDLOG_NO_EXCEPTIONS", "NDEBUG"],
 )
-sources = [
-    "tests/navigation/bake_test_navi.cpp",
-    "src/navigation/navmesh.cpp",
-    "src/navigation/navmesh_manager.cpp",
-    "src/logger.cpp",
-    "src/paths.cpp",
-]
-for part in ["Recast", "Detour", "DetourTileCache"]:
-    sources += sorted(
-        str(p) for p in Path("third_party/recast", part, "Source").glob("*.cpp")
-    )
-objects = [
-    env.Object("out/navitest/" + Path(source).stem + ".obj", source)
-    for source in sources
-]
-env.Program("out/test_navi_bake", objects, LIBS=["user32", "shell32"])
+objects = env.Object(
+    "out/navitest/bake_test_navi.obj", "tests/navigation/bake_test_navi.cpp"
+)
+env.Program(
+    "out/test_navi_bake",
+    objects + [File("out/vkengine.lib")],
+    LIBS=["Gdi32", "shell32", "user32", "vulkan-1"]
+    + sorted(path.stem for path in Path("libs").glob("*.lib"))
+    + ["nethost"],
+    LIBPATH=[
+        "libs",
+        "D:/VulkanSDK/Lib",
+        "C:/Program Files/dotnet/packs/Microsoft.NETCore.App.Host.win-x64/9.0.8/runtimes/win-x64/native",
+    ],
+)

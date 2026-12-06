@@ -8,6 +8,18 @@
 
 namespace vke_navmesh
 {
+    struct NavMeshGeometry
+    {
+        std::vector<glm::vec3> triangles;
+        std::vector<NavSurfaceInfo> surfaceInfos;
+        std::vector<NavOffMeshLink> links;
+    };
+
+    vke_common::Result<std::vector<NavMeshTile>> BuildNavMeshTiles(
+        const NavMeshGeometry &geometry,
+        const NavMeshBuildSettings &settings,
+        const NavAgentConfig &agent, bool updatable = false);
+
     struct NavMeshBakeResult
     {
         uint32_t navMeshId = 1;

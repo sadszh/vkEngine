@@ -1,4 +1,8 @@
 #include <navigation/navmesh_manager.hpp>
+#include <navigation/navmesh.hpp>
+#include <navigation/navmesh_tile_cache.hpp>
+#include <navigation/navmesh_tile_key.hpp>
+#include <cmath>
 #include <DetourAlloc.h>
 #include <glm/gtc/type_ptr.hpp>
 #include <algorithm>
@@ -9,6 +13,7 @@
 namespace vke_navmesh
 {
     using vke_common::Result;
+
     NavMeshManager *NavMeshManager::instance = nullptr;
 
     namespace

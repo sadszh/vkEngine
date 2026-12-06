@@ -1,4 +1,5 @@
 #include <asset/asset_manager.hpp>
+#include <navigation/navmesh_io.hpp>
 #include <asset/loader.hpp>
 #include <binary_io.hpp>
 #include <logger.hpp>

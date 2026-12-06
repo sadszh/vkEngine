@@ -1,5 +1,6 @@
 #pragma once
 #include <component.hpp>
+#include <json_validation.hpp>
 #include <component/transform.hpp>
 #include <navigation/navmesh_manager.hpp>
 #include <logger.hpp>

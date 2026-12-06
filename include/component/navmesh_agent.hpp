@@ -1,5 +1,7 @@
 #pragma once
 #include <component.hpp>
+#include <json_validation.hpp>
+#include <navigation/navmesh_config.hpp>
 #include <asset/asset_manager.hpp>
 #include <asset/asset_ref.hpp>
 #include <component/transform.hpp>

@@ -1,5 +1,6 @@
 #pragma once
 #include <component.hpp>
+#include <json_validation.hpp>
 #include <navigation/navmesh.hpp>
 
 namespace vke_component

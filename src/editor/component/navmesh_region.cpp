@@ -1,4 +1,5 @@
 #include <editor/editor.hpp>
+#include <navigation/navmesh_io.hpp>
 #include <component/navmesh_region.hpp>
 #include <navigation/navmesh_bake.hpp>
 #include <glm/gtc/type_ptr.hpp>
