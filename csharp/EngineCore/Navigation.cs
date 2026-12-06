@@ -144,11 +144,86 @@ namespace vkEngine.EngineCore
         }
     }
 
+    public enum NavAgentMoveState { Idle, Planning, Following, Arrived, Unreachable }
+
     public unsafe sealed class NavMeshAgent
     {
         public uint Entity { get; }
         public NavMeshAgent(uint entity) { Entity = entity; }
-        public NavPath FindPath(NVec3 destination, NVec3 extent, NavQueryFilter? filter = null)
-            => new(NavigationInterop.AgentFindPath(Entity, &destination, &extent, filter?.Reference));
+
+        public bool SetDestination(NVec3 destination, NVec3 extent, NavQueryFilter? filter = null)
+            => NavigationInterop.AgentSetDestination(Entity, &destination, &extent, filter?.Reference) != 0;
+
+        public void Stop() => requireSuccess(NativeFunctionRegistry.Functions.NavAgentStop(Entity));
+
+        public NavAgentMoveState MoveState
+        {
+            get
+            {
+                int state = NativeFunctionRegistry.Functions.NavAgentGetMoveState(Entity);
+                if (state < 0) throw new InvalidOperationException("NavMeshAgent is unavailable.");
+                return (NavAgentMoveState)state;
+            }
+        }
+
+        public bool TryGetNextPathPosition(out NVec3 position) => tryGetPosition(1, out position);
+        public bool TryGetSuggestedPosition(out NVec3 position) => tryGetPosition(0, out position);
+
+        private bool tryGetPosition(int pathCorner, out NVec3 position)
+        {
+            NVec3 result = default;
+            bool success = NativeFunctionRegistry.Functions.NavAgentGetPosition(Entity, pathCorner, &result) != 0;
+            position = result;
+            return success;
+        }
+
+        private static void requireSuccess(int result)
+        {
+            if (result == 0) throw new InvalidOperationException("NavMeshAgent is unavailable.");
+        }
+
+        public float MaxSpeed
+        {
+            get
+            {
+                float result;
+                requireSuccess(NativeFunctionRegistry.Functions.NavAgentGetMaxSpeed(Entity, &result));
+                return result;
+            }
+            set => requireSuccess(NativeFunctionRegistry.Functions.NavAgentSetMaxSpeed(Entity, ArgumentValidation.FiniteNonNegative(value)));
+        }
+
+        public float MaxAcceleration
+        {
+            get
+            {
+                float result;
+                requireSuccess(NativeFunctionRegistry.Functions.NavAgentGetMaxAcceleration(Entity, &result));
+                return result;
+            }
+            set => requireSuccess(NativeFunctionRegistry.Functions.NavAgentSetMaxAcceleration(Entity, ArgumentValidation.FiniteNonNegative(value)));
+        }
+
+        public float StoppingDistance
+        {
+            get
+            {
+                float result;
+                requireSuccess(NativeFunctionRegistry.Functions.NavAgentGetStoppingDistance(Entity, &result));
+                return result;
+            }
+            set => requireSuccess(NativeFunctionRegistry.Functions.NavAgentSetStoppingDistance(Entity, ArgumentValidation.FiniteNonNegative(value)));
+        }
+
+        public bool AvoidanceEnabled
+        {
+            get
+            {
+                int result;
+                requireSuccess(NativeFunctionRegistry.Functions.NavAgentGetAvoidanceEnabled(Entity, &result));
+                return result != 0;
+            }
+            set => requireSuccess(NativeFunctionRegistry.Functions.NavAgentSetAvoidanceEnabled(Entity, value ? 1 : 0));
+        }
     }
 }

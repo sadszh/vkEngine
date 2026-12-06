@@ -72,7 +72,7 @@ Start 内发出的实例化请求若发生在正在处理的实例化批次内�
   处理实例化请求（含新组件 Start）
   C# Update → 原生 Update（动画 CPU 采样及根运动增量）
   零次或多次：
-    物理接触事件 → C# FixedUpdate → 原生 FixedUpdate（角色控制器）
+    导航采样角色实际位置并更新移动建议 → 物理接触事件 → C# FixedUpdate → 原生 FixedUpdate（角色控制器）
     → Jolt 模拟 → 物理结果同步到 Transform
   原生 LateUpdate → C# LateUpdate → 音频位置同步
 渲染：帧 fence 完成 → 上传动画姿态及相机、灯光等快照 → 提交渲染

@@ -1,5 +1,5 @@
 {
-  "maxid": 27,
+  "maxid": 40,
   "objects": [
     {
       "id": 1,
@@ -791,7 +791,7 @@
     },
     {
       "id": 24,
-      "name": "Agent",
+      "name": "Solo agent model and HUD",
       "parent": 0,
       "static": false,
       "transform": {
@@ -817,11 +817,6 @@
           "type": "renderableObject",
           "mesh": 2,
           "material": 2106
-        },
-        {
-          "type": "navMeshAgent",
-          "agentConfig": 2001,
-          "navMeshId": 7
         },
         {
           "type": "canvas",
@@ -875,7 +870,7 @@
                   0
                 ]
               },
-              "text": "NAVIGATION LAB    1 Ground + obstacle    2 Area cost    3 Flags    4 Off-mesh",
+              "text": "NAVIGATION LAB    1 Ground + obstacle    2 Area cost    3 Flags    4 Off-mesh    5 Crowd",
               "fontSize": 28,
               "color": [
                 1,
@@ -902,7 +897,7 @@
                   0
                 ]
               },
-              "text": "O obstacle | C amber cost | F purple access | L link | R replay | Space pause | Click destination | Esc exit",
+              "text": "O obstacle | C cost | F flags | L link | V crowd avoidance | R replay | Space pause | Click solo goal | Esc exit",
               "fontSize": 23,
               "color": [
                 1,
@@ -1241,6 +1236,458 @@
             0.9
           ],
           "intensity": 2.5
+        }
+      ]
+    },
+    {
+      "id": 27,
+      "name": "Solo navigation agent",
+      "parent": 0,
+      "static": false,
+      "transform": {
+        "pos": [
+          -15,
+          0,
+          8
+        ],
+        "scl": [
+          1,
+          1,
+          1
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "navMeshAgent",
+          "agentConfig": 2001,
+          "navMeshId": 7
+        },
+        {
+          "type": "script",
+          "className": "TestProj.TestNaviAgentScript",
+          "data": {
+            "IsSolo": 1
+          }
+        }
+      ]
+    },
+    {
+      "id": 28,
+      "name": "Amber walker 1",
+      "parent": 0,
+      "static": false,
+      "transform": {
+        "pos": [
+          -14,
+          0,
+          -7.5
+        ],
+        "scl": [
+          1,
+          1,
+          1
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "navMeshAgent",
+          "agentConfig": 2001,
+          "navMeshId": 7
+        },
+        {
+          "type": "script",
+          "className": "TestProj.TestNaviAgentScript",
+          "data": {
+            "IsSolo": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": 29,
+      "name": "Amber walker 1 model",
+      "parent": 28,
+      "static": false,
+      "transform": {
+        "pos": [
+          0,
+          0.6,
+          0
+        ],
+        "scl": [
+          0.35,
+          0.6,
+          0.35
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2101
+        }
+      ]
+    },
+    {
+      "id": 30,
+      "name": "Amber walker 2",
+      "parent": 0,
+      "static": false,
+      "transform": {
+        "pos": [
+          -14,
+          0,
+          -6
+        ],
+        "scl": [
+          1,
+          1,
+          1
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "navMeshAgent",
+          "agentConfig": 2001,
+          "navMeshId": 7
+        },
+        {
+          "type": "script",
+          "className": "TestProj.TestNaviAgentScript",
+          "data": {
+            "IsSolo": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": 31,
+      "name": "Amber walker 2 model",
+      "parent": 30,
+      "static": false,
+      "transform": {
+        "pos": [
+          0,
+          0.6,
+          0
+        ],
+        "scl": [
+          0.35,
+          0.6,
+          0.35
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2101
+        }
+      ]
+    },
+    {
+      "id": 32,
+      "name": "Amber walker 3",
+      "parent": 0,
+      "static": false,
+      "transform": {
+        "pos": [
+          -14,
+          0,
+          -4.5
+        ],
+        "scl": [
+          1,
+          1,
+          1
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "navMeshAgent",
+          "agentConfig": 2001,
+          "navMeshId": 7
+        },
+        {
+          "type": "script",
+          "className": "TestProj.TestNaviAgentScript",
+          "data": {
+            "IsSolo": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": 33,
+      "name": "Amber walker 3 model",
+      "parent": 32,
+      "static": false,
+      "transform": {
+        "pos": [
+          0,
+          0.6,
+          0
+        ],
+        "scl": [
+          0.35,
+          0.6,
+          0.35
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2101
+        }
+      ]
+    },
+    {
+      "id": 34,
+      "name": "Pink walker 1",
+      "parent": 0,
+      "static": false,
+      "transform": {
+        "pos": [
+          4,
+          0,
+          -7.5
+        ],
+        "scl": [
+          1,
+          1,
+          1
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "navMeshAgent",
+          "agentConfig": 2001,
+          "navMeshId": 7
+        },
+        {
+          "type": "script",
+          "className": "TestProj.TestNaviAgentScript",
+          "data": {
+            "IsSolo": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": 35,
+      "name": "Pink walker 1 model",
+      "parent": 34,
+      "static": false,
+      "transform": {
+        "pos": [
+          0,
+          0.6,
+          0
+        ],
+        "scl": [
+          0.35,
+          0.6,
+          0.35
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2105
+        }
+      ]
+    },
+    {
+      "id": 36,
+      "name": "Pink walker 2",
+      "parent": 0,
+      "static": false,
+      "transform": {
+        "pos": [
+          4,
+          0,
+          -6
+        ],
+        "scl": [
+          1,
+          1,
+          1
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "navMeshAgent",
+          "agentConfig": 2001,
+          "navMeshId": 7
+        },
+        {
+          "type": "script",
+          "className": "TestProj.TestNaviAgentScript",
+          "data": {
+            "IsSolo": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": 37,
+      "name": "Pink walker 2 model",
+      "parent": 36,
+      "static": false,
+      "transform": {
+        "pos": [
+          0,
+          0.6,
+          0
+        ],
+        "scl": [
+          0.35,
+          0.6,
+          0.35
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2105
+        }
+      ]
+    },
+    {
+      "id": 38,
+      "name": "Pink walker 3",
+      "parent": 0,
+      "static": false,
+      "transform": {
+        "pos": [
+          4,
+          0,
+          -4.5
+        ],
+        "scl": [
+          1,
+          1,
+          1
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "navMeshAgent",
+          "agentConfig": 2001,
+          "navMeshId": 7
+        },
+        {
+          "type": "script",
+          "className": "TestProj.TestNaviAgentScript",
+          "data": {
+            "IsSolo": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": 39,
+      "name": "Pink walker 3 model",
+      "parent": 38,
+      "static": false,
+      "transform": {
+        "pos": [
+          0,
+          0.6,
+          0
+        ],
+        "scl": [
+          0.35,
+          0.6,
+          0.35
+        ],
+        "rot": [
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "mesh": 2,
+          "material": 2105
         }
       ]
     }

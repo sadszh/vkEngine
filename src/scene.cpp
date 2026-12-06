@@ -54,6 +54,7 @@ namespace vke_common
     {
         if (!IsRunning())
             return;
+        vke_navmesh::NavMeshManager::GetInstance()->UpdateAgents(registry, deltaTime);
         ScriptManager::FixedUpdate();
         if (!IsRunning())
             return;
@@ -217,7 +218,7 @@ namespace vke_common
             transform.FillData(transformData);
 
             ForEachSceneComponent([&]<typename Component>()
-            {
+                                  {
                 using Data = typename SceneComponentTraits<Component>::Data;
                 if constexpr (std::is_empty_v<Component>)
                 {
@@ -225,8 +226,7 @@ namespace vke_common
                         Component::FillData(runtimeEntity, data.registry.emplace<Data>(dataEntity));
                 }
                 else if (const auto *component = registry.try_get<Component>(runtimeEntity))
-                    component->FillData(data.registry.emplace<Data>(dataEntity));
-            });
+                    component->FillData(data.registry.emplace<Data>(dataEntity)); });
 
             auto scripts = ScriptManager::GetEntityScriptsData(runtimeEntity);
             if (!scripts)
@@ -321,11 +321,10 @@ namespace vke_common
         /////////////////////////////////// construct components //////////////////////////////////////////
 
         ForEachNonJointComponent([&]<typename Component>()
-        {
+                                 {
             using Data = typename SceneComponentTraits<Component>::Data;
             for (const auto dataEntity : data.registry.view<const Data>())
-                addPreparedComponent<Component>(dataToRuntime.at(dataEntity), data.registry.get<Data>(dataEntity));
-        });
+                addPreparedComponent<Component>(dataToRuntime.at(dataEntity), data.registry.get<Data>(dataEntity)); });
 
         // Register every relationship before creating ordinary joints, then transmissions.
         auto constructJoint = [&]<typename Joint>()
@@ -345,15 +344,13 @@ namespace vke_common
                 vke_physics::PhysicsManager::RefreshJoint(dataToRuntime.at(source), Joint::Type);
         };
         ForEachJointType([&]<typename Joint>()
-        {
+                         {
             if constexpr (!Joint::SettingsType::IsTransmission)
-                refreshJoint.template operator()<Joint>();
-        });
+                refreshJoint.template operator()<Joint>(); });
         ForEachJointType([&]<typename Joint>()
-        {
+                         {
             if constexpr (Joint::SettingsType::IsTransmission)
-                refreshJoint.template operator()<Joint>();
-        });
+                refreshJoint.template operator()<Joint>(); });
         return dataToRuntime;
     }
 

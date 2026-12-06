@@ -76,11 +76,11 @@ namespace vkEngine.EngineCore
             return call(id, start, end, extent, reference);
         }
 
-        internal static nint AgentFindPath(uint entity, NVec3* end, NVec3* extent, NativeReferenceHandle? reference)
+        internal static int AgentSetDestination(uint entity, NVec3* end, NVec3* extent, NativeReferenceHandle? reference)
         {
             if (reference is null)
-                return NativeFunctionRegistry.Functions.NavAgentFindPath(entity, end, extent, 0);
-            var call = (delegate* unmanaged[Cdecl]<uint, NVec3*, NVec3*, NativeReferenceHandle, nint>)NativeFunctionRegistry.Functions.NavAgentFindPath;
+                return NativeFunctionRegistry.Functions.NavAgentSetDestination(entity, end, extent, 0);
+            var call = (delegate* unmanaged[Cdecl]<uint, NVec3*, NVec3*, NativeReferenceHandle, int>)NativeFunctionRegistry.Functions.NavAgentSetDestination;
             return call(entity, end, extent, reference);
         }
 

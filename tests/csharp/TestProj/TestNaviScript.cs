@@ -8,26 +8,26 @@ public sealed class TestNaviScript(uint entity) : EntityScript(entity)
     private static readonly NVec3[] Starts = [new(-15, 0, 8), new(-15, 0, 0), new(-15, 0, 5), new(4, 0, 0)];
     private static readonly NVec3[] Goals = [new(5, 0, 8), new(5, 0, 0), new(5, 0, 5), new(17, 0, 0)];
     private static readonly string[] Names = ["Ground + obstacle", "Area cost", "Flag filtering", "Off-mesh crossing"];
+    private const int CrowdScenario = 4;
     private readonly NavQueryFilter filter = new();
     private readonly List<UIImage> dots = [];
     private readonly NVec3 extent = new(0.75f, 2, 0.75f);
-    private NavMeshAgent agent = null!;
-    private Transform transform = null!;
+    private Transform model = null!;
     private Canvas canvas = null!;
     private UIText status = null!;
     private NavPath path = null!;
     private NVec3 destination;
-    private int scenario, waypoint, traversal;
-    private bool initialized, expensive = true, restricted, linkEnabled = true, paused, jumping, pendingReplan;
-    private float jumpTime, distance;
-    private NVec3 jumpStart, jumpEnd;
+    private int scenario;
+    private bool initialized, expensive = true, restricted, linkEnabled = true, paused, avoidance = true;
+    private bool startOnNextStep;
+    private float distance, jumpHeight;
+    private NVec3? pendingGoal;
     private string lastStatus = "";
     private NVec2 viewSize;
 
     public override void Start()
     {
-        agent = GetComponent<NavMeshAgent>()!;
-        transform = GetComponent<Transform>()!;
+        model = GetComponent<Transform>()!;
         canvas = GetComponent<Canvas>()!;
         status = (UIText)canvas.Find("Status")!;
         filter.IncludeFlags = 1 | 2 | 4;
@@ -44,8 +44,29 @@ public sealed class TestNaviScript(uint entity) : EntityScript(entity)
         viewSize = size;
         bool replay = !initialized;
         initialized = true;
-        for (int i = 0; i < Starts.Length; ++i)
+        for (int i = 0; i <= CrowdScenario; ++i)
             if (Input.IsKeyPressed((KeyCode)((int)KeyCode.D1 + i))) { scenario = i; replay = true; }
+        replay |= Input.IsKeyPressed(KeyCode.R);
+        if (Input.IsKeyPressed(KeyCode.Space)) paused = !paused;
+        if (Input.IsKeyDown(KeyCode.Escape)) EngineStateManager.SetState(EngineState.Terminated);
+
+        if (scenario == CrowdScenario)
+        {
+            if (Input.IsKeyPressed(KeyCode.V)) { avoidance = !avoidance; replay = true; }
+            if (replay) StartCrowd();
+            int arrived = 0, unreachable = 0;
+            foreach (var member in TestNaviAgentScript.Crowd)
+            {
+                switch (member.Agent.MoveState)
+                {
+                    case NavAgentMoveState.Arrived: ++arrived; break;
+                    case NavAgentMoveState.Unreachable: ++unreachable; break;
+                }
+            }
+            ShowStatus($"5 Crowd | Local avoidance {(avoidance ? "ON" : "OFF")} | {arrived}/{TestNaviAgentScript.Crowd.Count} arrived | {unreachable} unreachable{(paused ? " | PAUSED" : "")}\nAmber and pink swap sides. V replays the same crossing with avoidance toggled.");
+            return;
+        }
+
         if (Input.IsKeyPressed(KeyCode.C)) { expensive = !expensive; replay = true; }
         if (Input.IsKeyPressed(KeyCode.F)) { restricted = !restricted; replay = true; }
         if (Input.IsKeyPressed(KeyCode.L))
@@ -53,64 +74,87 @@ public sealed class TestNaviScript(uint entity) : EntityScript(entity)
             if (Navigation.SetLinkEnabled(MeshId, LinkId, !linkEnabled)) linkEnabled = !linkEnabled;
             replay = true;
         }
-        replay |= Input.IsKeyPressed(KeyCode.R) || Input.IsKeyPressed(KeyCode.O);
-        if (Input.IsKeyPressed(KeyCode.Space)) paused = !paused;
-        filter.SetAreaCost(1, expensive ? 6 : 1);
-        filter.ExcludeFlags = restricted ? (ushort)2 : (ushort)0;
+        replay |= Input.IsKeyPressed(KeyCode.O);
+        var solo = TestNaviAgentScript.Solo;
         if (replay)
         {
-            jumping = pendingReplan = false;
-            transform.LocalPosition = Starts[scenario] + BodyOffset;
-            destination = Goals[scenario];
-            Replan();
+            foreach (var member in TestNaviAgentScript.Crowd) member.Park();
+            solo.Root.LocalPosition = Starts[scenario];
+            solo.Agent.Stop();
+            jumpHeight = 0;
+            pendingGoal = null;
+            filter.SetAreaCost(1, expensive ? 6 : 1);
+            filter.ExcludeFlags = restricted ? (ushort)2 : (ushort)0;
+            Preview(Goals[scenario]);
+            startOnNextStep = true;
+        }
+        model.LocalPosition = solo.Root.LocalPosition + BodyOffset + new NVec3(0, jumpHeight, 0);
+        if (pendingGoal is NVec3 goal && jumpHeight == 0)
+        {
+            pendingGoal = null;
+            Replan(goal);
         }
         if (Input.IsMouseButtonPressed(MouseButton.Left)) SetClickedDestination();
         if (resized && !replay) DrawPath();
-        if (!paused) Advance(Time.DeltaTime);
         RefreshStatus();
-        if (Input.IsKeyDown(KeyCode.Escape)) EngineStateManager.SetState(EngineState.Terminated);
     }
 
-    private void Advance(float deltaTime)
+    private void StartCrowd()
     {
-        if (jumping)
+        TestNaviAgentScript.Solo.Park();
+        model.LocalPosition = TestNaviAgentScript.Solo.Root.LocalPosition;
+        foreach (var dot in dots) dot.Color = new(0, 0, 0, 0);
+        foreach (var member in TestNaviAgentScript.Crowd)
         {
-            jumpTime = MathF.Min(1, jumpTime + deltaTime / 1.2f);
-            var position = jumpStart + (jumpEnd - jumpStart) * jumpTime;
-            position.y += 2 * MathF.Sin(MathF.PI * jumpTime);
-            transform.LocalPosition = position + BodyOffset;
-            if (jumpTime >= 1)
-            {
-                jumping = false;
-                ++traversal;
-                ++waypoint;
-                if (pendingReplan) { pendingReplan = false; Replan(); }
-            }
+            member.Root.LocalPosition = member.StartPosition;
+            member.Agent.Stop();
+            member.Agent.AvoidanceEnabled = avoidance;
+        }
+        startOnNextStep = true;
+    }
+
+    public override void FixedUpdate()
+    {
+        if (!initialized) return;
+        // Let navigation sample the reset positions before requesting movement.
+        if (startOnNextStep)
+        {
+            startOnNextStep = false;
+            if (scenario == CrowdScenario)
+                foreach (var member in TestNaviAgentScript.Crowd)
+                {
+                    var start = member.StartPosition;
+                    // The two plazas are mirrored around x = -5.
+                    if (!member.Agent.SetDestination(new(-10 - start.x, start.y, start.z), extent))
+                        Console.WriteLine($"Crowd destination rejected for {start}");
+                }
+            else if (!TestNaviAgentScript.Solo.Agent.SetDestination(destination, extent, filter))
+                Console.WriteLine($"Solo destination rejected for {destination}");
             return;
         }
-        float step = deltaTime * 5;
-        while (waypoint < path.PointCount && step > 0)
+        if (paused) return;
+        if (scenario == CrowdScenario)
         {
-            // Crossing starts only after reaching its entry, and resumes after its exit.
-            if (traversal < path.TraversalCount && waypoint == path.GetTraversal(traversal).ExitPointIndex)
-            {
-                var crossing = path.GetTraversal(traversal);
-                jumpStart = path.GetPoint(crossing.EntryPointIndex);
-                jumpEnd = path.GetPoint(crossing.ExitPointIndex);
-                jumpTime = 0;
-                jumping = true;
-                break;
-            }
-            var target = path.GetPoint(waypoint) + BodyOffset;
-            var delta = target - transform.LocalPosition;
-            float length = Length(delta);
-            if (length <= step)
-            {
-                transform.LocalPosition = target;
-                ++waypoint;
-                step -= length;
-            }
-            else { transform.LocalPosition += delta * (step / length); break; }
+            foreach (var member in TestNaviAgentScript.Crowd) member.Follow();
+            return;
+        }
+        var solo = TestNaviAgentScript.Solo;
+        solo.Follow();
+        jumpHeight = 0;
+        // Apply the jump arc to the model while the agent follows the link on its navigation root.
+        for (int i = 0; i < path.TraversalCount; ++i)
+        {
+            var link = path.GetTraversal(i);
+            var entry = path.GetPoint(link.EntryPointIndex);
+            var exit = path.GetPoint(link.ExitPointIndex);
+            var delta = exit - entry;
+            var offset = solo.Root.LocalPosition - entry;
+            float lengthSquared = delta.x * delta.x + delta.z * delta.z;
+            if (lengthSquared == 0) continue;
+            float t = (delta.x * offset.x + delta.z * offset.z) / lengthSquared;
+            if (t <= 0 || t >= 1) continue;
+            float dx = offset.x - t * delta.x, dz = offset.z - t * delta.z;
+            if (dx * dx + dz * dz < 0.25f) jumpHeight = 2 * MathF.Sin(MathF.PI * t);
         }
     }
 
@@ -122,28 +166,39 @@ public sealed class TestNaviScript(uint entity) : EntityScript(entity)
         var clicked = origin + direction * t;
         var screen = Project(clicked);
         if (screen.y < 200 || screen.y > 998) return;
-        destination = clicked;
-        if (jumping) pendingReplan = true;
-        else Replan();
+        if (jumpHeight > 0) pendingGoal = clicked;
+        else Replan(clicked);
     }
 
-    private void Replan()
+    private void Replan(NVec3 goal)
     {
-        path = agent.FindPath(destination, extent, filter);
-        waypoint = traversal = 0;
+        if (!TestNaviAgentScript.Solo.Agent.SetDestination(goal, extent, filter)) return;
+        startOnNextStep = false;
+        Preview(goal);
+    }
+
+    private void Preview(NVec3 goal)
+    {
+        destination = goal;
+        path = Navigation.FindPath(MeshId, TestNaviAgentScript.Solo.Root.LocalPosition, goal, extent, filter);
         distance = 0;
         for (int i = 1; i < path.PointCount; ++i) distance += Length(path.GetPoint(i) - path.GetPoint(i - 1));
         DrawPath();
-        Console.WriteLine($"Navigation: {Names[scenario]}, {path.Status}, {distance:F1}m, {path.TraversalCount} crossing(s)");
     }
 
     private void RefreshStatus()
     {
-        string movement = paused ? "PAUSED" : jumping ? "JUMPING" : waypoint < path.PointCount ? "MOVING" : "STOPPED";
+        string movement = paused ? "PAUSED" : jumpHeight > 0 ? "JUMPING" : TestNaviAgentScript.Solo.Agent.MoveState.ToString();
         string value = $"{scenario + 1} {Names[scenario]} | Obstacle {(TestNaviObstacleScript.Active ? "ON" : "OFF")} | Amber x{(expensive ? 6 : 1)} | Purple {(restricted ? "BLOCKED" : "ALLOWED")} | Link {(linkEnabled ? "ON" : "OFF")}\n"
             + $"{path.Status} | {distance:F1}m | {path.TraversalCount} crossing(s) | {movement}  -  Green dots: ground path; pink dots: jump; yellow square: goal";
+        ShowStatus(value);
+    }
+
+    private void ShowStatus(string value)
+    {
         if (value == lastStatus) return;
         status.Text = lastStatus = value;
+        Console.WriteLine(value);
     }
 
     private static float Length(NVec3 v) => MathF.Sqrt(v.x * v.x + v.y * v.y + v.z * v.z);

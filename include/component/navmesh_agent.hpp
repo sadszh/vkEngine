@@ -7,22 +7,38 @@
 #include <component/transform.hpp>
 #include <navigation/navmesh_manager.hpp>
 
+class dtObstacleAvoidanceQuery;
+
 namespace vke_component
 {
     struct NavMeshAgentData
     {
         vke_common::AssetRef<vke_navmesh::NavAgentConfig> agentConfig;
         uint32_t navMeshId = 1;
+        float maxSpeed = 3.5f;
+        float maxAcceleration = 8.0f;
+        float stoppingDistance = 0.1f;
+        bool avoidanceEnabled = true;
+
         NavMeshAgentData() = default;
         NavMeshAgentData(const nlohmann::json &json)
         {
             agentConfig.SetHandle(json["agentConfig"]);
             navMeshId = json["navMeshId"];
+            maxSpeed = json.value("maxSpeed", maxSpeed);
+            maxAcceleration = json.value("maxAcceleration", maxAcceleration);
+            stoppingDistance = json.value("stoppingDistance", stoppingDistance);
+            avoidanceEnabled = json.value("avoidanceEnabled", avoidanceEnabled);
         }
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
-            return Object(json).Require({"agentConfig", "navMeshId"}).Unsigneds({"agentConfig"}).Unsigneds({"navMeshId"}, UINT32_MAX).Result();
+            auto result = Object(json).Require({"agentConfig", "navMeshId"}).Unsigneds({"agentConfig"}).Unsigneds({"navMeshId"}, UINT32_MAX).Numbers({"maxSpeed", "maxAcceleration", "stoppingDistance"}).Booleans({"avoidanceEnabled"}).Result();
+            if (result)
+                for (auto key : {"maxSpeed", "maxAcceleration", "stoppingDistance"})
+                    if (json.contains(key) && json[key].get<float>() < 0)
+                        return std::unexpected(std::string("negative ") + key);
+            return result;
         }
         vke_common::Result<void> ValidateAssets() const
         {
@@ -52,32 +68,74 @@ namespace vke_component
                 agentConfig.Resolve(*loaded.navAgentConfigs.at(agentConfig.Handle()));
             return {};
         }
-        nlohmann::json ToJSON() const { return {{"type", vke_common::component_info::NavMeshAgent.jsonName}, {"agentConfig", agentConfig.Handle()}, {"navMeshId", navMeshId}}; }
+        nlohmann::json ToJSON() const
+        {
+            return {{"type", vke_common::component_info::NavMeshAgent.jsonName},
+                    {"agentConfig", agentConfig.Handle()},
+                    {"navMeshId", navMeshId},
+                    {"maxSpeed", maxSpeed},
+                    {"maxAcceleration", maxAcceleration},
+                    {"stoppingDistance", stoppingDistance},
+                    {"avoidanceEnabled", avoidanceEnabled}};
+        }
+    };
+
+    enum class NavAgentMoveState
+    {
+        Idle,
+        Planning,
+        Following,
+        Arrived,
+        Unreachable
     };
 
     class NavMeshAgent
     {
     public:
-        NavMeshAgent(vke_common::Transform &transform, const NavMeshAgentData &data)
-            : agentConfig(data.agentConfig.Get()), navMeshId(data.navMeshId), position(transform.GetGlobalPosition()) {}
+        NavMeshAgent(entt::entity entity, const vke_common::Transform &transform, const NavMeshAgentData &data);
+        ~NavMeshAgent();
+        NavMeshAgent(NavMeshAgent &&) noexcept;
+        NavMeshAgent &operator=(NavMeshAgent &&) noexcept;
         void OnTransformed(const vke_common::Transform &transform) { position = transform.GetGlobalPosition(); }
-        void Unload() {}
+        void Unload(entt::entity entity);
         void FillData(NavMeshAgentData &value) const
         {
             value.agentConfig.SetAsset(agentConfig);
             value.navMeshId = navMeshId;
+            value.maxSpeed = maxSpeed;
+            value.maxAcceleration = maxAcceleration;
+            value.stoppingDistance = stoppingDistance;
+            value.avoidanceEnabled = avoidanceEnabled;
         }
-        vke_common::Result<vke_navmesh::NavPath> FindPath(const glm::vec3 &destination, const glm::vec3 &extent, const dtQueryFilter &filter = {})
-        {
-            auto &manager = *vke_navmesh::NavMeshManager::GetInstance();
-            if (!manager.MatchesAgent(navMeshId, agentConfig->handle))
-                return std::unexpected("navigation mesh unavailable or agent config mismatch");
-            return manager.FindPath(navMeshId, position, destination, extent, filter);
-        }
+
+        bool SetDestination(const glm::vec3 &goal, const glm::vec3 &halfExtents, const dtQueryFilter &queryFilter);
+        void Stop();
+        NavAgentMoveState GetMoveState() const { return state; }
+        bool GetPositionSuggestion(bool pathCorner, glm::vec3 &out) const;
+        float maxSpeed;
+        float maxAcceleration;
+        float stoppingDistance;
+        bool avoidanceEnabled;
 
     private:
         std::shared_ptr<vke_navmesh::NavAgentConfig> agentConfig;
         uint32_t navMeshId;
-        glm::vec3 position;
+        glm::vec3 position, previous;
+        glm::vec3 velocity{}, desired{}, corner{}, suggestion{};
+        glm::vec3 destination{}, extent{};
+        dtQueryFilter filter;
+        struct Route;
+        std::unique_ptr<Route> route;
+        uint64_t generation = 0, revision = 0;
+        NavAgentMoveState state = NavAgentMoveState::Idle;
+        bool partial = false;
+        dtPolyRef crossing = 0;
+        glm::vec3 linkStart{}, linkEnd{};
+
+        friend class vke_navmesh::NavMeshState;
+        void suggest(dtNavMeshQuery &query, dtObstacleAvoidanceQuery *avoidance, float dt);
+        const vke_navmesh::NavMeshState *getMesh() const;
+        bool plan(const vke_navmesh::NavMeshState &mesh);
+        void prepare(const vke_navmesh::NavMeshState &mesh, float dt);
     };
 }

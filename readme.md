@@ -167,8 +167,8 @@ Or launch the editor with your project's config:
   - [x] dynamic obstacles
   - [x] navigation areas, traversal costs and query filters
   - [x] off-mesh links
-  - [ ] crowd navigation
-  - [ ] agent path following
+  - [x] crowd navigation
+  - [x] agent path following
 - **Particles**
   - [ ] particle simulation & rendering
 - **Editor**:

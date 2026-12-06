@@ -232,7 +232,10 @@ namespace vke_common
             if constexpr (std::is_same_v<Component, vke_component::RenderableObject> || std::is_same_v<Component, vke_component::SkeletonAnimator>)
                 if (waitForRendering)
                     vke_render::Renderer::WaitIdle();
-            component->Unload();
+            if constexpr (requires { component->Unload(entity); })
+                component->Unload(entity);
+            else
+                component->Unload();
         }
         registry.remove<Component>(entity);
         return true;

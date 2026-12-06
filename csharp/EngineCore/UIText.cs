@@ -74,11 +74,7 @@ namespace vkEngine.EngineCore
         public NVec2 Measure() => measure(-1);
 
         public NVec2 Measure(float maxWidth)
-        {
-            if (!float.IsFinite(maxWidth) || maxWidth < 0)
-                throw new ArgumentOutOfRangeException(nameof(maxWidth));
-            return measure(maxWidth);
-        }
+            => measure(ArgumentValidation.FiniteNonNegative(maxWidth));
 
         private NVec2 measure(float maxWidth)
         {

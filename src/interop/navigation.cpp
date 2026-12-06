@@ -93,17 +93,115 @@ namespace vke_interop
                                                                                            {start->x, start->y, start->z}, {end->x, end->y, end->z}, {extent->x, extent->y, extent->z}, filter));
     }
 
-    NavPathReference *VKE_INTEROP_CDECL NavAgentFindPath(uint32_t entity, const Vector3<float> *end,
-                                                         const Vector3<float> *extent, const NavQueryFilterReference *reference)
+    static vke_component::NavMeshAgent *getAgent(uint32_t entity)
     {
-        if (!IsEntityValid(entity))
-            return NavPathReference::Create(std::make_shared<const vke_navmesh::NavPath>());
-        auto *agent = vke_common::SceneManager::GetInstance()->registry.try_get<vke_component::NavMeshAgent>(static_cast<entt::entity>(entity));
-        if (!agent)
-            return NavPathReference::Create(std::make_shared<const vke_navmesh::NavPath>());
-        const auto &filter = GetNavQueryFilter(reference);
-        return createNavPathReference(agent->FindPath({end->x, end->y, end->z}, {extent->x, extent->y, extent->z}, filter));
+        auto &registry = vke_common::SceneManager::GetInstance()->registry;
+        return registry.try_get<vke_component::NavMeshAgent>(static_cast<entt::entity>(entity));
     }
+
+    int32_t VKE_INTEROP_CDECL NavAgentSetDestination(uint32_t entity, const Vector3<float> *end,
+                                                     const Vector3<float> *extent, const NavQueryFilterReference *reference)
+    {
+        auto *agent = getAgent(entity);
+        return agent && agent->SetDestination({end->x, end->y, end->z}, {extent->x, extent->y, extent->z}, GetNavQueryFilter(reference));
+    }
+
+    int32_t VKE_INTEROP_CDECL NavAgentStop(uint32_t entity)
+    {
+        auto *agent = getAgent(entity);
+        if (agent)
+            agent->Stop();
+        return agent != nullptr;
+    }
+
+    int32_t VKE_INTEROP_CDECL NavAgentGetMoveState(uint32_t entity)
+    {
+        auto *agent = getAgent(entity);
+        return agent ? static_cast<int32_t>(agent->GetMoveState()) : -1;
+    }
+
+    int32_t VKE_INTEROP_CDECL NavAgentGetPosition(uint32_t entity, int32_t pathCorner, Vector3<float> *point)
+    {
+        auto *agent = getAgent(entity);
+        glm::vec3 position;
+        if (!agent || !agent->GetPositionSuggestion(pathCorner != 0, position))
+            return 0;
+        *point = {position.x, position.y, position.z};
+        return 1;
+    }
+
+    int32_t VKE_INTEROP_CDECL NavAgentGetMaxSpeed(uint32_t entity, float *value)
+    {
+        auto *agent = getAgent(entity);
+        if (!agent)
+            return 0;
+        *value = agent->maxSpeed;
+        return 1;
+    }
+
+    int32_t VKE_INTEROP_CDECL NavAgentSetMaxSpeed(uint32_t entity, float value)
+    {
+        auto *agent = getAgent(entity);
+        if (!agent)
+            return 0;
+        agent->maxSpeed = value;
+        return 1;
+    }
+
+    int32_t VKE_INTEROP_CDECL NavAgentGetMaxAcceleration(uint32_t entity, float *value)
+    {
+        auto *agent = getAgent(entity);
+        if (!agent)
+            return 0;
+        *value = agent->maxAcceleration;
+        return 1;
+    }
+
+    int32_t VKE_INTEROP_CDECL NavAgentSetMaxAcceleration(uint32_t entity, float value)
+    {
+        auto *agent = getAgent(entity);
+        if (!agent)
+            return 0;
+        agent->maxAcceleration = value;
+        return 1;
+    }
+
+    int32_t VKE_INTEROP_CDECL NavAgentGetStoppingDistance(uint32_t entity, float *value)
+    {
+        auto *agent = getAgent(entity);
+        if (!agent)
+            return 0;
+        *value = agent->stoppingDistance;
+        return 1;
+    }
+
+    int32_t VKE_INTEROP_CDECL NavAgentSetStoppingDistance(uint32_t entity, float value)
+    {
+        auto *agent = getAgent(entity);
+        if (!agent)
+            return 0;
+        agent->stoppingDistance = value;
+        return 1;
+    }
+
+    int32_t VKE_INTEROP_CDECL NavAgentGetAvoidanceEnabled(uint32_t entity, int32_t *value)
+    {
+        auto *agent = getAgent(entity);
+        if (!agent)
+            return 0;
+        *value = agent->avoidanceEnabled;
+        return 1;
+    }
+
+    int32_t VKE_INTEROP_CDECL NavAgentSetAvoidanceEnabled(uint32_t entity, int32_t value)
+    {
+        auto *agent = getAgent(entity);
+        if (!agent)
+            return 0;
+        agent->avoidanceEnabled = value != 0;
+        return 1;
+    }
+
     int32_t VKE_INTEROP_CDECL NavSamplePosition(uint32_t id, const Vector3<float> *position, const Vector3<float> *extent, Vector3<float> *point, const NavQueryFilterReference *reference)
     {
         if (!position || !extent || !point)
