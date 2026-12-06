@@ -98,8 +98,10 @@ vec3 EvaluateForwardPBR(vec3 albedo, float metallic, float roughness, float occl
         float distanceToLight = length(delta);
         vec3 L = normalize(delta);
         float attenuation = pow(clamp(1.0 - distanceToLight / light.positionWithRadius.w, 0.0, 1.0), 2.0);
+        float shadow = SamplePointShadow(light, worldPos, shadowNormal,
+                                         normalize(light.positionWithRadius.xyz - worldPos));
         color += ForwardBRDF(albedo, metallic, roughness, N, V, L,
-                            light.colorWithIntensity.rgb * light.colorWithIntensity.w) * attenuation;
+                            light.colorWithIntensity.rgb * light.colorWithIntensity.w) * attenuation * shadow;
     }
 
     for (uint i = 0u; i < MAX_LIGHT_PER_CLUSTER; ++i)

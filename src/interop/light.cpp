@@ -171,8 +171,11 @@ namespace vke_interop
             return;
         }
 
-        GetLightWithoutCheckByEntity<vke_render::PointLight>(entity).positionWithRadius.w = radius;
+        auto &light = GetLightWithoutCheckByEntity<vke_render::PointLight>(entity);
+        light.positionWithRadius.w = radius;
         MarkLightDirty<vke_render::PointLight>();
+        if (light.CastShadow())
+            vke_render::Renderer::GetInstance()->lightManager->UpdatePointShadow(ToEntity(entity));
     }
 
     void VKE_INTEROP_CDECL GetSpotLightColor(uint32_t entity, Vector3<float> *color)

@@ -173,6 +173,8 @@ namespace vke_common
             auto &light = lightManager->GetLightWithoutCheckByEntity<vke_render::PointLight>(entity);
             light.positionWithRadius = glm::vec4(transform.GetGlobalPosition(), light.positionWithRadius.w);
             lightManager->MarkDirty<vke_render::PointLight>();
+            if (light.CastShadow())
+                lightManager->UpdatePointShadow(entity);
         }
 
         if (lightManager->HasLight<vke_render::SpotLight>(entity))

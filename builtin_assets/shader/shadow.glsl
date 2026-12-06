@@ -23,8 +23,8 @@ struct SpotShadowInfo
 
 struct PointShadowInfo
 {
-    uvec4 lightIndex; // x: point light index
     mat4 lightViewProj[6];
+    vec4 depthProjection; // x: far/(far-near), y: far*near/(far-near), z: near, w: far
 };
 
 #ifdef SHADOW_MAP_PASS
@@ -36,6 +36,10 @@ layout(std140, set = 0, binding = 0) uniform DirectionalShadowBlockObject {
 layout(std140, set = 0, binding = 1) uniform SpotShadowBlockObject {
     SpotShadowInfo shadows[MAX_SPOT_LIGHT_SHADOW_CNT];
 } SpotShadows;
+
+layout(std140, set = 0, binding = 2) uniform PointShadowBlockObject {
+    PointShadowInfo shadows[MAX_POINT_LIGHT_SHADOW_CNT];
+} PointShadows;
 
 #else
 
@@ -51,12 +55,11 @@ layout(std140, set = 2, binding = 2) uniform SpotShadowBlockObject {
 
 layout(set = 2, binding = 3) uniform sampler2DArrayShadow SpotShadowMap;
 
-// Point light shadow descriptors are intentionally disabled until point shadow rendering is implemented.
-// layout(std140, set = 2, binding = 4) uniform PointShadowBlockObject {
-//     PointShadowInfo shadows[MAX_POINT_LIGHT_SHADOW_CNT];
-// } PointShadows;
+layout(std140, set = 2, binding = 4) uniform PointShadowBlockObject {
+    PointShadowInfo shadows[MAX_POINT_LIGHT_SHADOW_CNT];
+} PointShadows;
 
-// layout(set = 2, binding = 5) uniform samplerCube PointShadowMaps[MAX_POINT_LIGHT_SHADOW_CNT];
+layout(set = 2, binding = 5) uniform samplerCubeArrayShadow PointShadowMap;
 
 #endif
 

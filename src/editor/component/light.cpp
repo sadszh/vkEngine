@@ -78,8 +78,22 @@ namespace vke_editor
             auto &light = lightManager->GetLightWithoutCheckByEntity<vke_render::PointLight>(selectedEntity);
             bool changed = DrawCommonLightProperties(light);
             changed |= DrawRadius(light.positionWithRadius.w);
+            bool castShadow = light.CastShadow();
+            if (ImGui::Checkbox("Cast Shadow", &castShadow))
+            {
+                if (castShadow)
+                    lightManager->ActivatePointShadow(selectedEntity);
+                else
+                    lightManager->DeactivatePointShadow(selectedEntity);
+                changed = true;
+            }
+
             if (changed)
+            {
                 lightManager->MarkDirty<vke_render::PointLight>();
+                if (light.CastShadow())
+                    lightManager->UpdatePointShadow(selectedEntity);
+            }
             ImGui::TreePop();
         }
 

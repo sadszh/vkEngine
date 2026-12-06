@@ -11,6 +11,8 @@ namespace vke_render
 {
     constexpr uint32_t MAX_DIRECTIONAL_SHADOW_CASCADE_CNT = 4;
     constexpr uint32_t MAX_SPOT_LIGHT_SHADOW_CNT = 32;
+    constexpr uint32_t MAX_POINT_LIGHT_SHADOW_CNT = 8;
+    constexpr uint32_t POINT_SHADOW_FACE_CNT = 6;
 
     struct AtmosphereParameter
     {
@@ -244,6 +246,11 @@ namespace vke_render
     struct SpotShadowConfig
     {
         uint32_t mapSize = 1024;
+    };
+
+    struct PointShadowConfig
+    {
+        uint32_t mapSize = 512;
     };
 
     struct RenderConfig

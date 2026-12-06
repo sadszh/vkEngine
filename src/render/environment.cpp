@@ -204,6 +204,7 @@ namespace vke_render
                extensionsSupported &&
                swapChainAdequate &&
                supportedFeatures.samplerAnisotropy &&
+               supportedFeatures.imageCubeArray &&
                supportedFeatures.shaderInt64 &&
                supportedFeatures.shaderInt16 &&
                supportedFeatures.multiDrawIndirect &&
@@ -323,6 +324,7 @@ namespace vke_render
         VkPhysicalDeviceFeatures &deviceFeatures = deviceFeatures2.features;
         deviceFeatures.fillModeNonSolid = VK_TRUE;
         deviceFeatures.samplerAnisotropy = VK_TRUE;
+        deviceFeatures.imageCubeArray = VK_TRUE;
         deviceFeatures.shaderInt64 = VK_TRUE;
         deviceFeatures.shaderInt16 = VK_TRUE;
         deviceFeatures.multiDrawIndirect = VK_TRUE;

@@ -144,7 +144,8 @@ namespace vke_render
         pipelineInfo.pMultisampleState = &multisampling;
         // pipelineInfo.pDepthStencilState = &depthStencil;
         pipelineInfo.pColorBlendState = &colorBlending;
-        pipelineInfo.pDynamicState = &dynamicState;
+        if (pipelineInfo.pDynamicState == nullptr)
+            pipelineInfo.pDynamicState = &dynamicState;
         pipelineInfo.layout = pipelineLayout;
 
         VKE_VK_CHECK(vkCreateGraphicsPipelines(globalLogicalDevice, VK_NULL_HANDLE, 1, &pipelineInfo, nullptr, &pipeline), "Failed to create graphics pipeline!")

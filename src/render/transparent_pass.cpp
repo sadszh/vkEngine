@@ -80,7 +80,7 @@ namespace vke_render
                 VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         }
 
-        for (const char *shadowName : {"directionalShadowMap0", "spotShadowMap"})
+        for (const char *shadowName : {"directionalShadowMap0", "spotShadowMap", "pointShadowMap"})
         {
             auto it = blackboard.find(shadowName);
             if (it == blackboard.end())

@@ -78,26 +78,36 @@ namespace vke_render
                                  const DirectionalShadowConfig &directionalConfig)
         : context(ctx), cameraInfo(cameraInfo), directionalConfig(directionalConfig),
           shadowMapSampler(VK_NULL_HANDLE), directionalShadowMapResourceID(0), directionalShadowMapResourceNodeID(0),
-          spotShadowMapResourceID(0), spotShadowMapResourceNodeID(0), directionalShadowInfo()
+          spotShadowMapResourceID(0), spotShadowMapResourceNodeID(0),
+          pointShadowMapResourceID(0), pointShadowMapResourceNodeID(0), directionalShadowInfo()
     {
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
         {
             directionalShadowInfoBuffers[i] = std::make_unique<HostCoherentBuffer>(sizeof(DirectionalShadowInfoCPU), VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
             spotShadowInfoBuffers[i] = std::make_unique<HostCoherentBuffer>(sizeof(SpotShadowInfoCPU) * MAX_SPOT_LIGHT_SHADOW_CNT, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
+            pointShadowInfoBuffers[i] = std::make_unique<HostCoherentBuffer>(sizeof(PointShadowInfoCPU) * MAX_POINT_LIGHT_SHADOW_CNT, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
             shadowPassDescriptorSets[i] = VK_NULL_HANDLE;
             deferredLightingDescriptorSets[i] = VK_NULL_HANDLE;
             directionalShadowMapImageViews[i] = VK_NULL_HANDLE;
             spotShadowMapImageViews[i] = VK_NULL_HANDLE;
+            pointShadowMapImageViews[i] = VK_NULL_HANDLE;
             for (uint32_t cascade = 0; cascade < MAX_DIRECTIONAL_SHADOW_CASCADE_CNT; ++cascade)
                 directionalShadowCascadeImageViews[i][cascade] = VK_NULL_HANDLE;
             for (uint32_t slot = 0; slot < MAX_SPOT_LIGHT_SHADOW_CNT; ++slot)
                 spotShadowMapLayerViews[i][slot] = VK_NULL_HANDLE;
+            for (uint32_t slot = 0; slot < MAX_POINT_LIGHT_SHADOW_CNT * POINT_SHADOW_FACE_CNT; ++slot)
+                pointShadowMapLayerViews[i][slot] = VK_NULL_HANDLE;
         }
 
         for (uint32_t slot = 0; slot < MAX_SPOT_LIGHT_SHADOW_CNT; ++slot)
         {
             spotShadowLightEntities[slot] = entt::null;
             spotShadowUpdateCnts[slot] = 0;
+        }
+        for (uint32_t slot = 0; slot < MAX_POINT_LIGHT_SHADOW_CNT; ++slot)
+        {
+            pointShadowLightEntities[slot] = entt::null;
+            pointShadowUpdateCnts[slot] = 0;
         }
 
         directionalShadowMapImageCreateInfo = VkImageCreateInfo{};
@@ -125,6 +135,20 @@ namespace vke_render
         spotShadowMapImageCreateInfo.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
         spotShadowMapImageCreateInfo.samples = VK_SAMPLE_COUNT_1_BIT;
         spotShadowMapImageCreateInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+
+        pointShadowMapImageCreateInfo = VkImageCreateInfo{};
+        pointShadowMapImageCreateInfo.sType = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
+        pointShadowMapImageCreateInfo.imageType = VK_IMAGE_TYPE_2D;
+        pointShadowMapImageCreateInfo.flags = VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT;
+        pointShadowMapImageCreateInfo.extent = {pointConfig.mapSize, pointConfig.mapSize, 1};
+        pointShadowMapImageCreateInfo.mipLevels = 1;
+        pointShadowMapImageCreateInfo.arrayLayers = MAX_POINT_LIGHT_SHADOW_CNT * POINT_SHADOW_FACE_CNT;
+        pointShadowMapImageCreateInfo.format = context->depthFormat;
+        pointShadowMapImageCreateInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
+        pointShadowMapImageCreateInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+        pointShadowMapImageCreateInfo.usage = VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+        pointShadowMapImageCreateInfo.samples = VK_SAMPLE_COUNT_1_BIT;
+        pointShadowMapImageCreateInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
 
         createSampler();
         createDescriptorSets();
@@ -156,6 +180,13 @@ namespace vke_render
                 if (spotShadowMapLayerViews[i][slot] != VK_NULL_HANDLE)
                     vkDestroyImageView(globalLogicalDevice, spotShadowMapLayerViews[i][slot], nullptr);
             }
+            if (pointShadowMapImageViews[i] != VK_NULL_HANDLE)
+                vkDestroyImageView(globalLogicalDevice, pointShadowMapImageViews[i], nullptr);
+            for (uint32_t slot = 0; slot < MAX_POINT_LIGHT_SHADOW_CNT * POINT_SHADOW_FACE_CNT; ++slot)
+            {
+                if (pointShadowMapLayerViews[i][slot] != VK_NULL_HANDLE)
+                    vkDestroyImageView(globalLogicalDevice, pointShadowMapLayerViews[i][slot], nullptr);
+            }
         }
     }
 
@@ -173,15 +204,18 @@ namespace vke_render
             shadowPassDescriptorSets[i] = shadowShader->CreateDescriptorSet(0);
             deferredLightingDescriptorSets[i] = lightingShader->CreateDescriptorSet(2);
 
-            VkDescriptorBufferInfo bufferInfos[2] = {
+            VkDescriptorBufferInfo bufferInfos[3] = {
                 directionalShadowInfoBuffers[i]->GetDescriptorBufferInfo(),
-                spotShadowInfoBuffers[i]->GetDescriptorBufferInfo()};
-            VkWriteDescriptorSet descriptorWrites[4];
+                spotShadowInfoBuffers[i]->GetDescriptorBufferInfo(),
+                pointShadowInfoBuffers[i]->GetDescriptorBufferInfo()};
+            VkWriteDescriptorSet descriptorWrites[6];
             ConstructDescriptorSetWrite(descriptorWrites[0], shadowPassDescriptorSets[i], 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, &bufferInfos[0]);
             ConstructDescriptorSetWrite(descriptorWrites[1], shadowPassDescriptorSets[i], 1, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, &bufferInfos[1]);
             ConstructDescriptorSetWrite(descriptorWrites[2], deferredLightingDescriptorSets[i], 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, &bufferInfos[0]);
             ConstructDescriptorSetWrite(descriptorWrites[3], deferredLightingDescriptorSets[i], 2, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, &bufferInfos[1]);
-            vkUpdateDescriptorSets(globalLogicalDevice, 4, descriptorWrites, 0, nullptr);
+            ConstructDescriptorSetWrite(descriptorWrites[4], shadowPassDescriptorSets[i], 2, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, &bufferInfos[2]);
+            ConstructDescriptorSetWrite(descriptorWrites[5], deferredLightingDescriptorSets[i], 4, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, &bufferInfos[2]);
+            vkUpdateDescriptorSets(globalLogicalDevice, 6, descriptorWrites, 0, nullptr);
         }
     }
 
@@ -202,6 +236,18 @@ namespace vke_render
         }
     }
 
+    void
+    ShadowManager::SyncPointShadowToGPU(uint32_t currentFrame)
+    {
+        for (uint32_t slot = 0; slot < MAX_POINT_LIGHT_SHADOW_CNT; ++slot)
+        {
+            if (pointShadowUpdateCnts[slot] == 0)
+                continue;
+            --pointShadowUpdateCnts[slot];
+            pointShadowInfoBuffers[currentFrame]->ToBuffer(sizeof(PointShadowInfoCPU) * slot, &pointShadowInfos[slot], sizeof(PointShadowInfoCPU));
+        }
+    }
+
     void ShadowManager::clearLights()
     {
         directionalShadowInfo = DirectionalShadowInfoCPU();
@@ -210,6 +256,12 @@ namespace vke_render
             spotShadowLightEntities[slot] = entt::null;
             spotShadowInfos[slot] = SpotShadowInfoCPU();
             spotShadowUpdateCnts[slot] = MAX_FRAMES_IN_FLIGHT;
+        }
+        for (uint32_t slot = 0; slot < MAX_POINT_LIGHT_SHADOW_CNT; ++slot)
+        {
+            pointShadowLightEntities[slot] = entt::null;
+            pointShadowInfos[slot] = PointShadowInfoCPU();
+            pointShadowUpdateCnts[slot] = MAX_FRAMES_IN_FLIGHT;
         }
     }
 
@@ -224,6 +276,11 @@ namespace vke_render
             "spotShadowMap", spotShadowMapImageCreateInfo, VK_IMAGE_ASPECT_DEPTH_BIT,
             1, MAX_SPOT_LIGHT_SHADOW_CNT);
         spotShadowMapResourceNodeID = frameGraph.AllocResourceNode("spotShadowMapOut", spotShadowMapResourceID);
+
+        pointShadowMapResourceID = frameGraph.AddTransientImageResource(
+            "pointShadowMap", pointShadowMapImageCreateInfo, VK_IMAGE_ASPECT_DEPTH_BIT,
+            1, MAX_POINT_LIGHT_SHADOW_CNT * POINT_SHADOW_FACE_CNT);
+        pointShadowMapResourceNodeID = frameGraph.AllocResourceNode("pointShadowMapOut", pointShadowMapResourceID);
     }
 
     void ShadowManager::createDirectionalImageViews(FrameGraph &frameGraph, uint32_t currentFrame)
@@ -265,6 +322,25 @@ namespace vke_render
         }
     }
 
+    void ShadowManager::createPointShadowImageViews(FrameGraph &frameGraph, uint32_t currentFrame)
+    {
+        VkImage image = frameGraph.GetImageResource(pointShadowMapResourceID).images[currentFrame];
+        if (pointShadowMapImageViews[currentFrame] != VK_NULL_HANDLE)
+            vkDestroyImageView(globalLogicalDevice, pointShadowMapImageViews[currentFrame], nullptr);
+        pointShadowMapImageViews[currentFrame] = VulkanResourceManager::CreateImageView(
+            image, context->depthFormat, VK_IMAGE_ASPECT_DEPTH_BIT,
+            1, 0, MAX_POINT_LIGHT_SHADOW_CNT * POINT_SHADOW_FACE_CNT, VK_IMAGE_VIEW_TYPE_CUBE_ARRAY);
+
+        for (uint32_t slot = 0; slot < MAX_POINT_LIGHT_SHADOW_CNT * POINT_SHADOW_FACE_CNT; ++slot)
+        {
+            if (pointShadowMapLayerViews[currentFrame][slot] != VK_NULL_HANDLE)
+                vkDestroyImageView(globalLogicalDevice, pointShadowMapLayerViews[currentFrame][slot], nullptr);
+            pointShadowMapLayerViews[currentFrame][slot] = VulkanResourceManager::CreateImageView(
+                image, context->depthFormat, VK_IMAGE_ASPECT_DEPTH_BIT,
+                1, slot, 1, VK_IMAGE_VIEW_TYPE_2D);
+        }
+    }
+
     void ShadowManager::createSampler()
     {
         SamplerDesc desc;
@@ -281,15 +357,18 @@ namespace vke_render
 
     void ShadowManager::updateDeferredLightingDescriptorSet(uint32_t currentFrame)
     {
-        VkDescriptorImageInfo imageInfos[2] = {
+        VkDescriptorImageInfo imageInfos[3] = {
             {shadowMapSampler, directionalShadowMapImageViews[currentFrame], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
-            {shadowMapSampler, spotShadowMapImageViews[currentFrame], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL}};
-        VkWriteDescriptorSet descriptorWrites[2];
+            {shadowMapSampler, spotShadowMapImageViews[currentFrame], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
+            {shadowMapSampler, pointShadowMapImageViews[currentFrame], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL}};
+        VkWriteDescriptorSet descriptorWrites[3];
         ConstructDescriptorSetWrite(descriptorWrites[0], deferredLightingDescriptorSets[currentFrame], 1,
                                     VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &imageInfos[0]);
         ConstructDescriptorSetWrite(descriptorWrites[1], deferredLightingDescriptorSets[currentFrame], 3,
                                     VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &imageInfos[1]);
-        vkUpdateDescriptorSets(globalLogicalDevice, 2, descriptorWrites, 0, nullptr);
+        ConstructDescriptorSetWrite(descriptorWrites[2], deferredLightingDescriptorSets[currentFrame], 5,
+                                    VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &imageInfos[2]);
+        vkUpdateDescriptorSets(globalLogicalDevice, 3, descriptorWrites, 0, nullptr);
     }
 
     void ShadowManager::UpdateDirectionalShadowInfo(const DirectionalLight *sun)
@@ -414,6 +493,52 @@ namespace vke_render
         spotShadowUpdateCnts[slot] = MAX_FRAMES_IN_FLIGHT;
     }
 
+    int32_t ShadowManager::findPointShadowSlot(entt::entity lightEntity) const
+    {
+        for (uint32_t slot = 0; slot < MAX_POINT_LIGHT_SHADOW_CNT; ++slot)
+            if (pointShadowLightEntities[slot] == lightEntity)
+                return static_cast<int32_t>(slot);
+        return -1;
+    }
+
+    uint32_t ShadowManager::ActivatePointShadow(entt::entity lightEntity, PointLight &light)
+    {
+        int32_t existingSlot = findPointShadowSlot(lightEntity);
+        if (existingSlot >= 0)
+            return static_cast<uint32_t>(existingSlot + 1);
+
+        uint32_t slot = MAX_POINT_LIGHT_SHADOW_CNT;
+        for (uint32_t i = 0; i < MAX_POINT_LIGHT_SHADOW_CNT; ++i)
+        {
+            if (pointShadowLightEntities[i] == entt::null)
+            {
+                slot = i;
+                break;
+            }
+        }
+        if (slot == MAX_POINT_LIGHT_SHADOW_CNT)
+        {
+            light.SetShadowSlot(false, 0);
+            return 0;
+        }
+
+        pointShadowLightEntities[slot] = lightEntity;
+        light.SetShadowSlot(true, slot);
+        CalcPointShadowVPMatrix(light);
+        return slot + 1;
+    }
+
+    void ShadowManager::DeactivatePointShadow(entt::entity lightEntity, PointLight &light)
+    {
+        int32_t slot = findPointShadowSlot(lightEntity);
+        if (slot < 0)
+            return;
+        light.SetShadowSlot(false, 0);
+        pointShadowLightEntities[slot] = entt::null;
+        pointShadowInfos[slot] = PointShadowInfoCPU();
+        pointShadowUpdateCnts[slot] = MAX_FRAMES_IN_FLIGHT;
+    }
+
     void ShadowManager::CalcSpotShadowVPMatrix(SpotLight &light)
     {
         glm::vec3 lightPos(light.positionWithRadius);
@@ -438,12 +563,33 @@ namespace vke_render
         spotShadowUpdateCnts[slot] = MAX_FRAMES_IN_FLIGHT;
     }
 
+    void ShadowManager::CalcPointShadowVPMatrix(PointLight &light)
+    {
+        // Vulkan cube face order: +X, -X, +Y, -Y, +Z, -Z.
+        static const glm::vec3 directions[POINT_SHADOW_FACE_CNT] = {
+            {1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+        static const glm::vec3 ups[POINT_SHADOW_FACE_CNT] = {
+            {0, -1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}, {0, -1, 0}, {0, -1, 0}};
+        const float nearPlane = 0.05f;
+        const float farPlane = std::max(light.positionWithRadius.w, nearPlane + 0.01f);
+        // Cube face texture coordinates use these view orientations without a projection Y flip.
+        glm::mat4 projection = glm::perspective(glm::radians(90.0f), 1.0f, nearPlane, farPlane);
+        glm::vec3 position(light.positionWithRadius);
+        uint32_t slot = light.GetShadowSlot();
+        for (uint32_t face = 0; face < POINT_SHADOW_FACE_CNT; ++face)
+            pointShadowInfos[slot].lightViewProj[face] = projection * glm::lookAt(position, position + directions[face], ups[face]);
+        pointShadowInfos[slot].depthProjection = glm::vec4(
+            farPlane / (farPlane - nearPlane), farPlane * nearPlane / (farPlane - nearPlane), nearPlane, farPlane);
+        pointShadowUpdateCnts[slot] = MAX_FRAMES_IN_FLIGHT;
+    }
+
     void ShadowManager::onTransientResourcesReady(FrameGraph &frameGraph, uint32_t currentFrame)
     {
         if (directionalShadowMapResourceID != 0)
             createDirectionalImageViews(frameGraph, currentFrame);
         if (spotShadowMapResourceID != 0)
             createSpotShadowImageViews(frameGraph, currentFrame);
+        createPointShadowImageViews(frameGraph, currentFrame);
         updateDeferredLightingDescriptorSet(currentFrame);
     }
 }

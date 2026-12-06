@@ -33,20 +33,21 @@ namespace vke_component
         glm::vec3 color{1.0f};
         float radius = 5.0f;
         float intensity = 1.0f;
+        bool castShadow = false;
         // Call before constructing from JSON; asset checks happen in LoadAssets where applicable.
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
-            return Object(json).Require({"color", "intensity", "radius"}).Vectors({"color"}, 3).Numbers({"intensity", "radius"}).Result();
+            return Object(json).Require({"color", "intensity", "radius"}).Vectors({"color"}, 3).Numbers({"intensity", "radius"}).Booleans({"castShadow"}).Result();
         }
 
         PointLightData() = default;
         PointLightData(const nlohmann::json &json)
             : color(json["color"][0], json["color"][1], json["color"][2]),
-              radius(json["radius"]), intensity(json["intensity"]) {}
+              radius(json["radius"]), intensity(json["intensity"]), castShadow(json.value("castShadow", false)) {}
         nlohmann::json ToJSON() const
         {
-            return {{"type", vke_common::component_info::PointLight.jsonName}, {"color", {color.r, color.g, color.b}}, {"radius", radius}, {"intensity", intensity}};
+            return {{"type", vke_common::component_info::PointLight.jsonName}, {"color", {color.r, color.g, color.b}}, {"radius", radius}, {"intensity", intensity}, {"castShadow", castShadow}};
         }
     };
 
@@ -123,7 +124,7 @@ namespace vke_component
             vke_render::Renderer::GetInstance()->lightManager->AddLight<vke_render::PointLight>(
                 entity,
                 glm::vec4(transform.GetGlobalPosition(), componentData.radius),
-                glm::vec4(componentData.color, componentData.intensity));
+                glm::vec4(componentData.color, componentData.intensity), componentData.castShadow);
         }
 
         static void Unload(entt::entity entity)
@@ -137,6 +138,7 @@ namespace vke_component
             data.color = glm::vec3(light.colorWithIntensity);
             data.radius = light.positionWithRadius.w;
             data.intensity = light.colorWithIntensity.w;
+            data.castShadow = light.CastShadow();
         }
     };
 

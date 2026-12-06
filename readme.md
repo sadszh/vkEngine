@@ -109,7 +109,7 @@ Or launch the editor with your project's config:
   - [x] post-processing: bloom, tone mapping
   - [x] directional light CSM with PCF
   - [x] spot light shadows
-  - [ ] point light shadows
+  - [x] point light shadows
   - [ ] anti-aliasing
   - [ ] mesh LOD
   - [ ] decal

@@ -156,12 +156,13 @@ namespace vke_render
             {
                 --lightUpdateCnts[i];
                 VulkanResourceManager::CopyBuffer(cpuLightBuffers[i]->buffer, lightBuffers[i][currentFrame]->buffer,
-                                              cpuLightBuffers[i]->bufferSize);
+                                                  cpuLightBuffers[i]->bufferSize);
             }
         }
         if (cameraUpdated || directionalSync)
             shadowManager->SyncDirectionalShadowToGPU(currentFrame);
         shadowManager->SyncSpotShadowToGPU(currentFrame);
+        shadowManager->SyncPointShadowToGPU(currentFrame);
     }
 
     DirectionalLight *LightManager::GetSun()
@@ -206,5 +207,27 @@ namespace vke_render
         SpotLight &light = GetLightWithoutCheckByEntity<SpotLight>(entity);
         shadowManager->DeactivateSpotShadow(entity, light);
         dirtyFlags[(int)LightType::SPOT_LIGHT] = true;
+    }
+
+    void LightManager::UpdatePointShadow(entt::entity entity)
+    {
+        PointLight &light = GetLightWithoutCheckByEntity<PointLight>(entity);
+        shadowManager->CalcPointShadowVPMatrix(light);
+    }
+
+    uint32_t LightManager::ActivatePointShadow(entt::entity entity)
+    {
+        PointLight &light = GetLightWithoutCheckByEntity<PointLight>(entity);
+        uint32_t slot = shadowManager->ActivatePointShadow(entity, light);
+        if (slot != 0)
+            dirtyFlags[(int)LightType::POINT_LIGHT] = true;
+        return slot;
+    }
+
+    void LightManager::DeactivatePointShadow(entt::entity entity)
+    {
+        PointLight &light = GetLightWithoutCheckByEntity<PointLight>(entity);
+        shadowManager->DeactivatePointShadow(entity, light);
+        dirtyFlags[(int)LightType::POINT_LIGHT] = true;
     }
 }

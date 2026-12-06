@@ -18,6 +18,7 @@ struct PointLight
 {
     vec4 positionWithRadius; // w: radius
     vec4 colorWithIntensity; // w: intensity
+    vec4 shadow; // x: shadow slot + 1 (0 disables shadow)
 };
 
 struct SpotLight

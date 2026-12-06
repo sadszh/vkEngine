@@ -180,7 +180,9 @@ void main()
         vec3 kD = (vec3(1.0) - kS) * (1.0 - metallic);
         vec3 diffuse = albedo / PI;
         vec3 radiance = light.colorWithIntensity.rgb * light.colorWithIntensity.w;
-        Lo += (kD * diffuse + spec) * radiance * NdotL * attenuation;
+        vec3 worldLightDir = normalize(light.positionWithRadius.xyz - worldPos);
+        float shadow = SamplePointShadow(light, worldPos, shadowNormal, worldLightDir);
+        Lo += (kD * diffuse + spec) * radiance * NdotL * attenuation * shadow;
     }
 
     // ---------------------------

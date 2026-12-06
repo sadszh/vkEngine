@@ -1,5 +1,5 @@
 {
-  "maxid": 22,
+  "maxid": 26,
   "objects": [
     {
       "id": 1,
@@ -653,6 +653,84 @@
           "data": {
             "UpdateInterval": 0.25
           }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 22,
+      "static": true,
+      "name": "shadow_point_light",
+      "parent": 0,
+      "transform": {
+        "pos": [24.0, 0.8, 0.0],
+        "scl": [1.0, 1.0, 1.0],
+        "rot": [0.0, 0.0, 0.0, 1.0]
+      },
+      "components": [
+        {
+          "type": "pointLight",
+          "radius": 8.0,
+          "color": [0.25, 0.55, 1.0],
+          "intensity": 8.0,
+          "castShadow": true
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 23,
+      "static": true,
+      "name": "point_shadow_box",
+      "parent": 0,
+      "transform": {
+        "pos": [22.0, -1.02, -1.5],
+        "scl": [0.65, 0.8, 0.65],
+        "rot": [0.0, 0.0, 0.0, 1.0]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 2
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 24,
+      "static": true,
+      "name": "point_shadow_pillar",
+      "parent": 0,
+      "transform": {
+        "pos": [26.0, -0.82, 0.0],
+        "scl": [0.45, 1.0, 0.45],
+        "rot": [0.0, 0.0, 0.0, 1.0]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 4
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 25,
+      "static": true,
+      "name": "point_shadow_sphere",
+      "parent": 0,
+      "transform": {
+        "pos": [24.0, -1.22, 2.5],
+        "scl": [0.6, 0.6, 0.6],
+        "rot": [0.0, 0.0, 0.0, 1.0]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1,
+          "mesh": 3
         }
       ],
       "children": []

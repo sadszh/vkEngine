@@ -123,4 +123,41 @@ float SampleSpotShadow(SpotLight light, vec3 worldPos, vec3 worldNormal, vec3 li
     return visibility / weightSum;
 }
 
+float SamplePointShadow(PointLight light, vec3 worldPos, vec3 worldNormal, vec3 lightDir)
+{
+    if (light.shadow.x == 0.0)
+        return 1.0;
+
+    uint slot = uint(light.shadow.x) - 1u;
+    vec3 lightToReceiver = worldPos + worldNormal * 0.003 - light.positionWithRadius.xyz;
+    vec3 magnitude = abs(lightToReceiver);
+    float faceDepth = max(max(magnitude.x, magnitude.y), magnitude.z);
+    vec4 projection = PointShadows.shadows[slot].depthProjection;
+    if (faceDepth < projection.z || faceDepth > projection.w)
+        return 1.0;
+
+    vec3 direction = normalize(lightToReceiver);
+    vec3 up = abs(direction.z) < 0.999 ? vec3(0.0, 0.0, 1.0) : vec3(0.0, 1.0, 0.0);
+    vec3 tangent = normalize(cross(up, direction));
+    vec3 bitangent = cross(direction, tangent);
+    float texelStep = 2.0 * faceDepth / float(textureSize(PointShadowMap, 0).x);
+    float ndotl = max(dot(worldNormal, lightDir), 0.0);
+    float bias = max(0.00045 * (1.0 - ndotl), 0.00015);
+    float visibility = 0.0;
+    float weightSum = 0.0;
+    for (int x = -1; x <= 1; ++x)
+        for (int y = -1; y <= 1; ++y)
+        {
+            vec3 sampleDirection = lightToReceiver + (float(x) * tangent + float(y) * bitangent) * texelStep;
+            vec3 sampleMagnitude = abs(sampleDirection);
+            // Each tap uses the perspective depth of the face chosen by the cube sampler.
+            float sampleDepth = max(max(sampleMagnitude.x, sampleMagnitude.y), sampleMagnitude.z);
+            float referenceDepth = projection.x - projection.y / sampleDepth;
+            float weight = float(2 - abs(x)) * float(2 - abs(y));
+            visibility += texture(PointShadowMap, vec4(sampleDirection, float(slot)), referenceDepth - bias) * weight;
+            weightSum += weight;
+        }
+    return visibility / weightSum;
+}
+
 #endif

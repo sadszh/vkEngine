@@ -65,6 +65,12 @@ namespace vke_render
                 if (light.CastShadow())
                     shadowManager->ActivateSpotShadow(entity, light);
             }
+            if constexpr (std::same_as<T, PointLight>)
+            {
+                PointLight &light = GetLightWithoutCheckByID<PointLight>(id);
+                if (light.CastShadow())
+                    shadowManager->ActivatePointShadow(entity, light);
+            }
             dirtyFlags[typecode] = true;
         }
 
@@ -85,6 +91,12 @@ namespace vke_render
                 SpotLight &light = GetLightWithoutCheckByID<SpotLight>(id);
                 if (light.CastShadow())
                     shadowManager->ActivateSpotShadow(entity, light);
+            }
+            if constexpr (std::same_as<T, PointLight>)
+            {
+                PointLight &light = GetLightWithoutCheckByID<PointLight>(id);
+                if (light.CastShadow())
+                    shadowManager->ActivatePointShadow(entity, light);
             }
             dirtyFlags[typecode] = true;
         }
@@ -141,6 +153,11 @@ namespace vke_render
                 SpotLight &light = GetLightWithoutCheckByID<SpotLight>(id);
                 shadowManager->DeactivateSpotShadow(entity, light);
             }
+            if constexpr (std::same_as<T, PointLight>)
+            {
+                PointLight &light = GetLightWithoutCheckByID<PointLight>(id);
+                shadowManager->DeactivatePointShadow(entity, light);
+            }
 
             uint32_t &cnt = lightCnts[typecode];
             VKE_FATAL_IF(id >= cnt, "LIGHT NOT EXIST")
@@ -173,8 +190,11 @@ namespace vke_render
         ShadowManager *GetShadowManager() { return shadowManager.get(); }
         const ShadowManager *GetShadowManager() const { return shadowManager.get(); }
         void UpdateSpotShadow(entt::entity entity);
+        void UpdatePointShadow(entt::entity entity);
         uint32_t ActivateSpotShadow(entt::entity entity);
+        uint32_t ActivatePointShadow(entt::entity entity);
         void DeactivateSpotShadow(entt::entity entity);
+        void DeactivatePointShadow(entt::entity entity);
 
     private:
         std::unique_ptr<HostCoherentBuffer> cpuLightBuffers[(int)LightType::LIGHT_TYPE_CNT];

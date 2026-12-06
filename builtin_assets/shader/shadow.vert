@@ -20,6 +20,8 @@ void main()
 {
     mat4 lightViewProj = shadowType == 0
         ? DirectionalShadows.shadows[0].lightViewProj[shadowIndex]
-        : SpotShadows.shadows[shadowIndex].lightViewProj;
+        : shadowType == 1
+            ? SpotShadows.shadows[shadowIndex].lightViewProj
+            : PointShadows.shadows[shadowIndex / 6u].lightViewProj[shadowIndex % 6u];
     gl_Position = lightViewProj * model * vec4(inPosition, 1.0);
 }

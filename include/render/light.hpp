@@ -45,10 +45,11 @@ namespace vke_render
         static constexpr LightType type = LightType::POINT_LIGHT;
         glm::vec4 positionWithRadius; // w: radius
         glm::vec4 colorWithIntensity; // w: intensity
+        glm::vec4 shadow;             // x: shadow slot + 1 (0 disables shadow)
 
-        PointLight() : positionWithRadius(0), colorWithIntensity(0) {}
-        PointLight(glm::vec4 positionWithRadius, glm::vec4 colorWithIntensity)
-            : positionWithRadius(positionWithRadius), colorWithIntensity(colorWithIntensity) {}
+        PointLight() : positionWithRadius(0), colorWithIntensity(0), shadow(0) {}
+        PointLight(glm::vec4 positionWithRadius, glm::vec4 colorWithIntensity, bool castShadow = false)
+            : positionWithRadius(positionWithRadius), colorWithIntensity(colorWithIntensity), shadow(castShadow ? 1.0f : 0.0f, 0.0f, 0.0f, 0.0f) {}
 
         nlohmann::json ToJSON() const
         {
@@ -56,8 +57,13 @@ namespace vke_render
                 {"type", "pointLight"},
                 {"radius", positionWithRadius.w},
                 {"color", {colorWithIntensity.x, colorWithIntensity.y, colorWithIntensity.z}},
-                {"intensity", colorWithIntensity.w}};
+                {"intensity", colorWithIntensity.w},
+                {"castShadow", CastShadow()}};
         }
+
+        bool CastShadow() const { return shadow.x != 0.0f; }
+        int GetShadowSlot() const { return (int)shadow.x - 1; }
+        void SetShadowSlot(bool castShadow, int slot) { shadow.x = castShadow ? slot + 1 : 0; }
     };
 
     struct SpotLight

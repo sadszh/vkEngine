@@ -58,6 +58,14 @@ namespace vke_render
                                               VK_ATTACHMENT_LOAD_OP_LOAD, VK_ATTACHMENT_STORE_OP_DONT_CARE,
                                               VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 
+        auto pointShadowMapIt = blackboard.find("pointShadowMap");
+        if (pointShadowMapIt != blackboard.end())
+            frameGraph.AddTaskNodeResourceRef(lightingTaskNodeID, currentResourceNodeID[pointShadowMapIt->second], 0,
+                                              VK_ACCESS_SHADER_READ_BIT,
+                                              VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                                              VK_ATTACHMENT_LOAD_OP_LOAD, VK_ATTACHMENT_STORE_OP_DONT_CARE,
+                                              VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+
         frameGraph.AddTaskNodeResourceRef(lightingTaskNodeID, 0, lightingOutColorResourceNodeID,
                                           VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
                                           VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
