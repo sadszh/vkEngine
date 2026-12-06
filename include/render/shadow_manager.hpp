@@ -24,9 +24,10 @@ namespace vke_render
         glm::mat4 lightViewProj[MAX_DIRECTIONAL_SHADOW_CASCADE_CNT];
         glm::vec4 cascadeSplits;
         glm::vec4 cascadeTexelSizes;
+        glm::vec4 cascadeBlendStarts;
 
         DirectionalShadowInfoCPU()
-            : lightIndex(INVALID_SHADOW_LIGHT_INDEX, 0, 0, 0), cascadeCnt(0), cascadeSplits(0.0f), cascadeTexelSizes(0.0f)
+            : lightIndex(INVALID_SHADOW_LIGHT_INDEX, 0, 0, 0), cascadeCnt(0), cascadeSplits(0.0f), cascadeTexelSizes(0.0f), cascadeBlendStarts(0.0f)
         {
             for (uint32_t i = 0; i < MAX_DIRECTIONAL_SHADOW_CASCADE_CNT; ++i)
                 lightViewProj[i] = glm::mat4(1.0f);

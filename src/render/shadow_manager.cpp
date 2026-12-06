@@ -232,17 +232,17 @@ namespace vke_render
             vkDestroyImageView(globalLogicalDevice, directionalShadowMapImageViews[currentFrame], nullptr);
         VkImage image = frameGraph.GetImageResource(directionalShadowMapResourceID).images[currentFrame];
         directionalShadowMapImageViews[currentFrame] = VulkanResourceManager::CreateImageView(image, context->depthFormat,
-                                                                                          VK_IMAGE_ASPECT_DEPTH_BIT, 1, 0,
-                                                                                          directionalConfig.cascadeCnt, VK_IMAGE_VIEW_TYPE_2D_ARRAY);
+                                                                                              VK_IMAGE_ASPECT_DEPTH_BIT, 1, 0,
+                                                                                              directionalConfig.cascadeCnt, VK_IMAGE_VIEW_TYPE_2D_ARRAY);
         for (uint32_t cascade = 0; cascade < directionalConfig.cascadeCnt; ++cascade)
         {
             if (directionalShadowCascadeImageViews[currentFrame][cascade] != VK_NULL_HANDLE)
                 vkDestroyImageView(globalLogicalDevice, directionalShadowCascadeImageViews[currentFrame][cascade], nullptr);
             directionalShadowCascadeImageViews[currentFrame][cascade] = VulkanResourceManager::CreateImageView(image,
-                                                                                                           context->depthFormat,
-                                                                                                           VK_IMAGE_ASPECT_DEPTH_BIT,
-                                                                                                           1, cascade, 1,
-                                                                                                           VK_IMAGE_VIEW_TYPE_2D);
+                                                                                                               context->depthFormat,
+                                                                                                               VK_IMAGE_ASPECT_DEPTH_BIT,
+                                                                                                               1, cascade, 1,
+                                                                                                               VK_IMAGE_VIEW_TYPE_2D);
         }
     }
 
@@ -320,6 +320,7 @@ namespace vke_render
         directionalShadowInfo.cascadeCnt = glm::uvec4(directionalConfig.cascadeCnt, 0, 0, 0);
         directionalShadowInfo.cascadeSplits = glm::vec4(0.0f);
         directionalShadowInfo.cascadeTexelSizes = glm::vec4(0.0f);
+        directionalShadowInfo.cascadeBlendStarts = glm::vec4(0.0f);
 
         for (uint32_t cascade = 0; cascade < directionalConfig.cascadeCnt; ++cascade)
         {
@@ -328,6 +329,10 @@ namespace vke_render
             float splitDist = (split - cameraNear) / clipRange;
             float nearClip = cameraNear + clipRange * lastSplitDist;
             float farClip = cameraNear + clipRange * splitDist;
+            directionalShadowInfo.cascadeBlendStarts[cascade] = glm::mix(nearClip, farClip, 0.9f);
+            // Include the preceding cascade's transition interval in this cascade's projection.
+            if (cascade > 0)
+                nearClip = directionalShadowInfo.cascadeBlendStarts[cascade - 1];
             std::array<glm::vec3, 8> frustumCorners = CalculateCascadeCorners(cam, nearClip, farClip);
 
             glm::vec3 center(0.0f);
@@ -336,6 +341,8 @@ namespace vke_render
             center /= static_cast<float>(frustumCorners.size());
 
             float radius = CalculateStableCascadeRadius(cam.fov, cam.aspect, nearClip, farClip);
+            // Reserve a border for normal offsets, the PCF footprint, and center snapping.
+            radius += (radius * 2.0f) / static_cast<float>(directionalConfig.mapSize) * 8.0f;
             float worldUnitsPerTexel = (radius * 2.0f) / static_cast<float>(directionalConfig.mapSize);
             directionalShadowInfo.cascadeTexelSizes[cascade] = worldUnitsPerTexel;
 

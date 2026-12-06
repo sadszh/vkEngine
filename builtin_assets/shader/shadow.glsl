@@ -13,6 +13,7 @@ struct DirectionalShadowInfo
     mat4 lightViewProj[MAX_DIRECTIONAL_SHADOW_CASCADE_CNT];
     vec4 cascadeSplits;
     vec4 cascadeTexelSizes;
+    vec4 cascadeBlendStarts; // view depths where blending to the next cascade (or unshadowed lighting) starts
 };
 
 struct SpotShadowInfo

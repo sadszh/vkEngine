@@ -1,6 +1,8 @@
 #ifndef FORWARD_PBR_H
 #define FORWARD_PBR_H
 
+#include "shadow_sampling.glsl"
+
 layout(set = 3, binding = 0) uniform samplerCube forwardSkyIrradianceLUT;
 layout(set = 3, binding = 1) uniform samplerCube forwardSkySpecularLUT;
 layout(set = 3, binding = 2) uniform sampler2D forwardBrdfLUT;
@@ -49,76 +51,6 @@ uint ForwardClusterIndex(vec3 viewPos, vec2 fragCoord, uvec2 viewportSize)
     return x + y * CLUSTER_DIM_X + z * CLUSTER_DIM_X * CLUSTER_DIM_Y;
 }
 
-uint ForwardDirectionalCascade(float viewDepth, vec4 splits, uint cascadeCnt)
-{
-    uint cascade = 0u;
-    for (uint i = 1u; i < cascadeCnt; ++i)
-        if (viewDepth > splits[i - 1u])
-            cascade = i;
-    return cascade;
-}
-
-float ForwardDirectionalShadow(uint lightIndex, vec3 worldPos, vec3 worldNormal,
-                               vec3 lightDir, float viewDepth)
-{
-    DirectionalShadowInfo info = DirectionalShadows.shadows[0];
-    if (info.lightIndex.x == 0xFFFFFFFFu || info.lightIndex.x != lightIndex)
-        return 1.0;
-    uint cascade = ForwardDirectionalCascade(viewDepth, info.cascadeSplits, info.cascadeCnt.x);
-    float ndotl = max(dot(worldNormal, lightDir), 0.0);
-    vec3 biasedPosition = worldPos + worldNormal * info.cascadeTexelSizes[int(cascade)] * 4.5;
-    vec4 clip = info.lightViewProj[cascade] * vec4(biasedPosition, 1.0);
-    vec3 coord = clip.xyz / clip.w;
-    vec2 uv = coord.xy * 0.5 + 0.5;
-    if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0))) ||
-        coord.z < 0.0 || coord.z > 1.0)
-        return 1.0;
-    float bias = max(0.0005 * (1.0 - ndotl), 0.0005);
-    vec2 texel = 1.0 / vec2(textureSize(DirectionalShadowMaps[0], 0).xy);
-    float visibility = 0.0;
-    float weightSum = 0.0;
-    for (int x = -2; x <= 2; ++x)
-        for (int y = -2; y <= 2; ++y)
-        {
-            float weight = float(3 - abs(x)) * float(3 - abs(y));
-            visibility += texture(DirectionalShadowMaps[0],
-                                  vec4(uv + vec2(x, y) * texel * 1.2,
-                                       float(cascade), coord.z - bias)) * weight;
-            weightSum += weight;
-        }
-    return visibility / weightSum;
-}
-
-float ForwardSpotShadow(SpotLight light, vec3 worldPos, vec3 worldNormal, vec3 lightDir)
-{
-    if (light.cone.z <= 0.0)
-        return 1.0;
-    uint slot = uint(light.cone.z) - 1u;
-    if (slot >= MAX_SPOT_LIGHT_SHADOW_CNT)
-        return 1.0;
-    float ndotl = max(dot(worldNormal, lightDir), 0.0);
-    vec4 clip = SpotShadows.shadows[slot].lightViewProj *
-                vec4(worldPos + worldNormal * 0.003, 1.0);
-    vec3 coord = clip.xyz / clip.w;
-    vec2 uv = coord.xy * 0.5 + 0.5;
-    if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0))) ||
-        coord.z < 0.0 || coord.z > 1.0)
-        return 1.0;
-    float bias = max(0.00045 * (1.0 - ndotl), 0.00015);
-    vec2 texel = 1.0 / vec2(textureSize(SpotShadowMap, 0));
-    float visibility = 0.0;
-    float weightSum = 0.0;
-    for (int x = -1; x <= 1; ++x)
-        for (int y = -1; y <= 1; ++y)
-        {
-            float weight = float(2 - abs(x)) * float(2 - abs(y));
-            visibility += texture(SpotShadowMap,
-                                  vec4(uv + vec2(x, y) * texel, float(slot), coord.z - bias)) * weight;
-            weightSum += weight;
-        }
-    return visibility / weightSum;
-}
-
 vec3 ForwardBRDF(vec3 albedo, float metallic, float roughness, vec3 N, vec3 V, vec3 L,
                  vec3 radiance)
 {
@@ -141,6 +73,7 @@ vec3 EvaluateForwardPBR(vec3 albedo, float metallic, float roughness, float occl
     mat3 viewToWorld = mat3(CameraInfo.invView);
     vec3 worldPos = (CameraInfo.invView * vec4(viewPos, 1.0)).xyz;
     vec3 worldN = normalize(viewToWorld * N);
+    vec3 shadowNormal = normalize(viewToWorld * ShadowSurfaceNormal(dFdx(viewPos), dFdy(viewPos), viewPos));
     vec3 worldV = normalize(viewToWorld * V);
     vec3 color = vec3(0.0);
 
@@ -149,7 +82,7 @@ vec3 EvaluateForwardPBR(vec3 albedo, float metallic, float roughness, float occl
         DirectionalLight light = DirectionalLights.lights[i];
         vec3 L = normalize(-(CameraInfo.view * vec4(light.direction.xyz, 0.0)).xyz);
         vec3 radiance = light.colorWithIntensity.rgb * light.colorWithIntensity.w;
-        float shadow = ForwardDirectionalShadow(i, worldPos, worldN,
+        float shadow = SampleDirectionalShadow(i, worldPos, shadowNormal,
                                                 normalize(-light.direction.xyz), -viewPos.z);
         color += ForwardBRDF(albedo, metallic, roughness, N, V, L, radiance) * shadow;
     }
@@ -182,7 +115,7 @@ vec3 EvaluateForwardPBR(vec3 albedo, float metallic, float roughness, float occl
         float cone = clamp((dot(L, -lightDirVS) - light.cone.y) /
                            max(light.cone.x - light.cone.y, 1e-6), 0.0, 1.0);
         float attenuation = pow(clamp(1.0 - distanceToLight / light.positionWithRadius.w, 0.0, 1.0), 2.0) * cone;
-        float shadow = ForwardSpotShadow(light, worldPos, worldN,
+        float shadow = SampleSpotShadow(light, worldPos, shadowNormal,
                                          normalize(light.positionWithRadius.xyz - worldPos));
         color += ForwardBRDF(albedo, metallic, roughness, N, V, L,
                             light.colorWithIntensity.rgb * light.colorWithIntensity.w) * attenuation * shadow;

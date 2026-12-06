@@ -3,7 +3,7 @@
 #extension GL_GOOGLE_include_directive : enable
 #include "camera.glsl"
 #include "light.glsl"
-#include "shadow.glsl"
+#include "shadow_sampling.glsl"
 
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 0) out vec4 outColor;
@@ -51,13 +51,33 @@ vec3 fresnelSchlickRoughness(vec3 F0, float cosTheta, float roughness) {
     return F0 + (max(vec3(1.0 - roughness), F0) - F0) * pow(1.0 - cosTheta, 5.0);
 }
 
-vec3 ReconstructViewPos(float depth)
+vec3 ReconstructViewPos(vec2 uv, float depth)
 {
-    vec2 ndc = vTexCoord * 2.0 - 1.0;
+    vec2 ndc = uv * 2.0 - 1.0;
     vec4 ray = CameraInfo.invProjection * vec4(ndc, 1.0, 1.0);
     vec3 viewRay = ray.xyz / ray.w;
     float t = depth / -viewRay.z;
     return viewRay * t;
+}
+
+vec3 ReconstructSurfaceNormal(vec3 viewPos)
+{
+    ivec2 size = textureSize(gLinearDepth, 0);
+    ivec2 pixel = ivec2(gl_FragCoord.xy);
+    ivec2 left = max(pixel - ivec2(1, 0), ivec2(0));
+    ivec2 right = min(pixel + ivec2(1, 0), size - 1);
+    ivec2 up = max(pixel - ivec2(0, 1), ivec2(0));
+    ivec2 down = min(pixel + ivec2(0, 1), size - 1);
+    vec3 leftPos = ReconstructViewPos((vec2(left) + 0.5) / vec2(size), texelFetch(gLinearDepth, left, 0).r);
+    vec3 rightPos = ReconstructViewPos((vec2(right) + 0.5) / vec2(size), texelFetch(gLinearDepth, right, 0).r);
+    vec3 upPos = ReconstructViewPos((vec2(up) + 0.5) / vec2(size), texelFetch(gLinearDepth, up, 0).r);
+    vec3 downPos = ReconstructViewPos((vec2(down) + 0.5) / vec2(size), texelFetch(gLinearDepth, down, 0).r);
+    // Choose the closer depth to avoid crossing silhouettes; use inward differences at viewport edges.
+    vec3 dx = pixel.x > 0 && (pixel.x == size.x - 1 || abs(leftPos.z - viewPos.z) < abs(rightPos.z - viewPos.z))
+        ? viewPos - leftPos : rightPos - viewPos;
+    vec3 dy = pixel.y > 0 && (pixel.y == size.y - 1 || abs(upPos.z - viewPos.z) < abs(downPos.z - viewPos.z))
+        ? viewPos - upPos : downPos - viewPos;
+    return ShadowSurfaceNormal(dx, dy, viewPos);
 }
 
 uint GetClusterIndex(vec3 viewPos)
@@ -71,95 +91,6 @@ uint GetClusterIndex(vec3 viewPos)
     return clusterX
          + clusterY * CLUSTER_DIM_X
          + clusterZ * CLUSTER_DIM_X * CLUSTER_DIM_Y;
-}
-
-uint SelectDirectionalShadowCascade(float viewDepth, vec4 cascadeSplits, uint cascadeCnt)
-{
-    uint cascadeIndex = 0u;
-    for (uint cascade = 1u; cascade < cascadeCnt; ++cascade)
-    {
-        if (viewDepth > cascadeSplits[cascade - 1u])
-            cascadeIndex = cascade;
-    }
-    return cascadeIndex;
-}
-
-float SampleDirectionalShadow(uint lightIndex, vec3 worldPos, vec3 worldNormal, vec3 lightDir, float viewDepth)
-{
-    DirectionalShadowInfo shadowInfo = DirectionalShadows.shadows[0];
-    if (shadowInfo.lightIndex.x == 0xFFFFFFFFu || shadowInfo.lightIndex.x != lightIndex)
-        return 1.0;
-
-    uint cascadeIndex = SelectDirectionalShadowCascade(viewDepth, shadowInfo.cascadeSplits, shadowInfo.cascadeCnt.x);
-    float NdotL = max(dot(worldNormal, lightDir), 0.0);
-    const float NORMAL_BIAS_TEXELS = 4.5;
-    const float DEPTH_BIAS_MIN = 0.0005;
-    const float DEPTH_BIAS_SLOPE = 0.0005;
-    float normalOffset = shadowInfo.cascadeTexelSizes[int(cascadeIndex)] * NORMAL_BIAS_TEXELS;
-    vec3 shadowWorldPos = worldPos + worldNormal * normalOffset;
-    vec4 lightClip = shadowInfo.lightViewProj[cascadeIndex] * vec4(shadowWorldPos, 1.0);
-    vec3 shadowCoord = lightClip.xyz / lightClip.w;
-    vec2 uv = shadowCoord.xy * 0.5 + 0.5;
-    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 || shadowCoord.z < 0.0 || shadowCoord.z > 1.0)
-        return 1.0;
-
-    float bias = max(DEPTH_BIAS_SLOPE * (1.0 - NdotL), DEPTH_BIAS_MIN);
-    const int pcfRadius = 2;//cascadeIndex == 0u ? 3 : 1;
-    const float PCF_TEXEL_RADIUS = 1.2;
-    vec2 texelSize = 1.0 / vec2(textureSize(DirectionalShadowMaps[0], 0).xy);
-    float visibility = 0.0;
-    float weightSum = 0.0;
-    for (int x = -pcfRadius; x <= pcfRadius; ++x)
-    {
-        for (int y = -pcfRadius; y <= pcfRadius; ++y)
-        {
-            vec2 sampleOffset = vec2(x, y) * texelSize * PCF_TEXEL_RADIUS;
-            float weight = (float(pcfRadius + 1) - abs(float(x))) * (float(pcfRadius + 1) - abs(float(y)));
-            visibility += texture(DirectionalShadowMaps[0],
-                                  vec4(uv + sampleOffset,
-                                       float(cascadeIndex), shadowCoord.z - bias)) * weight;
-            weightSum += weight;
-        }
-    }
-    return visibility / weightSum;
-}
-
-float SampleSpotShadow(SpotLight light, vec3 worldPos, vec3 worldNormal, vec3 lightDir)
-{
-    if (light.cone.z <= 0.0)
-        return 1.0;
-
-    uint slot = uint(light.cone.z) - 1u;
-    if (slot >= MAX_SPOT_LIGHT_SHADOW_CNT)
-        return 1.0;
-
-    float NdotL = max(dot(worldNormal, lightDir), 0.0);
-    const float NORMAL_BIAS = 0.003;
-    const float DEPTH_BIAS_MIN = 0.00015;
-    const float DEPTH_BIAS_SLOPE = 0.00045;
-    vec3 shadowWorldPos = worldPos + worldNormal * NORMAL_BIAS;
-    vec4 lightClip = SpotShadows.shadows[slot].lightViewProj * vec4(shadowWorldPos, 1.0);
-    vec3 shadowCoord = lightClip.xyz / lightClip.w;
-    vec2 uv = shadowCoord.xy * 0.5 + 0.5;
-    if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0 || shadowCoord.z < 0.0 || shadowCoord.z > 1.0)
-        return 1.0;
-
-    float bias = max(DEPTH_BIAS_SLOPE * (1.0 - NdotL), DEPTH_BIAS_MIN);
-    const int pcfRadius = 1;
-    vec2 texelSize = 1.0 / vec2(textureSize(SpotShadowMap, 0));
-    float visibility = 0.0;
-    float weightSum = 0.0;
-    for (int x = -pcfRadius; x <= pcfRadius; ++x)
-    {
-        for (int y = -pcfRadius; y <= pcfRadius; ++y)
-        {
-            vec2 sampleOffset = vec2(x, y) * texelSize;
-            float weight = (float(pcfRadius + 1) - abs(float(x))) * (float(pcfRadius + 1) - abs(float(y)));
-            visibility += texture(SpotShadowMap, vec4(uv + sampleOffset, float(slot), shadowCoord.z - bias)) * weight;
-            weightSum += weight;
-        }
-    }
-    return visibility / weightSum;
 }
 
 void main()
@@ -177,13 +108,14 @@ void main()
     float roughness = clamp(metalRough.g, 0.04, 1.0);
 
     vec3 N = normalize(normalTex.rgb * 2.0 - 1.0);
-    vec3 viewPos = ReconstructViewPos(depth);
+    vec3 viewPos = ReconstructViewPos(vTexCoord, depth);
     vec2 ndc = vTexCoord * 2.0 - 1.0;
     vec3 V = normalize(-viewPos);
     mat4 invView = CameraInfo.invView;
     mat3 viewToWorld = mat3(invView);
     vec3 worldPos = (invView * vec4(viewPos, 1.0)).xyz;
     vec3 worldN = normalize(viewToWorld * N);
+    vec3 shadowNormal = normalize(viewToWorld * ReconstructSurfaceNormal(viewPos));
     vec3 worldV = normalize(viewToWorld * V);
     vec3 worldR = normalize(reflect(-worldV, worldN));
     float NdotV = max(dot(N, V), 0.0);
@@ -210,7 +142,7 @@ void main()
         vec3 diffuse = albedo / PI;
         vec3 radiance = light.colorWithIntensity.rgb * light.colorWithIntensity.w;
         vec3 worldLightDir = normalize(-light.direction.xyz);
-        float shadow = SampleDirectionalShadow(i, worldPos, worldN, worldLightDir, -viewPos.z);
+        float shadow = SampleDirectionalShadow(i, worldPos, shadowNormal, worldLightDir, -viewPos.z);
         Lo += (kD * diffuse + spec) * radiance * NdotL * shadow;
     }
 
@@ -284,7 +216,7 @@ void main()
         vec3 diffuse = albedo / PI;
         vec3 radiance = light.colorWithIntensity.rgb * light.colorWithIntensity.w;
         vec3 worldLightDir = normalize(light.positionWithRadius.xyz - worldPos);
-        float shadow = SampleSpotShadow(light, worldPos, worldN, worldLightDir);
+        float shadow = SampleSpotShadow(light, worldPos, shadowNormal, worldLightDir);
         Lo += (kD * diffuse + spec) * radiance * NdotL * attenuation * shadow;
     }
 
