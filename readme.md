@@ -112,7 +112,7 @@ Or launch the editor with your project's config:
   - [x] point light shadows
   - [ ] anti-aliasing
   - [ ] mesh LOD
-  - [ ] decal
+  - [x] decal
   - [ ] baked irradiance probes
   - [ ] baked reflection probes
 - **UI**

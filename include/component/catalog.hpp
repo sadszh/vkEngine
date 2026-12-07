@@ -18,6 +18,7 @@
 #include <component/navmesh_agent.hpp>
 #include <component/navmesh_obstacle.hpp>
 #include <component/light.hpp>
+#include <component/decal.hpp>
 
 namespace vke_common
 {

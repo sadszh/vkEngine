@@ -1,5 +1,16 @@
 [
   {
+    "type": 0,
+    "id": 1024,
+    "name": "DecalWarningIcon",
+    "path": "./tests/texture/decal_warning.texture",
+    "usage": 4,
+    "minFilter": 1,
+    "magFilter": 1,
+    "addressMode": 2,
+    "anisotropy": true
+  },
+  {
     "type": 2,
     "id": 1024,
     "name": "MaterialConstantShader",
@@ -86,6 +97,24 @@
     ]
   },
   {
+    "type": 4,
+    "id": 1029,
+    "name": "WarningIconDecalMaterial",
+    "path": "",
+    "shader": 15,
+    "renderMode": "opaque",
+    "blendMode": "alpha",
+    "textures": [1024, 1],
+    "bindingInfos": [
+      { "binding": 0, "offset": 0, "cnt": 1 },
+      { "binding": 1, "offset": 0, "cnt": 1 }
+    ],
+    "pushConstantInfos": [
+      { "name": "tint", "offset": 64, "component_cnt": 4, "component_type": "float", "data": [1.0, 1.0, 1.0, 0.95] },
+      { "name": "surface", "offset": 80, "component_cnt": 4, "component_type": "float", "data": [0.0, 0.32, 1.0, 0.0] }
+    ]
+  },
+  {
     "type": 9,
     "id": 1029,
     "name": "Gunshot",
@@ -105,5 +134,7 @@
   {"type": 12, "id": 1035, "name": "Box 1035", "path": "", "shape": {"type": 1, "halfExtent": [0.8, 0.45, 0.8]}},
   {"type": 12, "id": 1036, "name": "Box 1036", "path": "", "shape": {"type": 1, "halfExtent": [0.48, 0.35, 0.48]}},
   {"type": 12, "id": 1037, "name": "Box 1037", "path": "", "shape": {"type": 1, "halfExtent": [0.8, 0.8, 0.8]}},
-  {"type": 12, "id": 1038, "name": "Sphere 1038", "path": "", "shape": {"type": 0, "radius": 0.9}}
+  {"type": 12, "id": 1038, "name": "Sphere 1038", "path": "", "shape": {"type": 0, "radius": 0.9}},
+  { "type": 7, "id": 1024, "name": "SprayPaintPrefab", "path": "./tests/scene/test_spray_prefab.json" },
+  { "type": 12, "id": 1039, "name": "SprayPanelShape", "path": "", "shape": { "type": 1, "halfExtent": [1.6, 1.8, 0.15] } }
 ]

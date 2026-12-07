@@ -36,7 +36,7 @@ namespace vke_render
                                           VK_ATTACHMENT_LOAD_OP_LOAD, VK_ATTACHMENT_STORE_OP_DONT_CARE);
 
         for (int i = 0; i < GBUFFER_CNT; i++)
-            frameGraph.AddTaskNodeResourceRef(lightingTaskNodeID, gbuffer->GetResourceNodeID(i), 0,
+            frameGraph.AddTaskNodeResourceRef(lightingTaskNodeID, currentResourceNodeID.at(gbuffer->GetResourceID(i)), 0,
                                               VK_ACCESS_SHADER_READ_BIT,
                                               VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
                                               VK_ATTACHMENT_LOAD_OP_LOAD, VK_ATTACHMENT_STORE_OP_DONT_CARE,

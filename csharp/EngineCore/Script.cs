@@ -17,6 +17,7 @@ namespace vkEngine.EngineCore
         DirectionalLight = 7,
         PointLight = 8,
         SpotLight = 9,
+        Decal = 32,
         Script = 10,
         AudioSource = 12,
         AudioListener = 13,
@@ -121,6 +122,7 @@ namespace vkEngine.EngineCore
             [typeof(DirectionalLight)] = ComponentType.DirectionalLight,
             [typeof(PointLight)] = ComponentType.PointLight,
             [typeof(SpotLight)] = ComponentType.SpotLight,
+            [typeof(Decal)] = ComponentType.Decal,
             [typeof(Canvas)] = ComponentType.Canvas,
             [typeof(AudioSource)] = ComponentType.AudioSource,
             [typeof(AudioListener)] = ComponentType.AudioListener

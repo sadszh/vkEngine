@@ -10,6 +10,7 @@ GLFWwindow *initWindow(int width, int height)
 std::vector<vke_render::PassType> defaultPasses{
     vke_render::SHADOW_PASS,
     vke_render::GBUFFER_PASS,
+    vke_render::DECAL_PASS,
     vke_render::SSAO_PASS,
     vke_render::DEFERRED_LIGHTING_PASS,
     vke_render::SKYBOX_RENDERER,
@@ -34,8 +35,8 @@ int wmain(int argc, wchar_t **argv)
     auto validConfig = vke_editor::EditorConfig::ValidateJSON(configJSON);
     VKE_FATAL_IF(!validConfig, "{}: {}", vke_common::PathToUTF8(configPath), validConfig.error())
     vke_common::Paths::Init(configPath,
-        vke_common::PathFromUTF8(configJSON.value("projectRoot", ".")),
-        vke_common::PathFromUTF8(configJSON.value("engineRoot", "")));
+                            vke_common::PathFromUTF8(configJSON.value("projectRoot", ".")),
+                            vke_common::PathFromUTF8(configJSON.value("engineRoot", "")));
     auto initializedConfig = vke_editor::EditorConfig::Init(configJSON);
     VKE_FATAL_IF(!initializedConfig, "{}", initializedConfig.error())
     auto *editorConfig = *initializedConfig;

@@ -17,6 +17,7 @@ namespace vke_render
         TRANSPARENT_PASS,
         BLOOM_PASS,
         TONE_MAPPING_PASS,
+        DECAL_PASS,
         LAYERED_2D_RENDERER
     };
 

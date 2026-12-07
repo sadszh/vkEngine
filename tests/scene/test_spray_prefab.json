@@ -1,0 +1,19 @@
+{
+  "prefabRoot": 1,
+  "objects": [
+    {
+      "id": 1,
+      "name": "spray_paint",
+      "static": true,
+      "parent": 0,
+      "transform": {
+        "pos": [0, 0, 0],
+        "scl": [1, 1, 1],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        { "type": "decal", "material": 1029 }
+      ]
+    }
+  ]
+}

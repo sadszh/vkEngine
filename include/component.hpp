@@ -22,6 +22,7 @@
     X(NavMeshRegion, 15, "navMeshRegion", "NavMeshRegion", true)                  \
     X(DirectionalLight, 7, "directionalLight", "DirectionalLight", true)          \
     X(PointLight, 8, "pointLight", "PointLight", true)                            \
+    X(Decal, 32, "decal", "Decal", true)                                        \
     X(SpotLight, 9, "spotLight", "SpotLight", true)
 
 #define VKE_JOINT_TYPES(X)                                                       \

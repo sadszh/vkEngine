@@ -90,6 +90,7 @@ namespace vke_editor
         void drawCameraComponent();
         void drawLightComponents();
         void drawRenderableObjectComponent();
+        void drawDecalComponent();
         void drawSkeletonAnimatorComponent();
         void drawRigidBodyComponent();
         std::shared_ptr<vke_physics::PhyscisShape> drawPhysicsShapeAssetPicker(

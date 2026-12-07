@@ -1,5 +1,5 @@
 {
-  "maxid": 26,
+  "maxid": 28,
   "objects": [
     {
       "id": 1,
@@ -28,6 +28,16 @@
             "JumpSpeed": 5.0,
             "MoveSpeed": 4.0,
             "RotateSpeed": 2.0
+          }
+        },
+        {
+          "type": "script",
+          "className": "TestProj.SprayPaintScript",
+          "data": {
+            "SprayPrefab": 1024,
+            "MaxDistance": 6.0,
+            "SpraySize": 1.2,
+            "ProjectionDepth": 2.4
           }
         },
         {
@@ -597,7 +607,7 @@
           "children": [
             {
               "type": "uiText",
-              "text": "Layered UI renderer is online.",
+              "text": "T: spray nearby walls / ground (6 m)",
               "color": [0.3, 0.85, 1.0, 1.0],
               "material": 0,
               "name": "Text",
@@ -731,6 +741,54 @@
           "type": "renderableObject",
           "material": 1,
           "mesh": 3
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 26,
+      "static": true,
+      "name": "spray_target_panel",
+      "parent": 0,
+      "transform": {
+        "pos": [0.5, -0.02, 2.5],
+        "scl": [1.6, 1.8, 0.15],
+        "rot": [0.0, 0.0, 0.0, 1.0]
+      },
+      "components": [
+        { "type": "renderableObject", "material": 1, "mesh": 2 },
+        { "type": "rigidbody", "motionType": 0, "layer": 0, "friction": 0.5, "restitution": 0.0, "shape": 1039 }
+      ],
+      "children": []
+    },
+    {
+      "id": 27,
+      "static": true,
+      "name": "spray_crosshair",
+      "parent": 0,
+      "components": [
+        {
+          "type": "canvas",
+          "mode": "screenSpace",
+          "referenceResolution": [1920, 1080],
+          "sortOrder": 20,
+          "children": [
+            {
+              "type": "uiText",
+              "name": "Crosshair",
+              "text": "+",
+              "fontSize": 24,
+              "color": [1.0, 1.0, 1.0, 1.0],
+              "horizontalAlignment": "center",
+              "verticalAlignment": "middle",
+              "rectTransform": {
+                "anchorMin": [0.5, 0.5],
+                "anchorMax": [0.5, 0.5],
+                "offsetMin": [-16, -16],
+                "offsetMax": [16, 16]
+              }
+            }
+          ]
         }
       ],
       "children": []

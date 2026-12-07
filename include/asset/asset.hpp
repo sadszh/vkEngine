@@ -62,6 +62,7 @@ namespace vke_common
     const AssetHandle BUILTIN_COMPUTE_SHADER_IBL_LUT_ID = 3;
     const AssetHandle BUILTIN_COMPUTE_SHADER_ATMOSPHERE_LUT_ID = 4;
 
+    const AssetHandle BUILTIN_VFSHADER_DECAL_ID = 15;
     const AssetHandle BUILTIN_MATERIAL_DEFAULT_ID = 1;
     const AssetHandle BUILTIN_MATERIAL_SKYBOX_ID = 2;
 

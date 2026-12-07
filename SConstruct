@@ -167,6 +167,7 @@ commonsrc = (
         "./src/render/deferred_lighting.cpp",
         "./src/render/atmosphere_pass.cpp",
         "./src/render/transparent_pass.cpp",
+        "./src/render/decal_pass.cpp",
         "./src/render/bloom.cpp",
         "./src/render/tone_mapping.cpp",
         "./src/render/shader.cpp",
@@ -309,6 +310,7 @@ editorsrc = [
     "./src/editor/component/camera.cpp",
     "./src/editor/component/light.cpp",
     "./src/editor/component/renderable_object.cpp",
+    "./src/editor/component/decal.cpp",
     "./src/editor/component/skeleton_animator.cpp",
     "./src/editor/component/rigidbody.cpp",
     "./src/editor/component/joint.cpp",
@@ -353,6 +355,7 @@ glslc = "glslc --target-env=vulkan1.4"
 
 sprefix = "./builtin_assets/shader/"
 shaders = [
+    ["decal.frag", "decal_frag.spv"],
     ["default.frag", "default_frag.spv"],
     ["default.vert", "default_vert.spv"],
     ["default_skin.vert", "default_skin_vert.spv"],

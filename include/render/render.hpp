@@ -3,6 +3,7 @@
 
 #include <render/skybox.hpp>
 #include <render/gbuffer_pass.hpp>
+#include <render/decal_pass.hpp>
 #include <render/shadow_pass.hpp>
 #include <render/ssao.hpp>
 #include <render/deferred_lighting.hpp>
@@ -94,10 +95,19 @@ namespace vke_render
                 case GBUFFER_PASS:
                 {
                     std::unique_ptr<GBufferPass> gbufferPass = std::make_unique<GBufferPass>(ctx, instance->globalDescriptorSets[GLOBAL_DESCRIPTOR_SET_NO_LIGHT],
-                                                                                         &instance->hostCameraInfo);
+                                                                                             &instance->hostCameraInfo);
                     gbufferPass->Init(i, *(instance->frameGraph), instance->blackboard, instance->currentResourceNodeID);
                     instance->subPassMap[GBUFFER_PASS] = instance->subPasses.size();
                     instance->subPasses.push_back(std::move(gbufferPass));
+                    break;
+                }
+                case DECAL_PASS:
+                {
+                    auto decalPass = std::make_unique<DecalPass>(ctx, instance->globalDescriptorSets[GLOBAL_DESCRIPTOR_SET_NO_LIGHT],
+                                                                 &instance->hostCameraInfo);
+                    decalPass->Init(i, *instance->frameGraph, instance->blackboard, instance->currentResourceNodeID);
+                    instance->subPassMap[DECAL_PASS] = instance->subPasses.size();
+                    instance->subPasses.push_back(std::move(decalPass));
                     break;
                 }
                 case SHADOW_PASS:
@@ -277,6 +287,11 @@ namespace vke_render
         static void RemoveRenderUpdateCallback(vke_ds::id64_t id)
         {
             instance->renderUpdateCallbacks.erase(id);
+        }
+
+        static DecalPass *GetDecalPass()
+        {
+            return static_cast<DecalPass *>(instance->subPasses[instance->subPassMap.at(DECAL_PASS)].get());
         }
 
         static GBufferPass *GetGBufferPass()

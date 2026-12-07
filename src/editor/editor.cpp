@@ -235,6 +235,7 @@ namespace vke_editor
                 sceneCamera && !sceneManager->IsPendingDestroy(selectedEntity))
                 appendFrustumLines(sceneCamera->cameraInfo, gizmoLines);
             extractNavMeshLinkLines(*sceneManager, selectedEntity, gizmoLines);
+            extractDecalLines(*sceneManager, selectedEntity, gizmoLines);
             extractLightLines(*sceneManager, *vke_render::Renderer::GetInstance()->lightManager, selectedEntity, gizmoLines);
             const auto vertexCount = static_cast<uint32_t>(gizmoLines.size()) - firstVertex;
             if (vertexCount != 0)
@@ -547,6 +548,7 @@ namespace vke_editor
         drawCameraComponent();
         drawLightComponents();
         drawRenderableObjectComponent();
+        drawDecalComponent();
         drawSkeletonAnimatorComponent();
         drawRigidBodyComponent();
         drawJointComponent();

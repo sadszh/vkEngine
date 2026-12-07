@@ -31,6 +31,8 @@ namespace vke_render
                                           VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
 
         currentResourceNodeID[depthAttachmentResourceID] = gbufferOutDepthResourceNodeID;
+        for (uint32_t i = 0; i < GBUFFER_CNT; ++i)
+            currentResourceNodeID[gbuffer->GetResourceID(i)] = gbuffer->GetResourceNodeID(i);
     }
 
     static const std::vector<uint32_t> noskinVertexAttributeSizes = {sizeof(vke_render::Vertex::pos), sizeof(vke_render::Vertex::normal),

@@ -89,6 +89,25 @@ namespace vke_editor
             lines.insert(lines.end(), {start, start + arrow + side, start, start + arrow - side});
     }
 
+    void extractDecalLines(const vke_common::SceneManager &scene, entt::entity entity, std::vector<glm::vec3> &lines)
+    {
+        if (entity == entt::null || scene.IsPendingDestroy(entity) || !scene.registry.all_of<vke_component::Decal>(entity))
+            return;
+        const auto &model = scene.registry.get<vke_common::Transform>(entity).model;
+        glm::vec3 corners[8];
+        for (uint32_t i = 0; i < 8; ++i)
+            corners[i] = glm::vec3(model * glm::vec4((i & 1) ? 0.5f : -0.5f,
+                                                     (i & 2) ? 0.5f : -0.5f, (i & 4) ? 0.5f : -0.5f, 1));
+        for (uint32_t i = 0; i < 8; ++i)
+            for (uint32_t axis : {1u, 2u, 4u})
+                if ((i & axis) == 0)
+                    lines.insert(lines.end(), {corners[i], corners[i | axis]});
+        for (const auto point : {glm::vec3(0), glm::vec3(0, 0, -0.5f),
+                                 glm::vec3(0, 0, -0.5f), glm::vec3(0.1f, 0, -0.3f),
+                                 glm::vec3(0, 0, -0.5f), glm::vec3(-0.1f, 0, -0.3f)})
+            lines.push_back(glm::vec3(model * glm::vec4(point, 1)));
+    }
+
     void extractLightLines(const vke_common::SceneManager &scene, const vke_render::LightManager &lights,
                            entt::entity entity, std::vector<glm::vec3> &lines)
     {

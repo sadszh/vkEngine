@@ -200,5 +200,12 @@
     "characterCount": 128,
     "firstCodepoint": 32,
     "characters": " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~"
+  },
+  {
+    "type": 2,
+    "id": 15,
+    "name": "DecalShader",
+    "path": "builtin_assets/shader/fullscreen_triangle_vert.spv",
+    "fragPath": "builtin_assets/shader/decal_frag.spv"
   }
 ]
