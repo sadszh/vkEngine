@@ -76,6 +76,7 @@ namespace vke_render
 
     void GBufferPass::Render(TaskNode &node, FrameGraph &frameGraph, VkCommandBuffer commandBuffer, uint32_t currentFrame, uint32_t imageIndex)
     {
+        preparePreviousModelBuffer(currentFrame);
         VkRenderingAttachmentInfo colorAttachmentInfos[GBUFFER_CNT] = {};
 
         for (int i = 0; i < GBUFFER_CNT; ++i)
@@ -87,7 +88,7 @@ namespace vke_render
             colorAttachmentInfo.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
             colorAttachmentInfo.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
             colorAttachmentInfo.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
-            colorAttachmentInfo.clearValue.color = {{0.0f, 0.0f, 0.0f, 1.0f}};
+            colorAttachmentInfo.clearValue.color = {{0.0f, 0.0f, 0.0f, i == GBUFFER_MOTION ? 0.0f : 1.0f}};
             colorAttachmentInfo.resolveMode = VK_RESOLVE_MODE_NONE;
         }
 
@@ -113,6 +114,7 @@ namespace vke_render
         vkCmdBeginRendering(commandBuffer, &renderingInfo);
 
         const Frustum frustum(cameraInfo->projection * cameraInfo->view);
+        uint32_t previousModelIndex = 0;
         for (auto &kv : renderInfoMap)
         {
             std::unique_ptr<RenderInfo> &renderInfo = kv.second;
@@ -131,10 +133,59 @@ namespace vke_render
             scissor.extent = {context->width, context->height};
             vkCmdSetScissor(commandBuffer, 0, 1, &scissor);
 
-            renderInfo->Render(commandBuffer, globalDescriptorSets[currentFrame], &frustum);
+            std::optional<uint32_t> motionIndex;
+            if (renderInfo->material->shader->descriptorSetInfoMap.contains(3))
+            {
+                motionIndex = previousModelIndex;
+                vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, renderInfo->renderPipeline->pipelineLayout,
+                                        3, 1, &previousModelDescriptorSets[currentFrame], 0, nullptr);
+            }
+            renderInfo->Render(commandBuffer, globalDescriptorSets[currentFrame], &frustum, motionIndex);
+            previousModelIndex += static_cast<uint32_t>(renderInfo->units.size());
         }
 
         vkCmdEndRendering(commandBuffer);
+    }
+
+    void GBufferPass::initPreviousModelResources()
+    {
+        VkDescriptorSetLayoutBinding binding{0, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1, VK_SHADER_STAGE_ALL, nullptr};
+        VkDescriptorSetLayoutCreateInfo info{VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO};
+        info.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT;
+        info.bindingCount = 1;
+        info.pBindings = &binding;
+        VKE_VK_CHECK(vkCreateDescriptorSetLayout(globalLogicalDevice, &info, nullptr, &previousModelDescriptorInfo.layout),
+                     "Failed to create GBuffer previous model descriptor layout!")
+        previousModelDescriptorInfo.AddCnt(VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 1);
+        for (auto &set : previousModelDescriptorSets)
+            set = VulkanResourceManager::AllocateDescriptorSet(previousModelDescriptorInfo);
+    }
+
+    void GBufferPass::preparePreviousModelBuffer(uint32_t currentFrame)
+    {
+        size_t unitCount = 0;
+        for (const auto &[material, info] : renderInfoMap)
+            unitCount += info->units.size();
+        const size_t requiredSize = std::max(unitCount, size_t(1)) * sizeof(glm::mat4);
+        auto &buffer = previousModelBuffers[currentFrame];
+        if (!buffer || buffer->bufferSize < requiredSize)
+        {
+            const size_t capacity = buffer ? std::max(requiredSize, buffer->bufferSize * 2) : requiredSize;
+            buffer = std::make_unique<HostCoherentBuffer>(capacity, VK_BUFFER_USAGE_STORAGE_BUFFER_BIT);
+            auto bufferInfo = buffer->GetDescriptorBufferInfo();
+            VkWriteDescriptorSet write{};
+            ConstructDescriptorSetWrite(write, previousModelDescriptorSets[currentFrame], 0, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, &bufferInfo);
+            vkUpdateDescriptorSets(globalLogicalDevice, 1, &write, 0, nullptr);
+        }
+        auto *models = static_cast<glm::mat4 *>(buffer->data);
+        // Match RenderInfo's unit order, including culled units. Advance history once per frame.
+        for (auto &[material, info] : renderInfoMap)
+            for (auto &[id, unit] : info->units)
+            {
+                *models++ = unit->motionHistoryValid ? unit->previousModelMatrix : glm::mat4(0.0f);
+                unit->previousModelMatrix = unit->modelMatrix;
+                unit->motionHistoryValid = true;
+            }
     }
 
     void GBufferPass::OnWindowResize(FrameGraph &frameGraph, RenderContext *ctx)

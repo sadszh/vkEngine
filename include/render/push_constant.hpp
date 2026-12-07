@@ -1,8 +1,13 @@
 #ifndef PUSH_CONSTANT_H
 #define PUSH_CONSTANT_H
 
+#include <cstdint>
+
 namespace vke_render
 {
+    constexpr uint32_t GBUFFER_PREVIOUS_MODEL_INDEX_OFFSET = 64;
+    constexpr uint32_t GBUFFER_MATERIAL_CONSTANT_OFFSET = 80;
+
     struct PushConstantInfo
     {
         uint32_t size;

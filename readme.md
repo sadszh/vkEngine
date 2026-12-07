@@ -110,7 +110,7 @@ Or launch the editor with your project's config:
   - [x] directional light CSM with PCF
   - [x] spot light shadows
   - [x] point light shadows
-  - [ ] anti-aliasing
+  - [x] TAA
   - [ ] mesh LOD
   - [x] decal
   - [ ] baked irradiance probes

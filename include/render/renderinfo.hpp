@@ -6,6 +6,7 @@
 #include <render/frustum.hpp>
 #include <render/pipeline.hpp>
 #include <ds/id_allocator.hpp>
+#include <optional>
 
 namespace vke_render
 {
@@ -17,13 +18,15 @@ namespace vke_render
         VkDescriptorSet perUnitDescriptorSet;
         bool ownsDescriptorSet = true;
         glm::mat4 modelMatrix{1.0f};
+        glm::mat4 previousModelMatrix{1.0f};
+        bool motionHistoryValid = false;
 
         RenderUnit() : perPrimitiveStart(0), perUnitDescriptorSet(nullptr) {}
 
         RenderUnit(std::shared_ptr<const Mesh> &msh, const glm::mat4 &model, VkDescriptorSet descriptorSet = nullptr, bool ownsDescriptorSet = true)
             : mesh(msh), perPrimitiveStart(0), perUnitDescriptorSet(descriptorSet), ownsDescriptorSet(ownsDescriptorSet), modelMatrix(model) {}
 
-        // Additional constants follow the model matrix at offset zero.
+        // GBuffer material and primitive constants start at GBUFFER_MATERIAL_CONSTANT_OFFSET.
         RenderUnit(std::shared_ptr<const Mesh> &msh, const glm::mat4 &model, std::vector<PushConstantInfo> &&cInfos, uint32_t perPrimitiveStart, VkDescriptorSet descriptorSet = nullptr, bool ownsDescriptorSet = true)
             : mesh(msh), pushConstantInfos(std::move(cInfos)), perPrimitiveStart(std::min(perPrimitiveStart, (uint32_t)pushConstantInfos.size())),
               perUnitDescriptorSet(descriptorSet), ownsDescriptorSet(ownsDescriptorSet), modelMatrix(model) {}
@@ -143,7 +146,7 @@ namespace vke_render
             units.erase(id);
         }
 
-        void Render(VkCommandBuffer &commandBuffer, VkDescriptorSet globalDescriptorSet, const Frustum *frustum = nullptr)
+        void Render(VkCommandBuffer &commandBuffer, VkDescriptorSet globalDescriptorSet, const Frustum *frustum = nullptr, std::optional<uint32_t> previousModelIndex = std::nullopt)
         {
             int setcnt = 0;
             if (globalDescriptorSet != nullptr)
@@ -168,8 +171,17 @@ namespace vke_render
 
             material->SetPushConstants(commandBuffer, renderPipeline->pipelineLayout);
             for (auto &unit : units)
+            {
                 if (frustum == nullptr || unit.second->IsVisible(*frustum))
+                {
+                    if (previousModelIndex)
+                        vkCmdPushConstants(commandBuffer, renderPipeline->pipelineLayout, VK_SHADER_STAGE_ALL,
+                                           GBUFFER_PREVIOUS_MODEL_INDEX_OFFSET, sizeof(uint32_t), &*previousModelIndex);
                     unit.second->Render(commandBuffer, renderPipeline->pipelineLayout, setcnt);
+                }
+                if (previousModelIndex)
+                    ++*previousModelIndex;
+            }
         }
 
     private:

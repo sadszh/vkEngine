@@ -11,6 +11,7 @@ layout(set = 0, binding = 0) uniform CameraBlockObject {
     mat4 invView;
     mat4 invProjection;
     vec4 viewPos;
+    mat4 previousViewProjection;
 } CameraInfo;
 
 #endif

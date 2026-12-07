@@ -35,7 +35,7 @@ namespace vke_render
                                           VK_PIPELINE_STAGE_VERTEX_SHADER_BIT | VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
                                           VK_ATTACHMENT_LOAD_OP_LOAD, VK_ATTACHMENT_STORE_OP_DONT_CARE);
 
-        for (int i = 0; i < GBUFFER_CNT; i++)
+        for (int i = 0; i < GBUFFER_SURFACE_CNT; i++)
             frameGraph.AddTaskNodeResourceRef(lightingTaskNodeID, currentResourceNodeID.at(gbuffer->GetResourceID(i)), 0,
                                               VK_ACCESS_SHADER_READ_BIT,
                                               VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
@@ -104,10 +104,10 @@ namespace vke_render
     void DeferredLightingPass::updateDescriptorSet(uint32_t currentFrame)
     {
         const uint32_t extraTextureCnt = 4;
-        VkWriteDescriptorSet descriptorWrites[GBUFFER_CNT + extraTextureCnt];
-        VkDescriptorImageInfo imageInfos[GBUFFER_CNT + extraTextureCnt];
+        VkWriteDescriptorSet descriptorWrites[GBUFFER_SURFACE_CNT + extraTextureCnt];
+        VkDescriptorImageInfo imageInfos[GBUFFER_SURFACE_CNT + extraTextureCnt];
 
-        for (int i = 0; i < GBUFFER_CNT; ++i)
+        for (int i = 0; i < GBUFFER_SURFACE_CNT; ++i)
         {
             imageInfos[i] = {gbuffer->sampler, gbuffer->imageViews[i][currentFrame], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
             vke_render::ConstructDescriptorSetWrite(descriptorWrites[i], lightingDescriptorSets[currentFrame], i, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[i]));
@@ -116,21 +116,21 @@ namespace vke_render
         CubeMap *skyIrradianceLUT = skyboxManager->GetSkyIrradianceLUT(currentFrame);
         CubeMap *skySpecularLUT = skyboxManager->GetSkySpecularLUT(currentFrame);
 
-        imageInfos[GBUFFER_CNT] = {skyIrradianceLUT->sampler, skyIrradianceLUT->imageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-        vke_render::ConstructDescriptorSetWrite(descriptorWrites[GBUFFER_CNT], lightingDescriptorSets[currentFrame], GBUFFER_CNT, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[GBUFFER_CNT]));
+        imageInfos[GBUFFER_SURFACE_CNT] = {skyIrradianceLUT->sampler, skyIrradianceLUT->imageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+        vke_render::ConstructDescriptorSetWrite(descriptorWrites[GBUFFER_SURFACE_CNT], lightingDescriptorSets[currentFrame], GBUFFER_SURFACE_CNT, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[GBUFFER_SURFACE_CNT]));
 
-        imageInfos[GBUFFER_CNT + 1] = {skySpecularLUT->sampler, skySpecularLUT->imageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-        vke_render::ConstructDescriptorSetWrite(descriptorWrites[GBUFFER_CNT + 1], lightingDescriptorSets[currentFrame], GBUFFER_CNT + 1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[GBUFFER_CNT + 1]));
+        imageInfos[GBUFFER_SURFACE_CNT + 1] = {skySpecularLUT->sampler, skySpecularLUT->imageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+        vke_render::ConstructDescriptorSetWrite(descriptorWrites[GBUFFER_SURFACE_CNT + 1], lightingDescriptorSets[currentFrame], GBUFFER_SURFACE_CNT + 1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[GBUFFER_SURFACE_CNT + 1]));
 
-        imageInfos[GBUFFER_CNT + 2] = {brdfLUT->textureSampler, brdfLUT->textureImageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-        vke_render::ConstructDescriptorSetWrite(descriptorWrites[GBUFFER_CNT + 2], lightingDescriptorSets[currentFrame], GBUFFER_CNT + 2, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[GBUFFER_CNT + 2]));
+        imageInfos[GBUFFER_SURFACE_CNT + 2] = {brdfLUT->textureSampler, brdfLUT->textureImageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+        vke_render::ConstructDescriptorSetWrite(descriptorWrites[GBUFFER_SURFACE_CNT + 2], lightingDescriptorSets[currentFrame], GBUFFER_SURFACE_CNT + 2, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[GBUFFER_SURFACE_CNT + 2]));
 
         VkSampler ambientOcclusionSampler = ssaoSampler != VK_NULL_HANDLE ? ssaoSampler : defaultOcclusionTexture->textureSampler;
         VkImageView ambientOcclusionView = ssaoImageViewGetter ? ssaoImageViewGetter(currentFrame) : defaultOcclusionTexture->textureImageView;
-        imageInfos[GBUFFER_CNT + 3] = {ambientOcclusionSampler, ambientOcclusionView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-        vke_render::ConstructDescriptorSetWrite(descriptorWrites[GBUFFER_CNT + 3], lightingDescriptorSets[currentFrame], GBUFFER_CNT + 3, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[GBUFFER_CNT + 3]));
+        imageInfos[GBUFFER_SURFACE_CNT + 3] = {ambientOcclusionSampler, ambientOcclusionView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+        vke_render::ConstructDescriptorSetWrite(descriptorWrites[GBUFFER_SURFACE_CNT + 3], lightingDescriptorSets[currentFrame], GBUFFER_SURFACE_CNT + 3, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[GBUFFER_SURFACE_CNT + 3]));
 
-        vkUpdateDescriptorSets(globalLogicalDevice, GBUFFER_CNT + extraTextureCnt, descriptorWrites, 0, nullptr);
+        vkUpdateDescriptorSets(globalLogicalDevice, GBUFFER_SURFACE_CNT + extraTextureCnt, descriptorWrites, 0, nullptr);
     }
 
     void DeferredLightingPass::createGraphicsPipeline()

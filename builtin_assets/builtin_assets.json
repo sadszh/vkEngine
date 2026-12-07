@@ -207,5 +207,12 @@
     "name": "DecalShader",
     "path": "builtin_assets/shader/fullscreen_triangle_vert.spv",
     "fragPath": "builtin_assets/shader/decal_frag.spv"
+  },
+  {
+    "type": 2,
+    "id": 16,
+    "name": "TAAShader",
+    "path": "builtin_assets/shader/fullscreen_triangle_vert.spv",
+    "fragPath": "builtin_assets/shader/taa_frag.spv"
   }
 ]

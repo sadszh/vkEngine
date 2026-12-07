@@ -11,6 +11,7 @@
 #include <render/transparent_pass.hpp>
 #include <render/bloom.hpp>
 #include <render/tone_mapping.hpp>
+#include <render/taa.hpp>
 #include <render/skybox_render.hpp>
 #include <render/hdr_color.hpp>
 #include <render/layered_2d.hpp>
@@ -95,7 +96,7 @@ namespace vke_render
                 case GBUFFER_PASS:
                 {
                     std::unique_ptr<GBufferPass> gbufferPass = std::make_unique<GBufferPass>(ctx, instance->globalDescriptorSets[GLOBAL_DESCRIPTOR_SET_NO_LIGHT],
-                                                                                             &instance->hostCameraInfo);
+                                                                                             &instance->renderCameraInfo);
                     gbufferPass->Init(i, *(instance->frameGraph), instance->blackboard, instance->currentResourceNodeID);
                     instance->subPassMap[GBUFFER_PASS] = instance->subPasses.size();
                     instance->subPasses.push_back(std::move(gbufferPass));
@@ -104,7 +105,7 @@ namespace vke_render
                 case DECAL_PASS:
                 {
                     auto decalPass = std::make_unique<DecalPass>(ctx, instance->globalDescriptorSets[GLOBAL_DESCRIPTOR_SET_NO_LIGHT],
-                                                                 &instance->hostCameraInfo);
+                                                                 &instance->renderCameraInfo);
                     decalPass->Init(i, *instance->frameGraph, instance->blackboard, instance->currentResourceNodeID);
                     instance->subPassMap[DECAL_PASS] = instance->subPasses.size();
                     instance->subPasses.push_back(std::move(decalPass));
@@ -171,10 +172,21 @@ namespace vke_render
                         ctx, instance->globalDescriptorSets[GLOBAL_DESCRIPTOR_SET_LIGHT],
                         instance->lightManager.get(), instance->skyboxManager.get(),
                         instance->lightManager->GetShadowManager(), instance->hdrColorManager.get(),
-                        &instance->hostCameraInfo);
+                        &instance->renderCameraInfo);
                     transparentPass->Init(i, *(instance->frameGraph), instance->blackboard, instance->currentResourceNodeID);
                     instance->subPassMap[TRANSPARENT_PASS] = instance->subPasses.size();
                     instance->subPasses.push_back(std::move(transparentPass));
+                    break;
+                }
+                case TAA_PASS:
+                {
+                    if (!renderConfig.taa.enabled)
+                        break;
+                    auto taaPass = std::make_unique<TAAPass>(ctx, instance->globalDescriptorSets[GLOBAL_DESCRIPTOR_SET_NO_LIGHT],
+                                                             instance->hdrColorManager.get(), renderConfig.taa);
+                    taaPass->Init(i, *instance->frameGraph, instance->blackboard, instance->currentResourceNodeID);
+                    instance->subPassMap[TAA_PASS] = instance->subPasses.size();
+                    instance->subPasses.push_back(std::move(taaPass));
                     break;
                 }
                 case BLOOM_PASS:
@@ -243,6 +255,7 @@ namespace vke_render
             if (instance->cameras.size() == 1 || ret == instance->currentCamera)
             {
                 instance->currentCamera = ret;
+                ResetTemporalHistory();
                 callback();
             }
             return ret;
@@ -256,7 +269,10 @@ namespace vke_render
                 if (!instance->cameras.empty())
                     SetCurrentCamera(instance->cameras.begin()->first);
                 else
+                {
                     instance->currentCamera = std::numeric_limits<vke_ds::id32_t>::max();
+                    ResetTemporalHistory();
+                }
             }
         }
 
@@ -268,6 +284,7 @@ namespace vke_render
                 if (it != instance->cameras.end())
                 {
                     instance->currentCamera = id;
+                    ResetTemporalHistory();
                     it->second();
                 }
             }
@@ -277,6 +294,12 @@ namespace vke_render
         {
             instance->hostCameraInfo = cameraInfo;
             instance->cameraInfoUpdateCnt = 2;
+        }
+
+        static void ResetTemporalHistory()
+        {
+            if (auto *taaPass = instance->getTAAPass())
+                taaPass->Reset();
         }
 
         static void AddRenderUpdateCallback(vke_ds::id64_t id, std::function<void(uint32_t)> callback)
@@ -366,11 +389,20 @@ namespace vke_render
 
         uint32_t cameraInfoUpdateCnt;
         CameraInfo hostCameraInfo;
+        CameraInfo renderCameraInfo;
         std::vector<vke_render::HostCoherentBuffer> camInfoBuffers;
         vke_ds::NaiveIDAllocator<vke_ds::id32_t> cameraIDAllocator;
         std::unordered_map<vke_ds::id32_t, std::function<void()>> cameras;
 
         std::unordered_map<vke_ds::id64_t, std::function<void(uint32_t)>> renderUpdateCallbacks;
+
+        TAAPass *getTAAPass() const
+        {
+            auto it = subPassMap.find(TAA_PASS);
+            if (it == subPassMap.end())
+                return nullptr;
+            return static_cast<TAAPass *>(subPasses[it->second].get());
+        }
 
         void initDescriptorSet();
         void constructFrameGraph(std::map<std::string, vke_ds::id32_t> &blackboard,

@@ -172,7 +172,7 @@ namespace vke_component
                                                     : std::make_unique<vke_render::RenderUnit>(mesh,
                                                                                                transform.model,
                                                                                                std::vector<vke_render::PushConstantInfo>{vke_render::PushConstantInfo(static_cast<uint32_t>(sizeof(glm::ivec4)),
-                                                                                                                                                                      textureIndices.data(), false, static_cast<uint32_t>(sizeof(glm::mat4)))},
+                                                                                                                                                                      textureIndices.data(), false, vke_render::GBUFFER_MATERIAL_CONSTANT_OFFSET)},
                                                                                                0);
             shadowRenderUnit = std::make_unique<vke_render::RenderUnit>(mesh, transform.model);
             registerRenderUnits();

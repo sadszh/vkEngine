@@ -3,6 +3,7 @@
 #include <common.hpp>
 #include <tools/texture_conversion.hpp>
 #include <render/mesh.hpp>
+#include <render/push_constant.hpp>
 #include <tinygltf/tiny_gltf.h>
 #include <nlohmann/json.hpp>
 
@@ -84,9 +85,9 @@ namespace
         std::map<int, uint64_t> materialAssets;
         std::map<uint32_t, uint64_t> shaderAssets;
         std::map<std::tuple<int, int, int>, PrimitiveAsset> primitiveAssets;
-        fs::path commonVertexSourcePath;
-        fs::path commonVertexBinaryPath;
-        bool commonVertexShaderGenerated = false;
+        fs::path commonVertexSourcePaths[2];
+        fs::path commonVertexBinaryPaths[2];
+        bool commonVertexShaderGenerated[2]{};
 
         std::string assetPath(const fs::path &path) const
         {
@@ -463,20 +464,25 @@ namespace
         return VK_SAMPLER_ADDRESS_MODE_REPEAT;
     }
 
-    std::string VertexShaderSource()
+    std::string VertexShaderSource(bool transparent)
     {
-        return R"(#version 450
-layout(set = 0, binding = 0) uniform CameraBlockObject {
-    float nearPlane; float farPlane; float fov; float aspect;
-    mat4 view; mat4 projection; mat4 invView; mat4 invProjection; vec4 viewPos;
-} CameraInfo;
+        std::string source = "#version 450\n#extension GL_GOOGLE_include_directive : enable\n";
+        source += transparent ? "#include \"camera.glsl\"\n" : "#include \"gbuffer_motion_vertex.glsl\"\n";
+        source += R"(
 layout(push_constant) uniform PushConstants {
     layout(offset = 0) mat4 model;
-    layout(offset = 64) vec4 baseColorFactor;
+)";
+        source += transparent ? R"(    layout(offset = 64) vec4 baseColorFactor;
     layout(offset = 80) vec4 materialFactors;
     layout(offset = 96) vec4 emissiveAlpha;
     layout(offset = 112) uvec4 forwardInfo;
-} constants;
+)"
+                              : R"(    layout(offset = 64) uint previousModelIndex;
+    layout(offset = 80) vec4 baseColorFactor;
+    layout(offset = 96) vec4 materialFactors;
+    layout(offset = 112) vec4 emissiveAlpha;
+)";
+        source += R"(} constants;
 layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inNormal;
 layout(location = 2) in vec4 inTangent;
@@ -484,6 +490,10 @@ layout(location = 3) in vec2 inTexCoord;
 layout(location = 0) out vec3 vViewPos;
 layout(location = 1) out vec2 vTexCoord;
 layout(location = 2) out mat3 vTBN;
+)";
+        if (!transparent)
+            source += "layout(location = 5) out vec4 vCurrentClip;\nlayout(location = 6) out vec4 vPreviousClip;\n";
+        source += R"(
 void main() {
     vec4 viewPos = CameraInfo.view * constants.model * vec4(inPosition, 1.0);
     mat3 normalMatrix = transpose(inverse(mat3(CameraInfo.view * constants.model)));
@@ -495,8 +505,11 @@ void main() {
     vTexCoord = inTexCoord;
     vTBN = mat3(T, B, N);
     gl_Position = CameraInfo.projection * viewPos;
-}
 )";
+        if (!transparent)
+            source += "    vCurrentClip = gl_Position;\n    vPreviousClip = PreviousGBufferClip(vec4(inPosition, 1.0), constants.previousModelIndex);\n";
+        source += "}\n";
+        return source;
     }
 
     uint32_t ShaderFeatureMask(const tinygltf::Material &material)
@@ -556,19 +569,25 @@ layout(location = 2) in mat3 vTBN;
 layout(location = 0) out vec4 outColor;
 )"
                                          : R"(#version 450
+#extension GL_GOOGLE_include_directive : enable
+#include "gbuffer_motion.glsl"
 layout(push_constant) uniform PushConstants {
     layout(offset = 0) mat4 model;
-    layout(offset = 64) vec4 baseColorFactor;
-    layout(offset = 80) vec4 materialFactors;
-    layout(offset = 96) vec4 emissiveAlpha;
+    layout(offset = 64) uint previousModelIndex;
+    layout(offset = 80) vec4 baseColorFactor;
+    layout(offset = 96) vec4 materialFactors;
+    layout(offset = 112) vec4 emissiveAlpha;
 } constants;
 layout(location = 0) in vec3 vViewPos;
 layout(location = 1) in vec2 vTexCoord;
 layout(location = 2) in mat3 vTBN;
+layout(location = 5) in vec4 vCurrentClip;
+layout(location = 6) in vec4 vPreviousClip;
 layout(location = 0) out vec4 outBaseColor;
 layout(location = 1) out vec4 outNormal;
 layout(location = 2) out vec4 outMetalRough;
 layout(location = 3) out float outLinearDepth;
+layout(location = 4) out vec4 outMotion;
 )";
         if (baseTexture)
             source += "layout(set = 1, binding = " + std::to_string(baseBinding) +
@@ -623,6 +642,7 @@ layout(location = 3) out float outLinearDepth;
     outNormal = vec4(normal * 0.5 + 0.5, 0.0);
     outMetalRough = vec4(clamp(metallic, 0.0, 1.0), clamp(roughness, 0.04, 1.0), 0.0, 0.0);
     outLinearDepth = -vViewPos.z;
+    outMotion = EncodeGBufferMotion(vCurrentClip, vPreviousClip);
 }
 )";
         return source;
@@ -864,14 +884,23 @@ bool Converter::ExportTexture(int textureIndex, vke_tools::TexturePurpose purpos
     const tinygltf::Image &image = model.images[texture.source];
 
     const bool srgb = purpose == vke_tools::TexturePurpose::Color;
-    const std::string suffix = srgb ? "_color" : purpose == vke_tools::TexturePurpose::Normal ? "_normal" : "_data";
+    const std::string suffix = srgb ? "_color" : purpose == vke_tools::TexturePurpose::Normal ? "_normal"
+                                                                                              : "_data";
     const fs::path texturePath = outputDir / (SafeName(baseName + "_image_" + std::to_string(texture.source)) + suffix + ".texture");
     auto source = !image.uri.empty() && image.uri.rfind("data:", 0) != 0
                       ? vke_tools::LoadTextureSource(resourceDir / vke_common::PathFromUTF8(image.uri))
                       : vke_tools::DecodeTextureSource(image.image, image.width, image.height, image.component, image.bits);
-    if (!source) { LogError(source.error()); return false; }
+    if (!source)
+    {
+        LogError(source.error());
+        return false;
+    }
     auto metadata = vke_tools::WriteTexture(std::move(*source), texturePath, {purpose});
-    if (!metadata) { LogError(metadata.error()); return false; }
+    if (!metadata)
+    {
+        LogError(metadata.error());
+        return false;
+    }
 
     VkFilter minFilter = VK_FILTER_LINEAR;
     VkFilter magFilter = VK_FILTER_LINEAR;
@@ -925,14 +954,16 @@ bool Converter::ExportShader(int materialIndex, uint64_t &out)
     const fs::path fragPath = outputDir / (shaderName + ".frag");
     const fs::path fragSpvPath = outputDir / (shaderName + "_frag.spv");
 
-    if (!commonVertexShaderGenerated)
+    auto &commonVertexSourcePath = commonVertexSourcePaths[transparent];
+    auto &commonVertexBinaryPath = commonVertexBinaryPaths[transparent];
+    if (!commonVertexShaderGenerated[transparent])
     {
-        commonVertexSourcePath = outputDir / (SafeName(baseName) + "_pbr.vert");
-        commonVertexBinaryPath = outputDir / (SafeName(baseName) + "_pbr_vert.spv");
-        if (!WriteText(commonVertexSourcePath, VertexShaderSource()) ||
+        commonVertexSourcePath = outputDir / (SafeName(baseName) + (transparent ? "_forward_pbr.vert" : "_pbr.vert"));
+        commonVertexBinaryPath = outputDir / (SafeName(baseName) + (transparent ? "_forward_pbr_vert.spv" : "_pbr_vert.spv"));
+        if (!WriteText(commonVertexSourcePath, VertexShaderSource(transparent)) ||
             !CompileShader(commonVertexSourcePath, commonVertexBinaryPath))
             return false;
-        commonVertexShaderGenerated = true;
+        commonVertexShaderGenerated[transparent] = true;
     }
 
     if (!WriteText(fragPath, FragmentShaderSource(featureMask, transparent)) ||
@@ -1008,6 +1039,7 @@ bool Converter::ExportMaterial(int materialIndex, uint64_t &out)
                                               (materialIndex >= 0 ? std::to_string(materialIndex)
                                                                   : std::string("default"))
                                         : material.name));
+    const uint32_t materialOffset = material.alphaMode == "BLEND" ? 64 : vke_render::GBUFFER_MATERIAL_CONSTANT_OFFSET;
     assets.push_back({{"type", ASSET_MATERIAL},
                       {"id", out},
                       {"name", materialName},
@@ -1019,12 +1051,12 @@ bool Converter::ExportMaterial(int materialIndex, uint64_t &out)
                       {"bindingInfos", bindings},
                       {"pushConstantInfos",
                        json::array({{{"name", "baseColorFactor"},
-                                     {"offset", 64},
+                                     {"offset", materialOffset},
                                      {"component_cnt", 4},
                                      {"component_type", "float"},
                                      {"data", {baseColor[0], baseColor[1], baseColor[2], baseColor[3]}}},
                                     {{"name", "materialFactors"},
-                                     {"offset", 80},
+                                     {"offset", materialOffset + 16},
                                      {"component_cnt", 4},
                                      {"component_type", "float"},
                                      {"data",
@@ -1032,7 +1064,7 @@ bool Converter::ExportMaterial(int materialIndex, uint64_t &out)
                                        material.pbrMetallicRoughness.roughnessFactor,
                                        material.normalTexture.scale, material.occlusionTexture.strength}}},
                                     {{"name", "emissiveAlpha"},
-                                     {"offset", 96},
+                                     {"offset", materialOffset + 32},
                                      {"component_cnt", 4},
                                      {"component_type", "float"},
                                      {"data", {emissive[0], emissive[1], emissive[2], alphaCutoff}}}})}});

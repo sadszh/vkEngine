@@ -23,6 +23,7 @@ namespace vke_render
         glm::mat4 invView;
         glm::mat4 invProjection;
         glm::vec4 viewPos;
+        glm::mat4 previousViewProjection{1.0f};
 
         CameraInfo() = default;
 

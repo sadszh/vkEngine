@@ -1,5 +1,5 @@
 #ifndef GBUFFER_PASS_H
-#define GUBFFER_PASS_H
+#define GBUFFER_PASS_H
 
 #include <render/gbuffer.hpp>
 #include <render/camera.hpp>
@@ -22,11 +22,14 @@ namespace vke_render
         {
             RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
             gbuffer = GBuffer::Init(context->width, context->height);
+            initPreviousModelResources();
             constructFrameGraph(frameGraph, blackboard, currentResourceNodeID);
         }
 
         ~GBufferPass()
         {
+            for (auto set : previousModelDescriptorSets)
+                VulkanResourceManager::FreeDescriptorSet(set);
             GBuffer::Dispose();
         }
 
@@ -69,6 +72,12 @@ namespace vke_render
         GBuffer *gbuffer;
         vke_ds::id32_t gbufferTaskNodeID;
 
+        DescriptorSetInfo previousModelDescriptorInfo;
+        VkDescriptorSet previousModelDescriptorSets[MAX_FRAMES_IN_FLIGHT]{};
+        std::unique_ptr<HostCoherentBuffer> previousModelBuffers[MAX_FRAMES_IN_FLIGHT];
+
+        void initPreviousModelResources();
+        void preparePreviousModelBuffer(uint32_t currentFrame);
         void constructFrameGraph(FrameGraph &frameGraph,
                                  std::map<std::string, vke_ds::id32_t> &blackboard,
                                  ResourceNodeIDMap &currentResourceNodeID);

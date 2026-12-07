@@ -98,6 +98,7 @@ https://github.com/KhronosGroup/Vulkan-ValidationLayers/issues/7193#issuecomment
 |GBuffer1|A2B10G10R10_UNormPack32|WorldNormal(rgb10-bit) + MaterialFlags(a)||
 |GBuffer2|R8G8B8A8_UNorm|Metallic(r) + Roughness(g)||
 |GBuffer3|R32_SFLOAT|线性深度|用作计算view space位置，另有单独的深度缓冲做深度测试|
+|GBuffer4|R16G16B16A16_SFLOAT|运动信息|xy 为历史 UV 与当前抖动 UV 的差，z 为 `log2(1 + previousClip.w)`，w 为有效标记|
 
 ## TODO
 

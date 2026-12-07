@@ -40,3 +40,10 @@
 
 
 有profile真的能很直接的看出很多问题
+
+## d941012602666b3152298c81dcdc2847cd1a88b5 decal
+
+关于TAA实现有一些遗留的问题
+- 现在构造previousBuffer还是要全收集，如果一开始就有一个batch过程统一收集剔除后的model矩阵，替代现在的push constant上传流程，这样就不用每帧重新收集了，但是可能有同步问题
+- 侵入到gbuffer pass和可能的其他部分，没有判断是否开启TAA
+- 半透明的TAA

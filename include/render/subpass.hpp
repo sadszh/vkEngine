@@ -18,7 +18,8 @@ namespace vke_render
         BLOOM_PASS,
         TONE_MAPPING_PASS,
         DECAL_PASS,
-        LAYERED_2D_RENDERER
+        LAYERED_2D_RENDERER,
+        TAA_PASS
     };
 
     class RenderPassBase

@@ -353,7 +353,7 @@ namespace vke_component
             skinningMatrices.resize(mesh->joints.size());
 
             for (int i = 0; i < vke_render::MAX_FRAMES_IN_FLIGHT; ++i)
-                skeletonBuffers.emplace_back(sizeof(float) * 16 * MAX_BONE_PER_SKELETON, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
+                skeletonBuffers.emplace_back(sizeof(float) * 16 * MAX_BONE_PER_SKELETON * 2, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
 
             VkDescriptorSetLayoutBinding layoutBinding{};
             layoutBinding.binding = 0;
@@ -781,9 +781,18 @@ namespace vke_component
         void upload(uint32_t currentFrame)
         {
             float *bufferp = (float *)(skeletonBuffers[currentFrame].data);
+            const size_t paletteSize = skinningMatrices.size() * sizeof(float) * 16;
+            float *previousPalette = bufferp + MAX_BONE_PER_SKELETON * 16;
+            if (renderUnit->motionHistoryValid)
+            {
+                const uint32_t previousFrame = (currentFrame + vke_render::MAX_FRAMES_IN_FLIGHT - 1) % vke_render::MAX_FRAMES_IN_FLIGHT;
+                std::memcpy(previousPalette, skeletonBuffers[previousFrame].data, paletteSize);
+            }
             for (int i = 0; i < skinningMatrices.size(); ++i)
                 for (int j = 0; j < 4; ++j)
                     ozz::math::StorePtrU(skinningMatrices[i].cols[j], bufferp + (i << 4) + (j << 2));
+            if (!renderUnit->motionHistoryValid)
+                std::memcpy(previousPalette, bufferp, paletteSize);
             renderUnit->perUnitDescriptorSet = descriptorSets[currentFrame];
             shadowRenderUnit->perUnitDescriptorSet = descriptorSets[currentFrame];
         }

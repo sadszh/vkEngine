@@ -135,8 +135,11 @@ namespace vke_render
         {
             VKE_LOG_DEBUG("CAM INFO UPD {}", cameraInfoUpdateCnt)
             --cameraInfoUpdateCnt;
-            camInfoBuffers[currentFrame].ToBuffer(0, &hostCameraInfo, sizeof(vke_render::CameraInfo));
         }
+        auto *taaPass = getTAAPass();
+        renderCameraInfo = taaPass ? taaPass->PrepareCamera(hostCameraInfo) : hostCameraInfo;
+        if (taaPass || cameraUpdated)
+            camInfoBuffers[currentFrame].ToBuffer(0, &renderCameraInfo, sizeof(CameraInfo));
 
         lightManager->Update(currentFrame, cameraUpdated);
         skyboxManager->Update(hostCameraInfo.viewPos.y);

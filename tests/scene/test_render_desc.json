@@ -26,9 +26,9 @@
     "textures": [],
     "bindingInfos": [],
     "pushConstantInfos": [
-      { "name": "baseColor", "offset": 64, "component_cnt": 4, "component_type": "float", "data": [0.8, 0.08, 0.04, 1.0] },
-      { "name": "metallic", "offset": 80, "component_cnt": 1, "component_type": "float", "data": [0.9] },
-      { "name": "roughness", "offset": 84, "component_cnt": 1, "component_type": "float", "data": [0.18] }
+      { "name": "baseColor", "offset": 80, "component_cnt": 4, "component_type": "float", "data": [0.8, 0.08, 0.04, 1.0] },
+      { "name": "metallic", "offset": 96, "component_cnt": 1, "component_type": "float", "data": [0.9] },
+      { "name": "roughness", "offset": 100, "component_cnt": 1, "component_type": "float", "data": [0.18] }
     ]
   },
   {
@@ -40,9 +40,9 @@
     "textures": [],
     "bindingInfos": [],
     "pushConstantInfos": [
-      { "name": "baseColor", "offset": 64, "component_cnt": 4, "component_type": "float", "data": [0.04, 0.2, 0.85, 1.0] },
-      { "name": "metallic", "offset": 80, "component_cnt": 1, "component_type": "float", "data": [0.05] },
-      { "name": "roughness", "offset": 84, "component_cnt": 1, "component_type": "float", "data": [0.82] }
+      { "name": "baseColor", "offset": 80, "component_cnt": 4, "component_type": "float", "data": [0.04, 0.2, 0.85, 1.0] },
+      { "name": "metallic", "offset": 96, "component_cnt": 1, "component_type": "float", "data": [0.05] },
+      { "name": "roughness", "offset": 100, "component_cnt": 1, "component_type": "float", "data": [0.82] }
     ]
   },
   {
@@ -54,9 +54,9 @@
     "textures": [],
     "bindingInfos": [],
     "pushConstantInfos": [
-      { "name": "baseColor", "offset": 64, "component_cnt": 4, "component_type": "float", "data": [1.0, 0.55, 0.08, 1.0] },
-      { "name": "metallic", "offset": 80, "component_cnt": 1, "component_type": "float", "data": [1.0] },
-      { "name": "roughness", "offset": 84, "component_cnt": 1, "component_type": "float", "data": [0.32] }
+      { "name": "baseColor", "offset": 80, "component_cnt": 4, "component_type": "float", "data": [1.0, 0.55, 0.08, 1.0] },
+      { "name": "metallic", "offset": 96, "component_cnt": 1, "component_type": "float", "data": [1.0] },
+      { "name": "roughness", "offset": 100, "component_cnt": 1, "component_type": "float", "data": [0.32] }
     ]
   },
   {
@@ -68,9 +68,9 @@
     "textures": [],
     "bindingInfos": [],
     "pushConstantInfos": [
-      { "name": "baseColor", "offset": 64, "component_cnt": 4, "component_type": "float", "data": [0.06, 0.65, 0.2, 1.0] },
-      { "name": "metallic", "offset": 80, "component_cnt": 1, "component_type": "float", "data": [0.0] },
-      { "name": "roughness", "offset": 84, "component_cnt": 1, "component_type": "float", "data": [0.58] }
+      { "name": "baseColor", "offset": 80, "component_cnt": 4, "component_type": "float", "data": [0.06, 0.65, 0.2, 1.0] },
+      { "name": "metallic", "offset": 96, "component_cnt": 1, "component_type": "float", "data": [0.0] },
+      { "name": "roughness", "offset": 100, "component_cnt": 1, "component_type": "float", "data": [0.58] }
     ]
   },
   {

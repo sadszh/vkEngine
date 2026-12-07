@@ -1,23 +1,15 @@
 #version 450
 #extension GL_ARB_separate_shader_objects : enable
 
-layout(set = 0, binding = 0) uniform CameraBlockObject {
-    float near;
-    float far;
-    float fov;
-    float aspect;
-    mat4 view;
-    mat4 projection;
-    mat4 invView;
-    mat4 invProjection;
-    vec4 viewPos;
-} CameraInfo;
+#extension GL_GOOGLE_include_directive : enable
+#include "gbuffer_motion_vertex.glsl"
 
 layout(push_constant) uniform PushConstants {
     layout(offset = 0) mat4 model;
-    layout(offset = 64) vec4 baseColor;
-    layout(offset = 80) float metallic;
-    layout(offset = 84) float roughness;
+    layout(offset = 64) uint previousModelIndex;
+    layout(offset = 80) vec4 baseColor;
+    layout(offset = 96) float metallic;
+    layout(offset = 100) float roughness;
 };
 
 layout(location = 0) in vec3 inPosition;
@@ -27,6 +19,8 @@ layout(location = 3) in vec2 inTexCoord;
 
 layout(location = 0) out vec3 vNormal;
 layout(location = 1) out vec3 vViewPos;
+layout(location = 5) out vec4 vCurrentClip;
+layout(location = 6) out vec4 vPreviousClip;
 
 void main() {
     mat4 mvMat = CameraInfo.view * model;
@@ -34,4 +28,6 @@ void main() {
     vViewPos = viewPos.xyz;
     vNormal = normalize(mat3(mvMat) * inNormal);
     gl_Position = CameraInfo.projection * viewPos;
+    vCurrentClip = gl_Position;
+    vPreviousClip = PreviousGBufferClip(vec4(inPosition, 1.0), previousModelIndex);
 }

@@ -140,6 +140,39 @@ namespace vke_render
         }
     };
 
+    struct TAAConfig
+    {
+        bool enabled = true;
+        float historyWeight = 0.9f;
+        float depthThreshold = 0.02f;
+
+        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
+        {
+            using namespace vke_common::json_validation;
+            if (json.is_null())
+                return {};
+            auto valid = Object(json).Booleans({"enabled"}).Numbers({"historyWeight", "depthThreshold"}).Result();
+            if (!valid)
+                return valid;
+            const float weight = json.value("historyWeight", 0.9f);
+            const float threshold = json.value("depthThreshold", 0.02f);
+            if (weight < 0.0f || weight >= 1.0f)
+                return std::unexpected("historyWeight must be in [0, 1)");
+            if (threshold <= 0.0f || threshold > 1.0f)
+                return std::unexpected("depthThreshold must be in (0, 1]");
+            return {};
+        }
+
+        void LoadJSON(const nlohmann::json &json)
+        {
+            if (json.is_null())
+                return;
+            enabled = json.value("enabled", enabled);
+            historyWeight = json.value("historyWeight", historyWeight);
+            depthThreshold = json.value("depthThreshold", depthThreshold);
+        }
+    };
+
     struct ToneMappingConfig
     {
         float exposure = 1.0f;
@@ -256,6 +289,7 @@ namespace vke_render
     struct RenderConfig
     {
         BloomConfig bloom;
+        TAAConfig taa;
         ToneMappingConfig toneMapping;
         SSAOConfig ssao;
         DirectionalShadowConfig directionalShadow;
@@ -278,6 +312,9 @@ namespace vke_render
             if (auto field = json.find("bloom"); field != json.end())
                 if (auto valid = BloomConfig::ValidateJSON(*field); !valid)
                     return std::unexpected("bloom: " + valid.error());
+            if (auto field = json.find("taa"); field != json.end())
+                if (auto valid = TAAConfig::ValidateJSON(*field); !valid)
+                    return std::unexpected("taa: " + valid.error());
             if (auto field = json.find("toneMapping"); field != json.end())
                 if (auto valid = ToneMappingConfig::ValidateJSON(*field); !valid)
                     return std::unexpected("toneMapping: " + valid.error());
@@ -303,6 +340,7 @@ namespace vke_render
                 return;
 
             bloom.LoadJSON(json.value("bloom", nlohmann::json::object()));
+            taa.LoadJSON(json.value("taa", nlohmann::json::object()));
             toneMapping.LoadJSON(json.value("toneMapping", nlohmann::json::object()));
             ssao.LoadJSON(json.value("ssao", nlohmann::json::object()));
             directionalShadow.LoadJSON(json.value("directionalShadow", nlohmann::json::object()));
