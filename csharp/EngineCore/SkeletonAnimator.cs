@@ -30,6 +30,10 @@ namespace vkEngine.EngineCore
 
         public UInt32 AnimationCount => getAnimationCount(entity);
 
+        /// <summary>
+        /// Entity-local displacement from the latest animation fixed step, available in FixedUpdate.
+        /// Reading does not consume or apply it; the next animation fixed step replaces it.
+        /// </summary>
         public NVec3 RootMotionDeltaPosition
         {
             get
@@ -40,6 +44,10 @@ namespace vkEngine.EngineCore
             }
         }
 
+        /// <summary>
+        /// Entity-local rotation increment from the latest animation fixed step, available in FixedUpdate.
+        /// Reading does not consume or apply it; the next animation fixed step replaces it.
+        /// </summary>
         public NQuat RootMotionDeltaRotation
         {
             get

@@ -3,8 +3,6 @@
 
 #include <component.hpp>
 #include <json_validation.hpp>
-#include <algorithm>
-#include <cmath>
 #include <utility>
 #include <span>
 #include <component/transform.hpp>
@@ -12,13 +10,8 @@
 #include <asset/asset_manager.hpp>
 #include <asset/asset_ref.hpp>
 #include <render/render.hpp>
-#include <ozz/animation/runtime/blending_job.h>
-#include <ozz/animation/runtime/local_to_model_job.h>
 #include <ozz/animation/runtime/sampling_job.h>
-#include <ozz/animation/runtime/track_sampling_job.h>
 #include <ozz/base/maths/soa_transform.h>
-#include <ozz/base/maths/quaternion.h>
-#include <ozz/base/maths/vec_float.h>
 #include <ozz/base/maths/simd_math.h>
 #include <ozz/base/containers/vector.h>
 
@@ -268,8 +261,7 @@ namespace vke_component
             std::unique_ptr<ozz::animation::SamplingJob::Context> context;
             ozz::vector<ozz::math::SoaTransform> locals;
 
-            AnimationState()
-                : context(std::make_unique<ozz::animation::SamplingJob::Context>()) {}
+            AnimationState();
         };
 
         std::shared_ptr<vke_render::Material> material;
@@ -287,176 +279,25 @@ namespace vke_component
         SkeletonAnimator(const SkeletonAnimator &) = delete;
         SkeletonAnimator &operator=(const SkeletonAnimator &) = delete;
 
-        SkeletonAnimator(SkeletonAnimator &&other) noexcept
-            : material(std::move(other.material)),
-              skeleton(std::move(other.skeleton)),
-              animations(std::move(other.animations)),
-              renderUnit(std::move(other.renderUnit)),
-              shadowRenderUnit(std::move(other.shadowRenderUnit)),
-              castsShadow(other.castsShadow),
-              rootMotionDeltaPosition(other.rootMotionDeltaPosition),
-              rootMotionDeltaRotation(other.rootMotionDeltaRotation),
-              renderID(other.renderID),
-              shadowRenderID(std::exchange(other.shadowRenderID, 0)),
-              blendedLocals(std::move(other.blendedLocals)),
-              models(std::move(other.models)),
-              skinningMatrices(std::move(other.skinningMatrices)),
-              descriptorSets(std::exchange(other.descriptorSets, {})),
-              skeletonBuffers(std::move(other.skeletonBuffers))
-        {
-            bindRenderUpdateCallback();
-        }
+        SkeletonAnimator(SkeletonAnimator &&other) noexcept;
 
-        SkeletonAnimator &operator=(SkeletonAnimator &&other) noexcept
-        {
-            if (this != &other)
-            {
-                if (renderUnit)
-                {
-                    vke_render::Renderer::WaitIdle();
-                    Unload();
-                }
-                releaseDescriptorSets();
-                material = std::move(other.material);
-                skeleton = std::move(other.skeleton);
-                animations = std::move(other.animations);
-                renderUnit = std::move(other.renderUnit);
-                shadowRenderUnit = std::move(other.shadowRenderUnit);
-                castsShadow = other.castsShadow;
-                renderID = other.renderID;
-                shadowRenderID = std::exchange(other.shadowRenderID, 0);
-                rootMotionDeltaPosition = other.rootMotionDeltaPosition;
-                rootMotionDeltaRotation = other.rootMotionDeltaRotation;
-                blendedLocals = std::move(other.blendedLocals);
-                models = std::move(other.models);
-                skinningMatrices = std::move(other.skinningMatrices);
-                descriptorSets = std::exchange(other.descriptorSets, {});
-                skeletonBuffers = std::move(other.skeletonBuffers);
-                bindRenderUpdateCallback();
-            }
-            return *this;
-        }
+        SkeletonAnimator &operator=(SkeletonAnimator &&other) noexcept;
 
-        SkeletonAnimator(vke_common::Transform &transform, const SkeletonAnimatorData &componentData)
-            : material(componentData.material.Get()), skeleton(componentData.skeleton.Get()),
-              castsShadow(componentData.castsShadow),
-              shadowRenderID(0)
-        {
-            for (const SkeletonAnimationData &animation : componentData.animations)
-                addAnimation(animation.animation.Get(), animation.weight, animation.playbackSpeed,
-                             animation.timeRatio, animation.loop, animation.playing);
-            std::shared_ptr<const vke_render::Mesh> mesh = componentData.mesh.Get();
-            int numSOAJoints = skeleton->skeleton.num_soa_joints();
-            int numJoints = skeleton->skeleton.num_joints();
-            blendedLocals.resize(numSOAJoints);
-            models.resize(numJoints);
-            skinningMatrices.resize(mesh->joints.size());
+        SkeletonAnimator(vke_common::Transform &transform, const SkeletonAnimatorData &componentData);
 
-            for (int i = 0; i < vke_render::MAX_FRAMES_IN_FLIGHT; ++i)
-                skeletonBuffers.emplace_back(sizeof(float) * 16 * MAX_BONE_PER_SKELETON * 2, VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT);
+        ~SkeletonAnimator();
 
-            VkDescriptorSetLayoutBinding layoutBinding{};
-            layoutBinding.binding = 0;
-            layoutBinding.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-            layoutBinding.descriptorCount = 1;
-            layoutBinding.stageFlags = VK_SHADER_STAGE_ALL;
+        void OnTransformed(const vke_common::Transform &transform);
 
-            vke_render::DescriptorSetInfo descriptorSetInfo;
-            descriptorSetInfo.AddCnt(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, 1);
+        void FillData(SkeletonAnimatorData &data) const;
 
-            VkDescriptorSetLayoutCreateInfo layoutInfo{};
-            layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
-            layoutInfo.bindingCount = 1;
-            layoutInfo.pBindings = &layoutBinding;
-            vkCreateDescriptorSetLayout(vke_render::globalLogicalDevice, &layoutInfo, nullptr, &(descriptorSetInfo.layout));
+        void Unload();
 
-            descriptorSets.resize(vke_render::MAX_FRAMES_IN_FLIGHT);
-            for (int i = 0; i < vke_render::MAX_FRAMES_IN_FLIGHT; ++i)
-                descriptorSets[i] = vke_render::VulkanResourceManager::AllocateDescriptorSet(descriptorSetInfo);
+        void Start();
 
-            VkWriteDescriptorSet descriptorSetWrite{};
-            for (int i = 0; i < vke_render::MAX_FRAMES_IN_FLIGHT; ++i)
-            {
-                VkDescriptorBufferInfo bufferInfo = skeletonBuffers[i].GetDescriptorBufferInfo();
-                vke_render::ConstructDescriptorSetWrite(descriptorSetWrite, descriptorSets[i], 0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, &bufferInfo);
-                vkUpdateDescriptorSets(vke_render::globalLogicalDevice, 1, &descriptorSetWrite, 0, nullptr);
-            }
+        void FixedUpdate(float deltaTime);
 
-            renderUnit = std::make_unique<vke_render::RenderUnit>(mesh, transform.model, descriptorSets[0], false);
-            shadowRenderUnit = std::make_unique<vke_render::RenderUnit>(mesh, transform.model, descriptorSets[0], false);
-
-            const auto &names = skeleton->skeleton.joint_names();
-            for (auto &n : names)
-            {
-                std::cout << std::string(n) << "\n";
-            }
-
-            vke_render::Renderer *renderer = vke_render::Renderer::GetInstance();
-            renderID = renderer->GetGBufferPass()->AddUnit(material, renderUnit.get(), true);
-            if (castsShadow)
-            {
-                vke_render::ShadowPass *shadowPass = renderer->GetShadowPass();
-                if (shadowPass != nullptr)
-                    shadowRenderID = shadowPass->AddUnit(shadowRenderUnit.get(), true);
-            }
-            updatePose(0.0f);
-            bindRenderUpdateCallback();
-        }
-
-        ~SkeletonAnimator()
-        {
-            releaseDescriptorSets();
-        }
-
-        void OnTransformed(const vke_common::Transform &transform)
-        {
-            renderUnit->modelMatrix = transform.model;
-            shadowRenderUnit->modelMatrix = transform.model;
-        }
-
-        void FillData(SkeletonAnimatorData &data) const
-        {
-            data.material.SetAsset(material);
-            data.mesh.SetAsset(renderUnit->mesh);
-            data.skeleton.SetAsset(skeleton);
-            data.castsShadow = castsShadow;
-            data.animations.clear();
-            data.animations.reserve(animations.size());
-            for (const AnimationState &state : animations)
-            {
-                SkeletonAnimationData animationData;
-                animationData.animation.SetAsset(state.animation);
-                animationData.weight = state.weight;
-                animationData.playbackSpeed = state.playbackSpeed;
-                animationData.timeRatio = state.timeRatio;
-                animationData.playing = state.playing;
-                animationData.loop = state.loop;
-                data.animations.push_back(std::move(animationData));
-            }
-        }
-
-        void Unload()
-        {
-            vke_render::Renderer *renderer = vke_render::Renderer::GetInstance();
-            renderer->GetGBufferPass()->RemoveUnit(material.get(), renderID);
-            if (castsShadow && shadowRenderID != 0)
-            {
-                vke_render::ShadowPass *shadowPass = renderer->GetShadowPass();
-                if (shadowPass != nullptr)
-                    shadowPass->RemoveUnit(shadowRenderID);
-                shadowRenderID = 0;
-            }
-            renderer->RemoveRenderUpdateCallback(renderID);
-        }
-
-        void Start() { updatePose(0.0f); }
-
-        void Update(float deltaTime) { updatePose(deltaTime); }
-
-        std::span<const ozz::math::Float4x4> GetSkinningMatrices() const
-        {
-            return {skinningMatrices.data(), skinningMatrices.size()};
-        }
+        std::span<const ozz::math::Float4x4> GetSkinningMatrices() const;
 
         vke_common::Result<void> AddAnimation(
             std::shared_ptr<vke_common::Animation> anim,
@@ -464,158 +305,51 @@ namespace vke_component
             float speed = 1.0f,
             float ratio = 0.0f,
             bool loop = true,
-            bool playing = true)
-        {
-            if (anim == nullptr)
-                return std::unexpected("animation: asset is empty");
-            if (auto result = anim->ValidateSkeleton(skeleton->skeleton); !result)
-                return result;
-            addAnimation(std::move(anim), weight, speed, ratio, loop, playing);
-            return {};
-        }
+            bool playing = true);
 
-        uint32_t GetAnimationCount() const
-        {
-            return static_cast<uint32_t>(animations.size());
-        }
+        uint32_t GetAnimationCount() const;
 
-        void SetAnimationSpeed(size_t index, float speed)
-        {
-            if (index < animations.size())
-                animations[index].playbackSpeed = speed;
-        }
+        void SetAnimationSpeed(size_t index, float speed);
 
-        float GetAnimationSpeed(size_t index) const
-        {
-            return index < animations.size() ? animations[index].playbackSpeed : 0.0f;
-        }
+        float GetAnimationSpeed(size_t index) const;
 
-        void SetAnimationTimeRatio(size_t index, float ratio)
-        {
-            if (index >= animations.size())
-                return;
+        void SetAnimationTimeRatio(size_t index, float ratio);
 
-            AnimationState &state = animations[index];
-            state.timeRatio = state.loop ? ratio - glm::floor(ratio) : glm::clamp(ratio, 0.0f, 1.0f);
-        }
+        float GetAnimationTimeRatio(size_t index) const;
 
-        float GetAnimationTimeRatio(size_t index) const
-        {
-            return index < animations.size() ? animations[index].timeRatio : 0.0f;
-        }
+        void SetAnimationLoop(size_t index, bool loop);
 
-        void SetAnimationLoop(size_t index, bool loop)
-        {
-            if (index >= animations.size())
-                return;
+        bool GetAnimationLoop(size_t index) const;
 
-            animations[index].loop = loop;
-            SetAnimationTimeRatio(index, animations[index].timeRatio);
-        }
+        void SetAnimationPlaying(size_t index, bool playing);
 
-        bool GetAnimationLoop(size_t index) const
-        {
-            return index < animations.size() && animations[index].loop;
-        }
+        bool GetAnimationPlaying(size_t index) const;
 
-        void SetAnimationPlaying(size_t index, bool playing)
-        {
-            if (index < animations.size())
-                animations[index].playing = playing;
-        }
+        void SetBlendWeights(const float *weights, size_t count);
 
-        bool GetAnimationPlaying(size_t index) const
-        {
-            return index < animations.size() && animations[index].playing;
-        }
+        void SetAnimationWeight(size_t index, float weight);
 
-        void SetBlendWeights(const float *weights, size_t count)
-        {
-            if (weights == nullptr)
-                return;
-
-            const size_t n = std::min(count, animations.size());
-            for (size_t i = 0; i < n; ++i)
-                animations[i].weight = weights[i];
-        }
-
-        void SetAnimationWeight(size_t index, float weight)
-        {
-            if (index < animations.size())
-                animations[index].weight = weight;
-        }
-
-        float GetAnimationWeight(size_t index) const
-        {
-            return index < animations.size() ? animations[index].weight : 0.0f;
-        }
+        float GetAnimationWeight(size_t index) const;
 
     private:
         // Both scene loading and AddAnimation validate compatibility before this point.
         void addAnimation(std::shared_ptr<vke_common::Animation> anim, float weight, float speed,
-                          float ratio, bool loop, bool playing)
-        {
-            AnimationState state;
-            state.animation = std::move(anim);
-            state.weight = weight;
-            state.playbackSpeed = speed;
-            state.loop = loop;
-            state.playing = playing;
-            state.locals.resize(skeleton->skeleton.num_soa_joints());
-            state.context->Resize(skeleton->skeleton.num_joints());
-            animations.push_back(std::move(state));
-            SetAnimationTimeRatio(animations.size() - 1, ratio);
-        }
+                          float ratio, bool loop, bool playing);
 
-        void bindRenderUpdateCallback()
-        {
-            vke_render::Renderer::AddRenderUpdateCallback(
-                renderID, std::bind(&SkeletonAnimator::upload, this, std::placeholders::_1));
-        }
+        void bindRenderUpdateCallback();
 
-        void releaseDescriptorSets()
-        {
-            for (auto set : descriptorSets)
-                vke_render::VulkanResourceManager::FreeDescriptorSet(set);
-            descriptorSets.clear();
-        }
+        void releaseDescriptorSets();
 
         vke_ds::id64_t renderID;
         vke_ds::id64_t shadowRenderID;
 
-        static glm::vec3 toGlm(const ozz::math::Float3 &value)
-        {
-            return glm::vec3(value.x, value.y, value.z);
-        }
+        static glm::vec3 toGlm(const ozz::math::Float3 &value);
 
-        static glm::quat toGlm(const ozz::math::Quaternion &value)
-        {
-            return glm::normalize(glm::quat(value.w, value.x, value.y, value.z));
-        }
+        static glm::quat toGlm(const ozz::math::Quaternion &value);
 
-        static ozz::math::Float3 sampleRootMotionPosition(const vke_common::Animation &animation, float ratio)
-        {
-            ozz::math::Float3 result(0.0f, 0.0f, 0.0f);
-            ozz::animation::Float3TrackSamplingJob job;
-            job.track = &animation.rootMotionPosition;
-            job.ratio = ratio;
-            job.result = &result;
-            if (!job.Run())
-                VKE_LOG_ERROR("ROOT MOTION POSITION SAMPLING FAIL")
-            return result;
-        }
+        static ozz::math::Float3 sampleRootMotionPosition(const vke_common::Animation &animation, float ratio);
 
-        static ozz::math::Quaternion sampleRootMotionRotation(const vke_common::Animation &animation, float ratio)
-        {
-            ozz::math::Quaternion result = ozz::math::Quaternion::identity();
-            ozz::animation::QuaternionTrackSamplingJob job;
-            job.track = &animation.rootMotionRotation;
-            job.ratio = ratio;
-            job.result = &result;
-            if (!job.Run())
-                VKE_LOG_ERROR("ROOT MOTION ROTATION SAMPLING FAIL")
-            return result;
-        }
+        static ozz::math::Quaternion sampleRootMotionRotation(const vke_common::Animation &animation, float ratio);
 
         struct RootMotionDelta
         {
@@ -624,178 +358,11 @@ namespace vke_component
         };
 
         static RootMotionDelta calculateRootMotionDelta(const vke_common::Animation &animation, float previousRatio,
-                                                        float currentRatio, double loops)
-        {
-            const glm::vec3 previousPosition = toGlm(sampleRootMotionPosition(animation, previousRatio));
-            const glm::vec3 currentPosition = toGlm(sampleRootMotionPosition(animation, currentRatio));
-            const glm::quat inversePreviousRotation = glm::inverse(toGlm(sampleRootMotionRotation(animation, previousRatio)));
-            const glm::quat currentRotation = toGlm(sampleRootMotionRotation(animation, currentRatio));
-            if (loops == 0.0)
-                return {inversePreviousRotation * (currentPosition - previousPosition),
-                        glm::normalize(inversePreviousRotation * currentRotation)};
+                                                        float currentRatio, double loops);
 
-            glm::dvec3 cyclePosition(animation.rootMotionCyclePosition);
-            glm::dquat cycleRotation(animation.rootMotionCycleRotation);
-            if (loops < 0.0)
-            {
-                cycleRotation = glm::inverse(cycleRotation);
-                cyclePosition = -(cycleRotation * cyclePosition);
-            }
-            glm::dvec3 unwrappedPosition(currentPosition);
-            glm::dquat unwrappedRotation(currentRotation);
-            // Compose C^loops * M(current), rotating each cycle's translation too.
-            for (double remaining = std::abs(loops); remaining >= 1.0; remaining = std::floor(remaining * 0.5))
-            {
-                if (std::fmod(remaining, 2.0) != 0.0)
-                {
-                    unwrappedPosition = cyclePosition + cycleRotation * unwrappedPosition;
-                    unwrappedRotation = glm::normalize(cycleRotation * unwrappedRotation);
-                }
-                cyclePosition += cycleRotation * cyclePosition;
-                cycleRotation = glm::normalize(cycleRotation * cycleRotation);
-            }
-            // The entity consumes a local increment: inverse(M(previous)) * C^loops * M(current).
-            const glm::dquat inversePrevious(inversePreviousRotation);
-            return {glm::vec3(inversePrevious * (unwrappedPosition - glm::dvec3(previousPosition))),
-                    glm::normalize(glm::quat(inversePrevious * unwrappedRotation))};
-        }
+        void updatePose(float deltaTime);
 
-        void updatePose(float deltaTime)
-        {
-            rootMotionDeltaPosition = glm::vec3(0.0f);
-            rootMotionDeltaRotation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
-            ozz::vector<ozz::animation::BlendingJob::Layer> layers;
-            layers.reserve(animations.size());
-            ozz::animation::BlendingJob blending_job;
-            glm::vec3 blendedRootMotionPosition(0.0f);
-            glm::vec4 blendedRootMotionRotation(0.0f);
-            float blendWeightSum = 0.0f;
-
-            for (AnimationState &state : animations)
-            {
-                if (state.animation == nullptr)
-                    continue;
-
-                const float previousRatio = state.timeRatio;
-                double loops = 0.0;
-                if (state.playing)
-                {
-                    const double newRatio = previousRatio + static_cast<double>(deltaTime) * state.playbackSpeed / state.animation->Duration();
-                    if (!std::isfinite(newRatio))
-                    {
-                        VKE_LOG_ERROR("Animation time advance must be finite")
-                        continue;
-                    }
-                    if (state.loop)
-                    {
-                        loops = std::floor(newRatio);
-                        state.timeRatio = static_cast<float>(newRatio - loops);
-                        // Rounding to float can reach the next cycle's endpoint.
-                        if (state.timeRatio == 1.0f)
-                        {
-                            state.timeRatio = 0.0f;
-                            loops += 1.0;
-                        }
-                    }
-                    else
-                        state.timeRatio = static_cast<float>(std::clamp(newRatio, 0.0, 1.0));
-                }
-                const float currentRatio = state.timeRatio;
-
-                if (state.weight <= 0.0f)
-                    continue;
-
-                {
-                    ozz::animation::SamplingJob sampling_job;
-                    sampling_job.animation = &(state.animation->animation);
-                    sampling_job.context = state.context.get();
-                    sampling_job.ratio = state.timeRatio;
-                    sampling_job.output = make_span(state.locals);
-                    if (!sampling_job.Run())
-                    {
-                        VKE_LOG_ERROR("SAMPLING FAIL")
-                        continue;
-                    }
-                }
-
-                {
-                    ozz::animation::BlendingJob::Layer layer;
-                    layer.weight = state.weight;
-                    layer.transform = make_span(state.locals);
-                    layers.push_back(layer);
-                }
-
-                glm::quat deltaRotation(1.0f, 0.0f, 0.0f, 0.0f);
-                if (state.animation->hasRootMotion && state.playing)
-                {
-                    const RootMotionDelta delta = calculateRootMotionDelta(*state.animation, previousRatio, currentRatio, loops);
-                    deltaRotation = delta.rotation;
-                    blendedRootMotionPosition += delta.position * state.weight;
-                }
-                // All pose layers participate; paused and in-place clips contribute identity motion.
-                glm::vec4 deltaRotationVector(deltaRotation.x, deltaRotation.y, deltaRotation.z, deltaRotation.w);
-                if (glm::dot(blendedRootMotionRotation, deltaRotationVector) < 0.0f)
-                    deltaRotationVector = -deltaRotationVector;
-                blendedRootMotionRotation += deltaRotationVector * state.weight;
-                blendWeightSum += state.weight;
-            }
-
-            if (blendWeightSum > 0.0f)
-            {
-                // Match the pose blend's rest-pose contribution below its threshold.
-                blendedRootMotionPosition /= std::max(blendWeightSum, blending_job.threshold);
-                const float restWeight = std::max(0.0f, blending_job.threshold - blendWeightSum);
-                blendedRootMotionRotation.w += blendedRootMotionRotation.w < 0.0f ? -restWeight : restWeight;
-                glm::quat deltaRotation(
-                    blendedRootMotionRotation.w,
-                    blendedRootMotionRotation.x,
-                    blendedRootMotionRotation.y,
-                    blendedRootMotionRotation.z);
-                rootMotionDeltaPosition = blendedRootMotionPosition;
-                rootMotionDeltaRotation = glm::normalize(deltaRotation);
-            }
-
-            blending_job.layers = make_span(layers);
-            blending_job.rest_pose = skeleton->skeleton.joint_rest_poses();
-            blending_job.output = make_span(blendedLocals);
-            if (!blending_job.Run())
-                VKE_LOG_ERROR("BLENDING FAIL")
-
-            ozz::animation::LocalToModelJob ltm_job;
-            ltm_job.skeleton = &(skeleton->skeleton);
-            ltm_job.input = make_span(blendedLocals);
-            ltm_job.output = make_span(models);
-            if (!ltm_job.Run())
-                VKE_LOG_ERROR("LTM FAIL")
-
-            const vke_render::Mesh &mesh = *(renderUnit->mesh);
-            for (int i = 0; i < skinningMatrices.size(); ++i)
-            {
-                int idx = mesh.joints[i];
-                skinningMatrices[i] = mesh.invBindMatrices.empty()
-                                          ? models[idx]
-                                          : models[idx] * mesh.invBindMatrices[i];
-            }
-        }
-
-        void upload(uint32_t currentFrame)
-        {
-            float *bufferp = (float *)(skeletonBuffers[currentFrame].data);
-            const size_t paletteSize = skinningMatrices.size() * sizeof(float) * 16;
-            float *previousPalette = bufferp + MAX_BONE_PER_SKELETON * 16;
-            if (renderUnit->motionHistoryValid)
-            {
-                const uint32_t previousFrame = (currentFrame + vke_render::MAX_FRAMES_IN_FLIGHT - 1) % vke_render::MAX_FRAMES_IN_FLIGHT;
-                std::memcpy(previousPalette, skeletonBuffers[previousFrame].data, paletteSize);
-            }
-            for (int i = 0; i < skinningMatrices.size(); ++i)
-                for (int j = 0; j < 4; ++j)
-                    ozz::math::StorePtrU(skinningMatrices[i].cols[j], bufferp + (i << 4) + (j << 2));
-            if (!renderUnit->motionHistoryValid)
-                std::memcpy(previousPalette, bufferp, paletteSize);
-            renderUnit->perUnitDescriptorSet = descriptorSets[currentFrame];
-            shadowRenderUnit->perUnitDescriptorSet = descriptorSets[currentFrame];
-        }
+        void upload(uint32_t currentFrame);
 
         ozz::vector<ozz::math::SoaTransform> blendedLocals;
         ozz::vector<ozz::math::Float4x4> models;

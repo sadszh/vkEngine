@@ -113,7 +113,7 @@ public sealed class TestNaviScript(uint entity) : EntityScript(entity)
         startOnNextStep = true;
     }
 
-    public override void FixedUpdate()
+    public override void FixedUpdate(float deltaTime)
     {
         if (!initialized) return;
         // Let navigation sample the reset positions before requesting movement.

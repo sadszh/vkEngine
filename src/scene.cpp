@@ -55,12 +55,15 @@ namespace vke_common
         if (!IsRunning())
             return;
         vke_navmesh::NavMeshManager::GetInstance()->UpdateAgents(registry, deltaTime);
-        ScriptManager::FixedUpdate();
+        for (auto entity : registry.view<vke_component::SkeletonAnimator>())
+            registry.get<vke_component::SkeletonAnimator>(entity).FixedUpdate(deltaTime);
+        ScriptManager::FixedUpdate(deltaTime);
         if (!IsRunning())
             return;
         forEachNativeType([&]<typename Component>()
                           {
-            if constexpr (requires(Component &c) { c.FixedUpdate(deltaTime); })
+            if constexpr (!std::is_same_v<Component, vke_component::SkeletonAnimator> &&
+                          requires(Component &c) { c.FixedUpdate(deltaTime); })
                 for (auto entity : registry.view<Component>())
                     registry.get<Component>(entity).FixedUpdate(deltaTime); });
     }

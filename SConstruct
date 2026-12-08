@@ -214,6 +214,7 @@ commonsrc = (
         "./src/audio/audio_manager.cpp",
         "./src/interop/audio.cpp",
         "./src/component/navmesh_agent.cpp",
+        "./src/component/skeleton_animator.cpp",
         "./src/navigation/navmesh.cpp",
         "./src/navigation/navmesh_config.cpp",
         "./src/navigation/navmesh_io.cpp",

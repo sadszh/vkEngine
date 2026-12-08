@@ -9,7 +9,7 @@ C++ 原生组件和 C# EntityScript 共用同一生命周期：从 Data 构造�
 - `Engine::UpdateSimulation(deltaTime, accumulator)` 统一调度场景更新、固定步长物理模拟和音频更新；引擎与编辑器共用该入口，各自持有累积时间。渲染由各自的帧循环调用。
 - Render、Physics 等子系统持有注册的渲染单元、物理体等资源。组件准备和构造期间完成注册，Unload 撤销注册；Start 表示开始运行。
 - 系统遍历 registry 或已注册脚本，保证所属实体、组件有效。外部调用（编辑器、C# 原生接口、异步请求）在入口验证实体与组件。
-- 原生组件按需实现 `Start()`、`Update(float deltaTime)`、`FixedUpdate(float deltaTime)`、`LateUpdate(float deltaTime)`，场景系统在编译期筛选钩子。C# 对应钩子为无参、默认空实现，按覆盖掩码注册更新。
+- 原生组件按需实现 `Start()`、`Update(float deltaTime)`、`FixedUpdate(float deltaTime)`、`LateUpdate(float deltaTime)`，场景系统在编译期筛选钩子。C# 的固定更新钩子为 `FixedUpdate(float deltaTime)`，其余生命周期钩子为无参，均默认空实现，按覆盖掩码注册更新；覆盖识别匹配方法名及参数类型。
 - 结构修改只允许在主线程安全阶段进行，不能在遍历受影响组件池或渲染上传回调时修改结构。实体销毁和脚本提交的预制体实例化使用队列。
 
 ## 2. Data、构造与导出
@@ -66,13 +66,16 @@ Start 内发出的实例化请求若发生在正在处理的实例化批次内�
 
 引擎与编辑器在调用场景 Update 前读取一次帧 deltaTime（秒），同一帧的原生 Update、LateUpdate 和音频更新共用该值。Engine 的固定循环将调度所用的 stepTime 显式传给 SceneManager::FixedUpdate 和 PhysicsManager::FixedUpdate，原生组件通过参数接收步长，与 Jolt 模拟使用相同的值。
 
+C++ SceneManager::FixedUpdate(float deltaTime) 将本次调度使用的步长通过 ScriptManager 和托管函数表传给 C# SceneManager.FixedUpdate(float deltaTime)，再传给各 EntityScript.FixedUpdate(float deltaTime)。该参数以秒为单位，与本步动画、角色控制器和物理模拟使用的步长一致。C# Time.DeltaTime 表示渲染帧间隔；脚本 FixedUpdate 中按时间推进的逻辑使用传入的 deltaTime。
+
 ```text
 帧边界处理销毁请求（编辑时也执行）
 运行时：
   处理实例化请求（含新组件 Start）
-  C# Update → 原生 Update（动画 CPU 采样及根运动增量）
+  C# Update → 原生 Update
   零次或多次：
-    导航采样角色实际位置并更新移动建议 → 物理接触事件 → C# FixedUpdate → 原生 FixedUpdate（角色控制器）
+    导航采样角色实际位置并更新移动建议 → SkeletonAnimator.FixedUpdate（动画 CPU 采样及根运动增量）
+    → 物理接触事件 → C# FixedUpdate → 其余原生 FixedUpdate（角色控制器）
     → Jolt 模拟 → 物理结果同步到 Transform
   原生 LateUpdate → C# LateUpdate → 音频位置同步
 渲染：帧 fence 完成 → 上传动画姿态及相机、灯光等快照 → 提交渲染
@@ -82,7 +85,11 @@ Start 内发出的实例化请求若发生在正在处理的实例化批次内�
 
 编辑模式下，组件保持加载状态，实例化队列和三个运行更新阶段暂停处理，渲染可以继续。
 
-SkeletonAnimator 构造时以零时间计算初始姿态，运行时 Update 推进动画、采样混合并保存本帧根运动增量，不修改 Transform。增量位于实体局部空间，由脚本通过组件接口读取并决定如何应用；脚本 Update 先于原生 Update 执行，因此读到的是上一次动画更新的增量。渲染回调在帧 fence 完成后，将已算出的姿态上传至 GPU。
+SkeletonAnimator 构造和 Start 时以零时间计算姿态，运行时由场景在每个固定步的 C# FixedUpdate 之前调用 FixedUpdate，使用物理步长推进动画、采样混合并保存本步根运动增量。场景后续分派其余原生 FixedUpdate 时排除 SkeletonAnimator，保证每步仅推进一次。动画器只提供实体局部空间的位移和旋转参考值，不修改 Transform，也不向物理组件提交移动；C# 自行决定是否使用以及如何应用。
+
+RootMotionDeltaPosition 和 RootMotionDeltaRotation 在 C# FixedUpdate 中表示当前固定步的增量，读取不消费，下一个动画固定步重新计算。Update 和 LateUpdate 读取的是最近一次动画固定步的结果，并非整帧累计值。没有固定步的渲染帧保持已有姿态和参考值；包含多个固定步的帧逐步计算。C# FixedUpdate 中修改的动画参数影响下一固定步，C# Update 中修改的参数影响随后第一个固定步。
+
+渲染回调在帧 fence 完成后，将最近计算的姿态上传至 GPU；姿态按固定更新频率变化，当前未实现固定步之间的显示插值。
 
 AudioSource 构造时从已解码的 AudioClip 创建独立播放实例；音频引擎不可用或播放资源创建失败时，记录错误并终止运行。Start 根据 `playOnStart` 决定是否播放。`SetClip` 返回 `Result<void>`，新声音加载成功后替换当前声音，失败保留当前 Clip 和播放状态；空 Clip 清空声音。主动播放由调用方调用 Play / Replay。CharacterController 在 FixedUpdate 推进，物理模拟后的场景监听器负责同步结果。
 

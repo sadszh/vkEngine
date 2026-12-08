@@ -13,7 +13,7 @@ namespace vkEngine.EngineCore
         public delegate* unmanaged<UInt32*, UInt32, void> Start;
         public delegate* unmanaged<void> StartAll;
         public delegate* unmanaged<void> Update;
-        public delegate* unmanaged<void> FixedUpdate;
+        public delegate* unmanaged<float, void> FixedUpdate;
         public delegate* unmanaged<void> LateUpdate;
         public delegate* unmanaged<void> Unload;
         public delegate* unmanaged<UInt32*, UInt32, void> UnloadEntities;
@@ -141,10 +141,10 @@ namespace vkEngine.EngineCore
         }
 
         [UnmanagedCallersOnly]
-        public static void FixedUpdate()
+        public static void FixedUpdate(float deltaTime)
         {
             Physics.DispatchContactEvents();
-            Dispatch(fixedUpdateScripts, script => script.FixedUpdate());
+            Dispatch(fixedUpdateScripts, script => script.FixedUpdate(deltaTime));
         }
 
         [UnmanagedCallersOnly]

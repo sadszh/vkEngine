@@ -47,7 +47,7 @@ namespace vke_common
         void (*start)(const entt::entity *, uint32_t);
         void (*startAll)();
         void (*update)();
-        void (*fixedUpdate)();
+        void (*fixedUpdate)(float);
         void (*lateUpdate)();
         void (*unload)();
         void (*unloadEntities)(const entt::entity *, uint32_t);
@@ -140,9 +140,9 @@ namespace vke_common
             instance->csharpExports.sceneManagerFunctions.update();
         }
 
-        static void FixedUpdate()
+        static void FixedUpdate(float deltaTime)
         {
-            instance->csharpExports.sceneManagerFunctions.fixedUpdate();
+            instance->csharpExports.sceneManagerFunctions.fixedUpdate(deltaTime);
         }
 
         static void LateUpdate()

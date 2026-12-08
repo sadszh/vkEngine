@@ -47,7 +47,7 @@ namespace vkEngine.EngineCore
 
         void Update();
 
-        void FixedUpdate();
+        void FixedUpdate(float deltaTime);
 
         void LateUpdate();
 
@@ -193,7 +193,7 @@ namespace vkEngine.EngineCore
 
         public virtual void Update() { }
 
-        public virtual void FixedUpdate() { }
+        public virtual void FixedUpdate(float deltaTime) { }
 
         public virtual void LateUpdate() { }
 
@@ -218,7 +218,7 @@ namespace vkEngine.EngineCore
                 mask |= ScriptLifecycleMask.Start;
             if (IsMethodOverridden(type, nameof(Update)))
                 mask |= ScriptLifecycleMask.Update;
-            if (IsMethodOverridden(type, nameof(FixedUpdate)))
+            if (IsMethodOverridden(type, nameof(FixedUpdate), typeof(float)))
                 mask |= ScriptLifecycleMask.FixedUpdate;
             if (IsMethodOverridden(type, nameof(LateUpdate)))
                 mask |= ScriptLifecycleMask.LateUpdate;
@@ -229,9 +229,10 @@ namespace vkEngine.EngineCore
             return mask;
         }
 
-        private static bool IsMethodOverridden(Type type, string methodName)
+        private static bool IsMethodOverridden(Type type, string methodName, params Type[] parameterTypes)
         {
-            var method = type.GetMethod(methodName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic);
+            var method = type.GetMethod(methodName, BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic,
+                binder: null, types: parameterTypes, modifiers: null);
             if (method == null)
                 return false;
             return method.GetBaseDefinition().DeclaringType != method.DeclaringType;
