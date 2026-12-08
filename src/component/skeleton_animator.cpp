@@ -383,6 +383,8 @@ namespace vke_component
         rootMotionDeltaRotation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
         ozz::vector<ozz::animation::BlendingJob::Layer> layers;
         layers.reserve(animations.size());
+        ozz::vector<ozz::animation::BlendingJob::Layer> additiveLayers;
+        additiveLayers.reserve(animations.size());
         ozz::animation::BlendingJob blending_job;
         glm::vec3 blendedRootMotionPosition(0.0f);
         glm::vec4 blendedRootMotionRotation(0.0f);
@@ -419,7 +421,7 @@ namespace vke_component
             }
             const float currentRatio = state.timeRatio;
 
-            if (state.weight <= 0.0f)
+            if (state.weight == 0.0f || (!state.animation->isAdditive && state.weight < 0.0f))
                 continue;
 
             {
@@ -439,6 +441,11 @@ namespace vke_component
                 ozz::animation::BlendingJob::Layer layer;
                 layer.weight = state.weight;
                 layer.transform = make_span(state.locals);
+                if (state.animation->isAdditive)
+                {
+                    additiveLayers.push_back(layer);
+                    continue;
+                }
                 layers.push_back(layer);
             }
 
@@ -449,7 +456,8 @@ namespace vke_component
                 deltaRotation = delta.rotation;
                 blendedRootMotionPosition += delta.position * state.weight;
             }
-            // All pose layers participate; paused and in-place clips contribute identity motion.
+            // Ordinary pose inputs participate; additive inputs do not affect root motion.
+            // Paused and in-place clips contribute identity motion.
             glm::vec4 deltaRotationVector(deltaRotation.x, deltaRotation.y, deltaRotation.z, deltaRotation.w);
             if (glm::dot(blendedRootMotionRotation, deltaRotationVector) < 0.0f)
                 deltaRotationVector = -deltaRotationVector;
@@ -473,6 +481,7 @@ namespace vke_component
         }
 
         blending_job.layers = make_span(layers);
+        blending_job.additive_layers = make_span(additiveLayers);
         blending_job.rest_pose = skeleton->skeleton.joint_rest_poses();
         blending_job.output = make_span(blendedLocals);
         if (!blending_job.Run())

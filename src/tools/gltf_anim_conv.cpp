@@ -4,6 +4,7 @@
 #include <nlohmann/json.hpp>
 
 #include <ozz/animation/offline/animation_builder.h>
+#include <ozz/animation/offline/additive_animation_builder.h>
 #include <ozz/animation/offline/motion_extractor.h>
 #include <ozz/animation/offline/raw_animation.h>
 #include <ozz/animation/offline/raw_animation_utils.h>
@@ -44,6 +45,7 @@ struct Args
     bool anim = false;
     bool animAll = false;
     bool rootMotion = false;
+    bool additive = false;
     std::string rootJointName;
 };
 
@@ -66,13 +68,15 @@ static bool parseArgs(int argc, char **argv, Args &args)
             args.animAll = true;
         else if (arg == "--root-motion")
             args.rootMotion = true;
+        else if (arg == "--additive")
+            args.additive = true;
         else if (arg == "--root-joint" && i + 1 < argc)
             args.rootJointName = argv[++i];
         else
             return false;
     }
 
-    if (args.animAll)
+    if (args.animAll || args.additive)
         args.anim = true;
 
     return !args.meshOnly || (!args.anim && !args.rootMotion && args.rootJointName.empty());
@@ -87,6 +91,7 @@ static void usage()
         "    --mesh-only          Export only <stem>.mesh; use without animation options\n"
         "    --anim               Extract first animation\n"
         "    --all                Extract all animations (implies --anim)\n"
+        "    --additive           Export deltas relative to the first frame (implies --anim); register with isAdditive=true\n"
         "    --root-motion        Extract root motion tracks\n"
         "    --root-joint <name>  Unique root-motion joint name (defaults to the skin root)")
 }
@@ -604,9 +609,9 @@ static vke_common::Result<ozz::animation::offline::RawAnimation> buildRawAnimati
 }
 
 static vke_common::Result<int> rootJointIndex(const ozz::animation::Skeleton &skeleton,
-                                                 const tinygltf::Skin &skin,
-                                                 const std::vector<int> &nodeToJoint,
-                                                 const std::string &rootJointName)
+                                              const tinygltf::Skin &skin,
+                                              const std::vector<int> &nodeToJoint,
+                                              const std::string &rootJointName)
 {
     const auto parents = skeleton.joint_parents();
     auto isAncestor = [parents](int ancestor, int joint)
@@ -665,11 +670,14 @@ static vke_common::Result<void> extractRootMotion(
         const auto &track = raw.tracks[ancestor];
         const Transform local{track.translations.front().value, track.rotations.front().value, track.scales.front().value};
         const bool constantPosition = std::all_of(track.translations.begin(), track.translations.end(),
-                                                 [&](const auto &key) { return key.value == local.translation; });
+                                                  [&](const auto &key)
+                                                  { return key.value == local.translation; });
         const bool constantRotation = std::all_of(track.rotations.begin(), track.rotations.end(),
-                                                 [&](const auto &key) { return key.value == local.rotation || key.value == -local.rotation; });
+                                                  [&](const auto &key)
+                                                  { return key.value == local.rotation || key.value == -local.rotation; });
         const bool constantScale = std::all_of(track.scales.begin(), track.scales.end(),
-                                              [&](const auto &key) { return key.value == local.scale; });
+                                               [&](const auto &key)
+                                               { return key.value == local.scale; });
         if (!constantPosition || !constantRotation || !constantScale)
             return std::unexpected("Root-motion ancestors must be constant throughout the clip. Bake ancestor animation into the selected root joint.");
         if (local.scale.x <= 0.0f || !Compare(local.scale, Float3(local.scale.x), 1e-5f * local.scale.x))
@@ -719,7 +727,8 @@ static vke_common::Result<void> extractRootMotion(
     // Motion tracks store normalized float ratios, which must remain distinct
     // after conversion from seconds. Preserve the exact clip endpoint.
     sampleTimes.erase(std::unique(sampleTimes.begin(), sampleTimes.end(),
-                                  [duration = raw.duration](float a, float b) { return a / duration == b / duration; }),
+                                  [duration = raw.duration](float a, float b)
+                                  { return a / duration == b / duration; }),
                       sampleTimes.end());
     sampleTimes.back() = raw.duration;
     // Raw animation validation established sorted, non-empty component tracks.
@@ -730,7 +739,8 @@ static vke_common::Result<void> extractRootMotion(
         if (time >= keys.back().time)
             return keys.back().value;
         const auto right = std::lower_bound(keys.begin(), keys.end(), time,
-                                            [](const auto &key, float t) { return key.time < t; });
+                                            [](const auto &key, float t)
+                                            { return key.time < t; });
         const auto &left = *(right - 1);
         return interpolate(left.value, right->value, (time - left.time) / (right->time - left.time));
     };
@@ -771,7 +781,8 @@ static vke_common::Result<void> saveAnimation(
     const ozz::animation::offline::RawAnimation &raw,
     const ozz::animation::Skeleton &skeleton,
     bool rootMotion,
-    int rootJoint)
+    int rootJoint,
+    bool additive)
 {
     ozz::animation::offline::RawAnimation rawForBuild;
     const ozz::animation::offline::RawAnimation *animationInput = &raw;
@@ -783,6 +794,23 @@ static vke_common::Result<void> saveAnimation(
         if (auto result = extractRootMotion(raw, skeleton, rootJoint, rawMotionPosition, rawMotionRotation, rawForBuild); !result)
             return result;
         animationInput = &rawForBuild;
+    }
+
+    ozz::animation::offline::RawAnimation additiveAnimation;
+    if (additive)
+    {
+        // Channel completion supplies a scale key for every joint. Delta scales
+        // divide by the reference scale, so a zero component cannot be represented.
+        for (const auto &track : animationInput->tracks)
+        {
+            const auto &scale = track.scales.front().value;
+            if (scale.x == 0.0f || scale.y == 0.0f || scale.z == 0.0f)
+                return std::unexpected("Additive reference pose requires nonzero scale components.");
+        }
+        ozz::animation::offline::AdditiveAnimationBuilder additiveBuilder;
+        if (!additiveBuilder(*animationInput, &additiveAnimation))
+            return std::unexpected("Failed to build additive animation.");
+        animationInput = &additiveAnimation;
     }
 
     ozz::animation::offline::AnimationBuilder animationBuilder;
@@ -891,7 +919,7 @@ int main(int argc, char **argv)
                 }
                 const std::filesystem::path output =
                     outputPathForAnimation(args.output, gltfAnimation, i, nameCounts);
-                const auto saved = saveAnimation(output, *raw, *skeleton, args.rootMotion, rootJnt);
+                const auto saved = saveAnimation(output, *raw, *skeleton, args.rootMotion, rootJnt, args.additive);
                 if (!saved)
                 {
                     VKE_LOG_ERROR("Animation {}: {}", gltfAnimation.name, saved.error())
@@ -910,7 +938,7 @@ int main(int argc, char **argv)
             }
             const std::string animName = sanitizeFileName(model.animations[0].name, 0);
             const std::filesystem::path animPath = args.output / (animName + ".anim");
-            const auto saved = saveAnimation(animPath, *raw, *skeleton, args.rootMotion, rootJnt);
+            const auto saved = saveAnimation(animPath, *raw, *skeleton, args.rootMotion, rootJnt, args.additive);
             if (!saved)
             {
                 VKE_LOG_ERROR("Animation {}: {}", model.animations[0].name, saved.error())

@@ -595,6 +595,7 @@ namespace vke_common
         auto ret = std::make_unique<Animation>(asset.id);
         archive >> ret->animation;
         ret->hasRootMotion = asset.hasRootMotion;
+        ret->isAdditive = asset.isAdditive;
         if (ret->hasRootMotion)
         {
             if (!archive.TestTag<ozz::animation::Float3Track>())

@@ -32,6 +32,7 @@ namespace vke_editor
             bool textureAnisotropy = true;
 
             bool animationHasRootMotion = false;
+            bool animationIsAdditive = false;
 
             int fontPixelSize = 48;
             int fontCharacterCount = 128;
@@ -79,7 +80,6 @@ namespace vke_editor
             }
             importState.pendingAsset = 0;
         }
-
 
         const char *textureFilterNames[] = {"Linear", "Nearest"};
         const VkFilter textureFilterValues[] = {VK_FILTER_LINEAR, VK_FILTER_NEAREST};
@@ -271,6 +271,8 @@ namespace vke_editor
             {
                 ImGui::SeparatorText("Animation Settings");
                 ImGui::Checkbox("Has Root Motion", &importState.animationHasRootMotion);
+                ImGui::Checkbox("Additive", &importState.animationIsAdditive);
+                ImGui::TextDisabled("Additive requires animation data exported relative to a reference pose.");
             }
 
             if (importState.type == vke_common::ASSET_FONT)
@@ -367,9 +369,17 @@ namespace vke_editor
                                 break;
                             }
                             std::ifstream input(fullPath, std::ios::binary);
-                            if (!input) { importState.error = "Cannot open texture file."; break; }
+                            if (!input)
+                            {
+                                importState.error = "Cannot open texture file.";
+                                break;
+                            }
                             auto info = vke_common::TextureFileInfo::Read(input);
-                            if (!info) { importState.error = info.error(); break; }
+                            if (!info)
+                            {
+                                importState.error = info.error();
+                                break;
+                            }
                             importState.pendingAsset = assetDB->CreateTextureAsset(std::move(asset));
                             break;
                         }
@@ -379,6 +389,7 @@ namespace vke_editor
                             asset.name = importState.name;
                             asset.path = relativePath;
                             asset.hasRootMotion = importState.animationHasRootMotion;
+                            asset.isAdditive = importState.animationIsAdditive;
                             importState.pendingAsset = assetDB->CreateAnimationAsset(std::move(asset));
                             break;
                         }

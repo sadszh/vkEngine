@@ -40,7 +40,7 @@ namespace vke_common
         case ASSET_VF_SHADER:
             return Object(json).Require({"fragPath"}).RelativePaths({"fragPath"}).Result();
         case ASSET_ANIMATION:
-            return Object(json).Booleans({"hasRootMotion"}).Result();
+            return Object(json).Booleans({"hasRootMotion", "isAdditive"}).Result();
         case ASSET_FONT:
             return Object(json).Unsigneds({"pixelSize", "characterCount", "firstCodepoint"}, UINT32_MAX).Strings({"characters"}).Result();
         case ASSET_PHYSICS_SHAPE:
