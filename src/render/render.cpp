@@ -136,6 +136,14 @@ namespace vke_render
             VKE_LOG_DEBUG("CAM INFO UPD {}", cameraInfoUpdateCnt)
             --cameraInfoUpdateCnt;
         }
+
+        if (auto it = subPassMap.find(GBUFFER_PASS); it != subPassMap.end())
+            static_cast<GBufferPass *>(subPasses[it->second].get())->UpdateLods(hostCameraInfo);
+        if (auto *pass = GetTransparentPass())
+            pass->UpdateLods(hostCameraInfo);
+        if (auto *pass = GetShadowPass())
+            pass->UpdateLods(hostCameraInfo);
+
         auto *taaPass = getTAAPass();
         renderCameraInfo = taaPass ? taaPass->PrepareCamera(hostCameraInfo) : hostCameraInfo;
         if (taaPass || cameraUpdated)

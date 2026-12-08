@@ -51,6 +51,7 @@ namespace vke_editor
             glm::mat4 model;
             bool skinned;
             uint32_t jointOffset;
+            uint32_t lod = 0;
         };
     }
 
@@ -109,7 +110,7 @@ namespace vke_editor
         for (auto [entity, renderable] : scene.registry.view<vke_component::RenderableObject>().each())
         {
             if (!scene.IsPendingDestroy(entity) && renderable.renderUnit->IsVisible(frustum))
-                draws.push_back({entity, renderable.renderUnit->mesh.get(), renderable.renderUnit->modelMatrix, false, 0});
+                draws.push_back({entity, renderable.renderUnit->mesh.get(), renderable.renderUnit->modelMatrix, false, 0, renderable.renderUnit->selectedLod});
         }
         for (auto [entity, animator] : scene.registry.view<vke_component::SkeletonAnimator>().each())
         {
@@ -193,7 +194,7 @@ namespace vke_editor
             VkIndexType indexType = VK_INDEX_TYPE_MAX_ENUM;
             for (uint32_t primitive = 0; primitive < draw.mesh->infos.size(); ++primitive)
             {
-                const auto &meshInfo = draw.mesh->infos[primitive];
+                const auto &meshInfo = draw.mesh->GetLodInfos(draw.lod)[primitive];
                 auto &pipeline = getPipeline(draw.skinned, static_cast<uint32_t>(meshInfo.getVertexUnitSize()));
                 pipeline.Bind(command);
                 if (draw.skinned)
@@ -201,7 +202,7 @@ namespace vke_editor
                                             0, 1, &poseSet, 0, nullptr);
                 vkCmdPushConstants(command, pipeline.pipelineLayout, VK_SHADER_STAGE_ALL, 0,
                                    offsetof(PickingConstants, jointOffset) + sizeof(uint32_t), &constants);
-                draw.mesh->RenderPrimitive(command, primitive, indexType);
+                draw.mesh->RenderPrimitive(command, primitive, indexType, draw.lod);
             }
         }
         vkCmdEndRendering(command);

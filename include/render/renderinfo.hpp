@@ -4,6 +4,7 @@
 #include <render/material.hpp>
 #include <render/mesh.hpp>
 #include <render/frustum.hpp>
+#include <render/camera.hpp>
 #include <render/pipeline.hpp>
 #include <ds/id_allocator.hpp>
 #include <optional>
@@ -20,6 +21,8 @@ namespace vke_render
         glm::mat4 modelMatrix{1.0f};
         glm::mat4 previousModelMatrix{1.0f};
         bool motionHistoryValid = false;
+        uint32_t selectedLod = 0;
+        const RenderUnit *lodSource = nullptr;
 
         RenderUnit() : perPrimitiveStart(0), perUnitDescriptorSet(nullptr) {}
 
@@ -43,6 +46,49 @@ namespace vke_render
         bool IsVisible(const Frustum &frustum) const
         {
             return !mesh->joints.empty() || frustum.Intersects(mesh->bounds, modelMatrix);
+        }
+
+        void UpdateLod(const CameraInfo &camera)
+        {
+            uint32_t next = 0;
+            if (lodSource)
+                next = lodSource->selectedLod;
+            else if (!mesh->lods.empty())
+            {
+                const glm::mat4 mvp = camera.projection * camera.view * modelMatrix;
+                float minY = std::numeric_limits<float>::infinity();
+                float maxY = -std::numeric_limits<float>::infinity();
+                bool intersectsNear = false;
+                for (uint32_t corner = 0; corner < 8; ++corner)
+                {
+                    const glm::vec3 point((corner & 1) ? mesh->bounds.max.x : mesh->bounds.min.x,
+                                          (corner & 2) ? mesh->bounds.max.y : mesh->bounds.min.y,
+                                          (corner & 4) ? mesh->bounds.max.z : mesh->bounds.min.z);
+                    const glm::vec4 clip = mvp * glm::vec4(point, 1.0f);
+                    if (clip.w <= 0.0f || clip.z <= 0.0f)
+                    {
+                        intersectsNear = true;
+                        break;
+                    }
+                    const float y = clip.y / clip.w;
+                    minY = std::min(minY, y);
+                    maxY = std::max(maxY, y);
+                }
+                if (!intersectsNear)
+                {
+                    const float screenHeightRatio = (maxY - minY) * 0.5f;
+                    next = selectedLod;
+                    while (next > 0 && screenHeightRatio > mesh->lods[next - 1].lodSwitchThreshold * 1.1f)
+                        --next;
+                    while (next < mesh->lods.size() && screenHeightRatio < mesh->lods[next].lodSwitchThreshold * 0.9f)
+                        ++next;
+                }
+            }
+            if (next != selectedLod)
+            {
+                selectedLod = next;
+                motionHistoryValid = false;
+            }
         }
 
         void Render(VkCommandBuffer &commandBuffer, VkPipelineLayout &pipelineLayout, int descriptorSetOffset)
@@ -75,7 +121,7 @@ namespace vke_render
                     auto &info = pushConstantInfos[i];
                     vkCmdPushConstants(commandBuffer, pipelineLayout, VK_SHADER_STAGE_ALL, info.offset, info.size, info.pValues);
                 }
-                mesh->Render(commandBuffer);
+                mesh->Render(commandBuffer, selectedLod);
                 return;
             }
 
@@ -89,7 +135,7 @@ namespace vke_render
                     vkCmdPushConstants(commandBuffer, pipelineLayout, VK_SHADER_STAGE_ALL, info.offset, info.size,
                                        ((char *)info.pValues) + i * info.size);
                 }
-                mesh->RenderPrimitive(commandBuffer, i, prevIndexType);
+                mesh->RenderPrimitive(commandBuffer, i, prevIndexType, selectedLod);
             }
         }
     };

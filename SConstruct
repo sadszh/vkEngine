@@ -235,18 +235,27 @@ libs.append("nethost")
 ### tools
 
 toolCommonSrc = ["./src/paths.cpp", "./src/logger.cpp"]
-textureConversionSrc = ["./src/tools/texture_conversion.cpp", "./src/tools/svg.cpp",
-                        "./third_party/bc7enc/bc7enc.cpp", "./src/asset/texture_data.cpp"] + svgObjs
+textureConversionSrc = [
+    "./src/tools/texture_conversion.cpp",
+    "./src/tools/svg.cpp",
+    "./third_party/bc7enc/bc7enc.cpp",
+    "./src/asset/texture_data.cpp",
+] + svgObjs
 
 targetinfo = [
-    ["tools/texture_conv", ["./src/tools/texture_conv.cpp", "./third_party/stb/stb_image.cpp"] + textureConversionSrc],
+    [
+        "tools/texture_conv",
+        ["./src/tools/texture_conv.cpp", "./third_party/stb/stb_image.cpp"]
+        + textureConversionSrc,
+    ],
     [
         "tools/gltf_conv",
         [
             "./third_party/stb/stb_image.cpp",
             "./third_party/tinygltf/tiny_gltf.cpp",
             "./src/tools/gltf_conv.cpp",
-        ] + textureConversionSrc,
+        ]
+        + textureConversionSrc,
     ],
     [
         "tools/gltf_anim_conv",
@@ -263,7 +272,8 @@ targetinfo = [
             "./third_party/stb/stb_image.cpp",
             "./third_party/tinygltf/tiny_gltf.cpp",
             "./src/tools/gltf_scene_conv.cpp",
-        ] + textureConversionSrc,
+        ]
+        + textureConversionSrc,
     ],
     [
         "tools/gltf_log",
@@ -276,7 +286,16 @@ targetinfo = [
     ["tools/obj_conv", ["./src/tools/obj_conv.cpp"]],
 ]
 
+meshConversionSrc = [
+    "./src/tools/mesh_conversion.cpp",
+    "./third_party/meshoptimizer/simplifier.cpp",
+    "./third_party/meshoptimizer/allocator.cpp",
+    "./third_party/meshoptimizer/vcacheoptimizer.cpp",
+]
+
 for info in targetinfo:
+    if info[0] in ("tools/gltf_conv", "tools/gltf_scene_conv", "tools/obj_conv"):
+        info[1] += meshConversionSrc
     env.Program(
         info[0],
         toolCommonSrc + info[1],
@@ -410,5 +429,11 @@ shaders = [
     ["transparent_pbr_constant.frag", "transparent_pbr_constant_frag.spv"],
 ]
 for s in shaders:
-    print(glslc + f" {sprefix+s[0]} -I {sprefix} -I ./builtin_assets/shader/ -o {sprefix+s[1]}")
-    os.system(glslc + f" {sprefix+s[0]} -I {sprefix} -I ./builtin_assets/shader/ -o {sprefix+s[1]}")
+    print(
+        glslc
+        + f" {sprefix+s[0]} -I {sprefix} -I ./builtin_assets/shader/ -o {sprefix+s[1]}"
+    )
+    os.system(
+        glslc
+        + f" {sprefix+s[0]} -I {sprefix} -I ./builtin_assets/shader/ -o {sprefix+s[1]}"
+    )

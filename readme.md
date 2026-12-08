@@ -75,7 +75,8 @@ Or launch the editor with your project's config:
 - [SPIRV-Reflect](https://github.com/KhronosGroup/SPIRV-Reflect) 
 - [bc7enc](https://github.com/richgel999/bc7enc_rdo)
 - [stb_image](https://github.com/nothings/stb) 
-- [assimp](https://github.com/assimp/assimp) 
+- [assimp](https://github.com/assimp/assimp)
+- [meshoptimizer](https://github.com/zeux/meshoptimizer)
 - [tinygltf](https://github.com/syoyo/tinygltf)
 - [VulkanMemoryAllocator](https://github.com/GPUOpen-LibrariesAndSDKs/VulkanMemoryAllocator)
 - [nlohmann/json](https://github.com/nlohmann/json)
@@ -111,7 +112,7 @@ Or launch the editor with your project's config:
   - [x] spot light shadows
   - [x] point light shadows
   - [x] TAA
-  - [ ] mesh LOD
+  - [x] static mesh LOD
   - [x] decal
   - [ ] baked irradiance probes
   - [ ] baked reflection probes

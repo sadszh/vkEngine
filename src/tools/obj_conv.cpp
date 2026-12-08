@@ -1,5 +1,6 @@
 #include <logger.hpp>
 #include <render/mesh.hpp>
+#include <tools/mesh_conversion.hpp>
 #include <assimp/Importer.hpp>
 #include <assimp/scene.h>
 #include <assimp/postprocess.h>
@@ -11,8 +12,23 @@ static void processNode(aiNode *node, const aiScene *scene,
 
 int main(int argc, char **argv)
 {
-    if (argc != 3)
+    if (argc != 3 && (argc != 5 || std::string_view(argv[3]) != "--lod-levels"))
+    {
+        VKE_LOG_ERROR("Usage: obj_conv <input.obj> <output.mesh> [--lod-levels 1..4]\n"
+                      "LOD levels include LOD0; default: 1; 1 disables simplification")
         return -1;
+    }
+    uint32_t lodLevels = vke_tools::DEFAULT_MESH_LOD_LEVELS;
+    if (argc == 5)
+    {
+        const auto value = vke_tools::ParseMeshLodLevels(std::string_view(argv[4]));
+        if (!value)
+        {
+            VKE_LOG_ERROR("--lod-levels requires an integer from 1 to 4, including LOD0")
+            return -1;
+        }
+        lodLevels = *value;
+    }
 
     std::string pth(argv[1]);
     std::string opth(argv[2]);
@@ -22,7 +38,7 @@ int main(int argc, char **argv)
     Assimp::Importer importer;
 
     const aiScene *scene = importer.ReadFile(pth,
-                                             aiProcess_Triangulate | aiProcess_CalcTangentSpace | aiProcess_GenNormals | aiProcess_MakeLeftHanded | aiProcess_FlipWindingOrder);
+                                             aiProcess_Triangulate | aiProcess_JoinIdenticalVertices | aiProcess_CalcTangentSpace | aiProcess_GenNormals | aiProcess_MakeLeftHanded | aiProcess_FlipWindingOrder);
     if (!scene || scene->mFlags & AI_SCENE_FLAGS_INCOMPLETE || !scene->mRootNode)
     {
         VKE_LOG_ERROR("ERROR::ASSIMP::{}", importer.GetErrorString())
@@ -40,7 +56,7 @@ int main(int argc, char **argv)
         VKE_LOG_INFO("VO {} VS {} IO {} IS {} IC {}", info.vertexOffset, info.vertexSize, info.indexOffset, info.indexSize, info.indexCnt)
 
     std::ofstream outFile(opth, std::ios::binary);
-    vke_render::Mesh::MeshDataToBinary<vke_render::Vertex, uint32_t>(outFile, infos, vertices, indices);
+    vke_tools::WriteMeshWithLods(outFile, infos, std::as_bytes(std::span(vertices)), std::as_bytes(std::span(indices)), lodLevels);
 
     return 0;
 }

@@ -1,6 +1,7 @@
 #include <tools/texture_conversion.hpp>
 #include <common.hpp>
 #include <render/mesh.hpp>
+#include <tools/mesh_conversion.hpp>
 #include <tinygltf/tiny_gltf.h>
 #include <nlohmann/json.hpp>
 #include <iostream>
@@ -11,7 +12,7 @@
 #include <cstring>
 
 bool checkScene(const tinygltf::Model &model, const tinygltf::Scene &scene);
-void processMeshNode(const tinygltf::Model &model, const tinygltf::Node &node, const std::string &opth);
+void processMeshNode(const tinygltf::Model &model, const tinygltf::Node &node, const std::string &opth, uint32_t lodLevels);
 void processMaterial(const tinygltf::Model &model, const tinygltf::Node &node, nlohmann::json &assetLUT, nlohmann::json &textureIndices, const std::filesystem::path &odir);
 
 uint32_t maxMeshID = 2047;
@@ -39,11 +40,37 @@ void saveJSON(const std::filesystem::path &pth, const nlohmann::json &json)
 
 int main(int argc, char **argv)
 {
-    const bool meshOnly = argc == 4 && std::string(argv[3]) == "--mesh-only";
-    if (argc != 5 && !meshOnly)
+    bool meshOnly = false;
+    uint32_t lodLevels = vke_tools::DEFAULT_MESH_LOD_LEVELS;
+    std::vector<const char *> scenePaths;
+    for (int i = 3; i < argc; ++i)
     {
-        VKE_LOG_ERROR("Usage: gltf_conv <input.glb> <output_dir> <scene.json> <assets.json>\n"
-                      "       gltf_conv <input.glb> <output_dir> --mesh-only")
+        const std::string_view option(argv[i]);
+        if (option == "--mesh-only")
+            meshOnly = true;
+        else if (option == "--lod-levels")
+        {
+            const auto value = i + 1 < argc ? vke_tools::ParseMeshLodLevels(std::string_view(argv[++i])) : std::nullopt;
+            if (!value)
+            {
+                VKE_LOG_ERROR("--lod-levels requires an integer from 1 to 4, including LOD0")
+                return -1;
+            }
+            lodLevels = *value;
+        }
+        else if (option.starts_with("--"))
+        {
+            VKE_LOG_ERROR("Unknown option: {}", option)
+            return -1;
+        }
+        else
+            scenePaths.push_back(argv[i]);
+    }
+    if (argc < 3 || (meshOnly ? !scenePaths.empty() : scenePaths.size() != 2))
+    {
+        VKE_LOG_ERROR("Usage: gltf_conv <input.glb> <output_dir> <scene.json> <assets.json> [--lod-levels 1..4]\n"
+                      "       gltf_conv <input.glb> <output_dir> --mesh-only [--lod-levels 1..4]\n"
+                      "LOD levels include LOD0; default: 1; 1 disables simplification")
         return -1;
     }
 
@@ -65,12 +92,12 @@ int main(int argc, char **argv)
     VKE_LOG_INFO("GLTF CHECK OK")
 
     const tinygltf::Node &node = model.nodes[model.scenes[0].nodes[0]]; // TODO load scene
-    processMeshNode(model, node, opth.string());
+    processMeshNode(model, node, opth.string(), lodLevels);
     if (meshOnly)
         return 0;
 
-    std::filesystem::path scenePth(argv[3]);
-    std::filesystem::path assetPth(argv[4]);
+    std::filesystem::path scenePth(scenePaths[0]);
+    std::filesystem::path assetPth(scenePaths[1]);
 
     nlohmann::json scene = loadJSON(scenePth);
     nlohmann::json assetLUT = loadJSON(assetPth);
@@ -146,6 +173,8 @@ bool checkMesh(const tinygltf::Model &model, const tinygltf::Node &node)
     auto &mesh = model.meshes[node.mesh];
     for (auto &prim : mesh.primitives)
     {
+        if (prim.mode != -1 && prim.mode != TINYGLTF_MODE_TRIANGLES)
+            return false;
         if (prim.attributes.size() == 0)
             return false;
         int cnt = model.accessors[prim.attributes.begin()->second].count;
@@ -255,7 +284,8 @@ void processMaterial(const tinygltf::Model &model, const tinygltf::Node &node, n
     using vke_tools::TexturePurpose;
     std::map<std::pair<int, TexturePurpose>, uint32_t> textureMap;
     auto &mesh = model.meshes[node.mesh];
-    for (auto &prim : mesh.primitives) materialSet.insert(prim.material);
+    for (auto &prim : mesh.primitives)
+        materialSet.insert(prim.material);
     bool textureMissing = false;
     for (auto matID : materialSet)
     {
@@ -265,8 +295,10 @@ void processMaterial(const tinygltf::Model &model, const tinygltf::Node &node, n
             {mat.pbrMetallicRoughness.metallicRoughnessTexture.index, TexturePurpose::Data},
             {mat.normalTexture.index, TexturePurpose::Normal}};
         for (const auto &key : keys)
-            if (key.first < 0) textureMissing = true;
-            else textureMap.try_emplace(key, 0);
+            if (key.first < 0)
+                textureMissing = true;
+            else
+                textureMap.try_emplace(key, 0);
     }
 
     auto texArr = nlohmann::json::array();
@@ -279,15 +311,13 @@ void processMaterial(const tinygltf::Model &model, const tinygltf::Node &node, n
         texAssetID = textureOffset++;
         const auto &image = model.images[model.textures[texID].source];
         const auto oTexPath = odir / (gltfName + "_texture_" + std::to_string(texID) + "_" +
-                                     std::to_string(static_cast<int>(purpose)) + ".texture");
+                                      std::to_string(static_cast<int>(purpose)) + ".texture");
         auto source = vke_tools::DecodeTextureSource(image.image, image.width, image.height, image.component, image.bits);
         VKE_FATAL_IF(!source, "{}", source.error())
         auto metadata = vke_tools::WriteTexture(std::move(*source), oTexPath, {purpose});
         VKE_FATAL_IF(!metadata, "{}", metadata.error())
         auto record = nlohmann::json::object();
-        record.update({{"type", 0}, {"id", ++maxTextureID},
-                       {"name", gltfName + "_Tex_" + std::to_string(maxTextureID)},
-                       {"path", vke_common::PathToUTF8(oTexPath)}});
+        record.update({{"type", 0}, {"id", ++maxTextureID}, {"name", gltfName + "_Tex_" + std::to_string(maxTextureID)}, {"path", vke_common::PathToUTF8(oTexPath)}});
         assetLUT.push_back(std::move(record));
         texArr.push_back(maxTextureID);
     }
@@ -358,7 +388,7 @@ void copyAttribute(const tinygltf::Model &model,
         copyGLTFBuffer<float, sizeof(vke_render::Vertex)>(model, it->second, obuffer, offset);
 }
 
-void processMeshNode(const tinygltf::Model &model, const tinygltf::Node &node, const std::string &opth)
+void processMeshNode(const tinygltf::Model &model, const tinygltf::Node &node, const std::string &opth, uint32_t lodLevels)
 {
     auto &mesh = model.meshes[node.mesh];
     size_t vertexSumSize = 0, indexSumSize = 0;
@@ -424,5 +454,5 @@ void processMeshNode(const tinygltf::Model &model, const tinygltf::Node &node, c
         VKE_LOG_INFO("VO {} VS {} IO {} IS {} IC {}", info.vertexOffset, info.vertexSize, info.indexOffset, info.indexSize, info.indexCnt)
 
     std::ofstream outFile(opth, std::ios::binary);
-    vke_render::Mesh::MeshDataToBinary(outFile, meshInfos, vertices, indices);
+    vke_tools::WriteMeshWithLods(outFile, meshInfos, {vertices.data, vertices.size}, {indices.data, indices.size}, lodLevels);
 }

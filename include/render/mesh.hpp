@@ -54,6 +54,15 @@ namespace vke_render
         uint64_t getIndexUnitSize() const { return indexSize / indexCnt; }
     };
 
+    struct MeshLod
+    {
+        float lodSwitchThreshold;
+        std::vector<MeshInfo> infos;
+    };
+
+    inline constexpr uint32_t MESH_MAGIC = 0x4d454b56; // VKEM
+    inline constexpr uint32_t MESH_VERSION = 1;
+
     template <typename T>
     concept AllowedIndexType = std::same_as<T, uint16_t> || std::same_as<T, uint32_t>;
 
@@ -67,6 +76,7 @@ namespace vke_render
         std::vector<int> joints;
         std::vector<MeshInfo> infos;
         AABB bounds;
+        std::vector<MeshLod> lods;
 
         template <typename VT, AllowedIndexType IT>
         Mesh(const vke_common::AssetHandle hdl, const std::span<const VT> vertices, const std::span<const IT> indices)
@@ -82,10 +92,11 @@ namespace vke_render
 
         Mesh(vke_common::AssetHandle hdl, std::unique_ptr<DeviceBuffer> vertices, std::unique_ptr<DeviceBuffer> indices,
              std::vector<MeshInfo> &&infos, const AABB &bounds,
-             std::vector<ozz::math::Float4x4> &&invBindMatrices, std::vector<int> &&joints)
+             std::vector<ozz::math::Float4x4> &&invBindMatrices, std::vector<int> &&joints,
+             std::vector<MeshLod> &&lods = {})
             : handle(hdl), vertexBuffer(std::move(vertices)), indexBuffer(std::move(indices)),
               invBindMatrices(std::move(invBindMatrices)), joints(std::move(joints)),
-              infos(std::move(infos)), bounds(bounds) {}
+              infos(std::move(infos)), bounds(bounds), lods(std::move(lods)) {}
 
         ~Mesh() {}
 
@@ -97,13 +108,18 @@ namespace vke_render
             indexBuffer->FromBuffer(0, indexData.data(), indexData.size());
         }
 
-        void Render(VkCommandBuffer &commandBuffer) const
+        const std::vector<MeshInfo> &GetLodInfos(uint32_t lod) const
+        {
+            return lod == 0 ? infos : lods[lod - 1].infos;
+        }
+
+        void Render(VkCommandBuffer &commandBuffer, uint32_t lod = 0) const
         {
             VkDeviceSize offset = 0;
             vkCmdBindVertexBuffers(commandBuffer, 0, 1, &(vertexBuffer->buffer), &offset);
 
             VkIndexType prevIndexType = VK_INDEX_TYPE_MAX_ENUM;
-            for (auto &info : infos)
+            for (auto &info : GetLodInfos(lod))
             {
                 VkIndexType indexType = getIndexType(info);
                 if (indexType != prevIndexType)
@@ -118,14 +134,14 @@ namespace vke_render
             }
         }
 
-        void RenderPrimitive(VkCommandBuffer &commandBuffer, uint32_t idx, VkIndexType &prevIndexType) const
+        void RenderPrimitive(VkCommandBuffer &commandBuffer, uint32_t idx, VkIndexType &prevIndexType, uint32_t lod = 0) const
         {
             if (idx == 0)
             {
                 VkDeviceSize offset = 0;
                 vkCmdBindVertexBuffers(commandBuffer, 0, 1, &(vertexBuffer->buffer), &offset);
             }
-            auto &info = infos[idx];
+            auto &info = GetLodInfos(lod)[idx];
             VkIndexType indexType = getIndexType(info);
             if (indexType != prevIndexType)
             {
@@ -140,11 +156,12 @@ namespace vke_render
 
         template <typename VT, AllowedIndexType IT>
         static void MeshDataToBinary(std::ostream &binary, const std::vector<MeshInfo> &infos,
-                                     const std::span<const VT> &vertices, const std::span<const IT> &indices)
+                                     const std::span<const VT> &vertices, const std::span<const IT> &indices,
+                                     const std::vector<MeshLod> &lods = {})
         {
             uint64_t vsize = vertices.size_bytes();
             uint64_t isize = indices.size_bytes();
-            writeHeader(binary, infos, vertices.data(), indices.data());
+            writeHeader(binary, infos, vertices.data(), indices.data(), lods);
             vke_common::WriteBytes(binary, &vsize, sizeof(uint64_t));
             vke_common::WriteBytes(binary, vertices.data(), vsize);
             vke_common::WriteBytes(binary, &isize, sizeof(uint64_t));
@@ -152,9 +169,10 @@ namespace vke_render
         }
 
         static void MeshDataToBinary(std::ostream &binary, const std::vector<MeshInfo> &infos,
-                                     const CPUBuffer<> &vertices, const CPUBuffer<> &indices)
+                                     const CPUBuffer<> &vertices, const CPUBuffer<> &indices,
+                                     const std::vector<MeshLod> &lods = {})
         {
-            writeHeader(binary, infos, vertices.data, indices.data);
+            writeHeader(binary, infos, vertices.data, indices.data, lods);
             vertices.WriteToBinaryStream(binary);
             indices.WriteToBinaryStream(binary);
         }
@@ -172,14 +190,23 @@ namespace vke_render
 
     private:
         static void writeHeader(std::ostream &binary, const std::vector<MeshInfo> &infos,
-                                const void *vertices, const void *indices)
+                                const void *vertices, const void *indices, const std::vector<MeshLod> &lods)
         {
+            vke_common::WriteBytes(binary, &MESH_MAGIC, sizeof(MESH_MAGIC));
+            vke_common::WriteBytes(binary, &MESH_VERSION, sizeof(MESH_VERSION));
             const AABB bounds = calculateBounds(infos, vertices, indices);
             const uint32_t infoCnt = infos.size();
             vke_common::WriteBytes(binary, &bounds.min, 3 * sizeof(float));
             vke_common::WriteBytes(binary, &bounds.max, 3 * sizeof(float));
             vke_common::WriteBytes(binary, &infoCnt, sizeof(infoCnt));
             vke_common::WriteBytes(binary, infos.data(), infoCnt * sizeof(MeshInfo));
+            const uint32_t lodCount = static_cast<uint32_t>(lods.size());
+            vke_common::WriteBytes(binary, &lodCount, sizeof(lodCount));
+            for (const auto &lod : lods)
+            {
+                vke_common::WriteBytes(binary, &lod.lodSwitchThreshold, sizeof(lod.lodSwitchThreshold));
+                vke_common::WriteBytes(binary, lod.infos.data(), infoCnt * sizeof(MeshInfo));
+            }
         }
 
         static AABB calculateBounds(const std::vector<MeshInfo> &infos, const void *vertices, const void *indices)

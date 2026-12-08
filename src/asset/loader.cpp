@@ -1,5 +1,6 @@
 #include <asset/asset_manager.hpp>
 #include <navigation/navmesh_io.hpp>
+#include <cmath>
 #include <asset/loader.hpp>
 #include <binary_io.hpp>
 #include <logger.hpp>
@@ -246,6 +247,13 @@ namespace vke_common
             data = data.subspan(size);
             return true;
         };
+        uint32_t magic;
+        if (!read(&magic, sizeof(magic)) || magic != vke_render::MESH_MAGIC)
+            return std::unexpected(context + "invalid mesh magic");
+        uint32_t version;
+        if (!read(&version, sizeof(version)) || version != vke_render::MESH_VERSION)
+            return std::unexpected(context + "unsupported mesh version");
+        std::vector<vke_render::MeshLod> lods;
         uint32_t infoCount;
         if (!read(&bounds.min, 3 * sizeof(float)) ||
             !read(&bounds.max, 3 * sizeof(float)) || !read(&infoCount, sizeof(infoCount)))
@@ -257,6 +265,21 @@ namespace vke_common
         std::memcpy(infos.data(), data.data(), infoSize);
         data = data.subspan(infoSize);
 
+        uint32_t lodCount;
+        if (!read(&lodCount, sizeof(lodCount)) || lodCount > data.size() / (sizeof(float) + infoSize))
+            return std::unexpected(context + "invalid LOD count");
+        lods.resize(lodCount);
+        float previousThreshold = std::numeric_limits<float>::infinity();
+        for (auto &lod : lods)
+        {
+            read(&lod.lodSwitchThreshold, sizeof(lod.lodSwitchThreshold));
+            if (!std::isfinite(lod.lodSwitchThreshold) || lod.lodSwitchThreshold <= 0 || lod.lodSwitchThreshold >= previousThreshold)
+                return std::unexpected(context + "invalid LOD screen height ratio threshold");
+            previousThreshold = lod.lodSwitchThreshold;
+            lod.infos.resize(infoCount);
+            read(lod.infos.data(), infoSize);
+        }
+
         uint64_t vertexSize, indexSize;
         if (!read(&vertexSize, sizeof(vertexSize)) || vertexSize == 0 || vertexSize > data.size())
             return std::unexpected(context + "invalid or truncated vertex buffer");
@@ -267,31 +290,50 @@ namespace vke_common
         const auto indices = data.first(static_cast<size_t>(indexSize));
         data = data.subspan(indices.size());
 
-        for (size_t i = 0; i < infos.size(); ++i)
+        auto validateInfos = [&](const std::vector<vke_render::MeshInfo> &infos) -> Result<void>
         {
-            const auto &info = infos[i];
-            auto primitiveError = [&context, i](const char *message)
-            { return std::unexpected(context + "primitive " + std::to_string(i) + ": " + message); };
-            if (info.vertexCnt == 0 || info.indexCnt == 0 ||
-                info.vertexOffset > vertexSize || info.vertexSize > vertexSize - info.vertexOffset ||
-                info.indexOffset > indexSize || info.indexSize > indexSize - info.indexOffset ||
-                info.vertexSize % info.vertexCnt != 0 || info.indexSize % info.indexCnt != 0)
-                return primitiveError("invalid buffer range or element count");
-            const auto vertexStride = info.getVertexUnitSize();
-            const auto indexStride = info.getIndexUnitSize();
-            if (vertexStride < 3 * sizeof(float) || (indexStride != 2 && indexStride != 4) ||
-                info.vertexOffset % vertexStride != 0 || info.indexOffset % indexStride != 0)
-                return primitiveError("invalid vertex or index layout");
-            if (info.indexCnt > std::numeric_limits<uint32_t>::max() ||
-                info.indexOffset / indexStride > std::numeric_limits<uint32_t>::max() ||
-                info.vertexOffset / vertexStride > std::numeric_limits<int32_t>::max())
-                return primitiveError("draw range exceeds Vulkan limits");
-            for (uint64_t j = 0; j < info.indexCnt; ++j)
+            for (size_t i = 0; i < infos.size(); ++i)
             {
-                uint32_t index = 0;
-                std::memcpy(&index, indices.data() + info.indexOffset + j * indexStride, indexStride);
-                if (index >= info.vertexCnt)
-                    return primitiveError("index references a vertex outside the primitive");
+                const auto &info = infos[i];
+                auto primitiveError = [&context, i](const char *message)
+                { return std::unexpected(context + "primitive " + std::to_string(i) + ": " + message); };
+                if (info.vertexCnt == 0 || info.indexCnt == 0 ||
+                    info.vertexOffset > vertexSize || info.vertexSize > vertexSize - info.vertexOffset ||
+                    info.indexOffset > indexSize || info.indexSize > indexSize - info.indexOffset ||
+                    info.vertexSize % info.vertexCnt != 0 || info.indexSize % info.indexCnt != 0)
+                    return primitiveError("invalid buffer range or element count");
+                const auto vertexStride = info.getVertexUnitSize();
+                const auto indexStride = info.getIndexUnitSize();
+                if (vertexStride < 3 * sizeof(float) || (indexStride != 2 && indexStride != 4) ||
+                    info.vertexOffset % vertexStride != 0 || info.indexOffset % indexStride != 0)
+                    return primitiveError("invalid vertex or index layout");
+                if (info.indexCnt > std::numeric_limits<uint32_t>::max() ||
+                    info.indexOffset / indexStride > std::numeric_limits<uint32_t>::max() ||
+                    info.vertexOffset / vertexStride > std::numeric_limits<int32_t>::max())
+                    return primitiveError("draw range exceeds Vulkan limits");
+                for (uint64_t j = 0; j < info.indexCnt; ++j)
+                {
+                    uint32_t index = 0;
+                    std::memcpy(&index, indices.data() + info.indexOffset + j * indexStride, indexStride);
+                    if (index >= info.vertexCnt)
+                        return primitiveError("index references a vertex outside the primitive");
+                }
+            }
+            return {};
+        };
+        if (auto result = validateInfos(infos); !result)
+            return std::unexpected(result.error());
+        for (const auto &lod : lods)
+        {
+            if (auto result = validateInfos(lod.infos); !result)
+                return std::unexpected(result.error());
+            for (size_t i = 0; i < infos.size(); ++i)
+            {
+                const auto &base = infos[i];
+                const auto &level = lod.infos[i];
+                if (level.vertexOffset != base.vertexOffset || level.vertexSize != base.vertexSize ||
+                    level.vertexCnt != base.vertexCnt || level.indexCnt % 3 != 0 || level.indexCnt > base.indexCnt)
+                    return std::unexpected(context + "LOD must share its primitive's vertices and triangle topology");
             }
         }
 
@@ -326,6 +368,9 @@ namespace vke_common
                 return std::unexpected(context + "unexpected trailing mesh data");
         }
 
+        if (!lods.empty() && !joints.empty())
+            return std::unexpected(context + "skinned mesh LOD is unsupported");
+
         auto vertexBuffer = std::make_unique<vke_render::DeviceBuffer>(vertices.size(), VK_BUFFER_USAGE_VERTEX_BUFFER_BIT);
         auto indexBuffer = std::make_unique<vke_render::DeviceBuffer>(indices.size(), VK_BUFFER_USAGE_INDEX_BUFFER_BIT);
         if (upload)
@@ -339,7 +384,7 @@ namespace vke_common
             indexBuffer->ToBuffer(0, indices.data(), indices.size());
         }
         return std::make_unique<vke_render::Mesh>(hdl, std::move(vertexBuffer), std::move(indexBuffer), std::move(infos), bounds,
-                                                  std::move(invBindMatrices), std::move(joints));
+                                                  std::move(invBindMatrices), std::move(joints), std::move(lods));
     }
 
     Result<std::unique_ptr<vke_render::Mesh>> AssetManager::LoadMeshUnique(const AssetHandle hdl)

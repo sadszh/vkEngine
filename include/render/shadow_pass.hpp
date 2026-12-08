@@ -31,6 +31,13 @@ namespace vke_render
         vke_ds::id64_t AddUnit(RenderUnit *unit, bool isSkin = false);
         void RemoveUnit(vke_ds::id64_t id);
 
+        void UpdateLods(const CameraInfo &camera)
+        {
+            for (auto &[material, info] : renderInfoMap)
+                for (auto &[id, unit] : info->units)
+                    unit->UpdateLod(camera);
+        }
+
         void Render(TaskNode &node, FrameGraph &frameGraph, VkCommandBuffer commandBuffer, uint32_t currentFrame, uint32_t imageIndex) override;
         void OnWindowResize(FrameGraph &frameGraph, RenderContext *ctx) override;
 

@@ -3,6 +3,7 @@
 #include <common.hpp>
 #include <tools/texture_conversion.hpp>
 #include <render/mesh.hpp>
+#include <tools/mesh_conversion.hpp>
 #include <render/push_constant.hpp>
 #include <tinygltf/tiny_gltf.h>
 #include <nlohmann/json.hpp>
@@ -77,6 +78,7 @@ namespace
         fs::path outputDir;
         std::string baseName;
         bool meshOnly = false;
+        uint32_t lodLevels = vke_tools::DEFAULT_MESH_LOD_LEVELS;
         bool bakeSkins = false;
         std::vector<glm::mat4> worldTransforms;
         json assets = json::array();
@@ -845,9 +847,8 @@ bool Converter::ExportPrimitive(int meshIndex, int primitiveIndex, PrimitiveAsse
     std::vector<vke_render::MeshInfo> infos{
         vke_render::MeshInfo(0, vertices.size() * sizeof(vke_render::Vertex), vertices.size(),
                              0, indices.size() * sizeof(uint32_t), indices.size())};
-    vke_render::Mesh::MeshDataToBinary<vke_render::Vertex, uint32_t>(
-        meshOutput, infos, std::span<const vke_render::Vertex>(vertices),
-        std::span<const uint32_t>(indices));
+    vke_tools::WriteMeshWithLods(meshOutput, infos,
+                                 std::as_bytes(std::span(vertices)), std::as_bytes(std::span(indices)), lodLevels);
     if (!meshOutput.good())
         return false;
 
@@ -1316,7 +1317,7 @@ int wmain(int argc, wchar_t **argv)
 {
     if (argc < 4)
     {
-        std::cerr << "usage: gltf_scene_conv <input.glb> <resource_dir> <output_dir> [--mesh-only] [--bake-skins] [--project-root <dir>]\n";
+        std::cerr << "usage: gltf_scene_conv <input.glb> <resource_dir> <output_dir> [--mesh-only] [--bake-skins] [--project-root <dir>] [--lod-levels 1..4]\nLOD levels include LOD0; default: 1; 1 disables simplification\n";
         return EXIT_FAILURE;
     }
     Converter converter;
@@ -1329,6 +1330,16 @@ int wmain(int argc, wchar_t **argv)
         const std::wstring option(argv[i]);
         if (option == L"--mesh-only")
             converter.meshOnly = true;
+        else if (option == L"--lod-levels")
+        {
+            const auto value = i + 1 < argc ? vke_tools::ParseMeshLodLevels(std::wstring_view(argv[++i])) : std::nullopt;
+            if (!value)
+            {
+                std::cerr << "--lod-levels requires an integer from 1 to 4, including LOD0\n";
+                return EXIT_FAILURE;
+            }
+            converter.lodLevels = *value;
+        }
         else if (option == L"--bake-skins")
             converter.bakeSkins = true;
         else if (option == L"--project-root" && i + 1 < argc)

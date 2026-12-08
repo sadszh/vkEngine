@@ -33,6 +33,12 @@ namespace vke_render
                   ResourceNodeIDMap &currentResourceNodeID) override;
         vke_ds::id64_t AddUnit(std::shared_ptr<Material> &material, RenderUnit *unit);
         void RemoveUnit(vke_ds::id64_t id);
+        void UpdateLods(const CameraInfo &camera)
+        {
+            for (auto &[id, entry] : units)
+                entry.unit->UpdateLod(camera);
+        }
+
         void Render(TaskNode &node, FrameGraph &frameGraph, VkCommandBuffer commandBuffer,
                     uint32_t currentFrame, uint32_t imageIndex) override;
 

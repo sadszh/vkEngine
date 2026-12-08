@@ -63,6 +63,13 @@ namespace vke_render
             // TODO renderInfoMap[material].size() == 0
         }
 
+        void UpdateLods(const CameraInfo &camera)
+        {
+            for (auto &[material, info] : renderInfoMap)
+                for (auto &[id, unit] : info->units)
+                    unit->UpdateLod(camera);
+        }
+
         void Render(TaskNode &node, FrameGraph &frameGraph, VkCommandBuffer commandBuffer, uint32_t currentFrame, uint32_t imageIndex) override;
         void OnWindowResize(FrameGraph &frameGraph, RenderContext *ctx) override;
 

@@ -175,6 +175,7 @@ namespace vke_component
                                                                                                                                                                       textureIndices.data(), false, vke_render::GBUFFER_MATERIAL_CONSTANT_OFFSET)},
                                                                                                0);
             shadowRenderUnit = std::make_unique<vke_render::RenderUnit>(mesh, transform.model);
+            shadowRenderUnit->lodSource = renderUnit.get();
             registerRenderUnits();
         }
 
@@ -234,9 +235,16 @@ namespace vke_component
         void SetMesh(std::shared_ptr<const vke_render::Mesh> &mesh)
         {
             if (renderUnit != nullptr)
+            {
                 renderUnit->mesh = mesh;
+                renderUnit->selectedLod = 0;
+                renderUnit->motionHistoryValid = false;
+            }
             if (shadowRenderUnit != nullptr)
+            {
                 shadowRenderUnit->mesh = mesh;
+                shadowRenderUnit->selectedLod = 0;
+            }
         }
 
     private:
