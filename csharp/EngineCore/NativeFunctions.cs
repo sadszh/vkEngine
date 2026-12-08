@@ -35,6 +35,13 @@ namespace vkEngine.EngineCore
         public delegate* unmanaged[Cdecl]<Int32, void> SetEngineState;
         public delegate* unmanaged[Cdecl]<UInt32, Int32, Int32> HasComponent;
         public delegate* unmanaged[Cdecl]<UInt32, UInt32> GetSkeletonAnimatorAnimationCount;
+        public delegate* unmanaged[Cdecl]<UInt32, UInt32> GetSkeletonAnimatorJointCount;
+        public delegate* unmanaged[Cdecl]<UInt32, byte*, UInt32, Int32> FindSkeletonAnimatorJoint;
+        public delegate* unmanaged[Cdecl]<UInt32, UInt32, UInt32, float, Int32> SetSkeletonAnimatorJointWeight;
+        public delegate* unmanaged[Cdecl]<UInt32, UInt32, UInt32, float, Int32> SetSkeletonAnimatorSubtreeWeight;
+        public delegate* unmanaged[Cdecl]<UInt32, UInt32, float*, UInt32, Int32> SetSkeletonAnimatorJointWeights;
+        public delegate* unmanaged[Cdecl]<UInt32, UInt32, Int32> ResetSkeletonAnimatorJointWeights;
+        public delegate* unmanaged[Cdecl]<UInt32, UInt32, UInt32, float*, Int32> GetSkeletonAnimatorJointWeight;
         public delegate* unmanaged[Cdecl]<UInt32, UInt32, float, void> SetSkeletonAnimatorAnimationSpeed;
         public delegate* unmanaged[Cdecl]<UInt32, UInt32, float> GetSkeletonAnimatorAnimationSpeed;
         public delegate* unmanaged[Cdecl]<UInt32, UInt32, float, void> SetSkeletonAnimatorAnimationTimeRatio;

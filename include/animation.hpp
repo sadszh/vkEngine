@@ -3,6 +3,7 @@
 
 #include <common.hpp>
 #include <cmath>
+#include <string_view>
 #include <glm/gtc/quaternion.hpp>
 #include <ozz/animation/runtime/animation.h>
 #include <ozz/animation/runtime/track.h>
@@ -19,6 +20,21 @@ namespace vke_common
 
         Skeleton() = default;
         Skeleton(vke_common::AssetHandle hdl) : handle(hdl) {}
+
+        // -1: missing; -2: ambiguous. Indices belong to this skeleton.
+        int FindJoint(std::string_view name) const
+        {
+            int result = -1;
+            const auto names = skeleton.joint_names();
+            for (int i = 0; i < names.size(); ++i)
+                if (name == names[i])
+                {
+                    if (result != -1)
+                        return -2;
+                    result = i;
+                }
+            return result;
+        }
     };
 
     class Animation

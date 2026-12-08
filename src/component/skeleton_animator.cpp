@@ -4,6 +4,7 @@
 #include <utility>
 #include <ozz/animation/runtime/blending_job.h>
 #include <ozz/animation/runtime/local_to_model_job.h>
+#include <ozz/animation/runtime/skeleton_utils.h>
 #include <ozz/animation/runtime/track_sampling_job.h>
 #include <ozz/base/maths/quaternion.h>
 #include <ozz/base/maths/vec_float.h>
@@ -12,6 +13,95 @@
 
 namespace vke_component
 {
+    static bool validJointWeight(float weight)
+    {
+        return std::isfinite(weight) && weight >= 0.0f && weight <= 1.0f;
+    }
+
+    static void setPackedWeight(ozz::vector<ozz::math::SimdFloat4> &weights, size_t joint, float weight)
+    {
+        weights[joint / 4] = ozz::math::SetI(weights[joint / 4], ozz::math::simd_float4::Load1(weight), static_cast<int>(joint % 4));
+    }
+
+    static float getPackedWeight(const ozz::vector<ozz::math::SimdFloat4> &weights, size_t joint)
+    {
+        if (weights.empty())
+            return 1.0f;
+        float lanes[4];
+        ozz::math::StorePtrU(weights[joint / 4], lanes);
+        return lanes[joint % 4];
+    }
+
+    static ozz::vector<ozz::math::SimdFloat4> packJointWeights(std::span<const float> weights)
+    {
+        ozz::vector<ozz::math::SimdFloat4> packed((weights.size() + 3) / 4, ozz::math::simd_float4::one());
+        for (size_t i = 0; i < weights.size(); ++i)
+            setPackedWeight(packed, i, weights[i]);
+        return packed;
+    }
+
+    vke_common::Result<void> SkeletonAnimationData::ValidateJSON(const nlohmann::json &json)
+    {
+        using namespace vke_common::json_validation;
+        auto result = Object(json).Require({"animation"}).Unsigneds({"animation"}).Numbers({"weight", "speed", "timeRatio"}).Booleans({"playing", "loop"}).Result();
+        if (!result || !json.contains("jointMask"))
+            return result;
+        const auto &mask = json["jointMask"];
+        auto validWeight = [](const nlohmann::json &value)
+        { return Number(value) && validJointWeight(value.get<float>()); };
+        if (mask.is_array())
+        {
+            if (!std::all_of(mask.begin(), mask.end(), validWeight))
+                return std::unexpected("jointMask weights must be finite and between 0 and 1");
+            return {};
+        }
+        if (auto valid = Object(mask).Numbers({"defaultWeight"}).Result(); !valid)
+            return std::unexpected("jointMask: " + valid.error());
+        if (mask.contains("defaultWeight") && !validWeight(mask["defaultWeight"]))
+            return std::unexpected("jointMask.defaultWeight must be between 0 and 1");
+        if (mask.contains("joints"))
+        {
+            if (!mask["joints"].is_object())
+                return std::unexpected("jointMask.joints must be an object");
+            for (const auto &[name, weight] : mask["joints"].items())
+                if (!validWeight(weight))
+                    return std::unexpected("jointMask.joints[" + name + "] must be finite and between 0 and 1");
+        }
+        return {};
+    }
+
+    vke_common::Result<void> SkeletonAnimationData::ResolveJointWeights(const vke_common::Skeleton &skeleton)
+    {
+        const size_t count = skeleton.skeleton.num_joints();
+        if (jointMask)
+        {
+            if (!jointWeights.empty())
+                return std::unexpected("specify either named or indexed weights");
+            if (!validJointWeight(jointMask->defaultWeight))
+                return std::unexpected("defaultWeight must be finite and between 0 and 1");
+            std::vector<float> resolved(count, jointMask->defaultWeight);
+            for (const auto &[name, weight] : jointMask->joints)
+            {
+                if (!validJointWeight(weight))
+                    return std::unexpected("weight must be finite and between 0 and 1: " + name);
+                const int joint = skeleton.FindJoint(name);
+                if (joint < 0)
+                    return std::unexpected(std::string(joint == -2 ? "ambiguous joint: " : "unknown joint: ") + name);
+                resolved[joint] = weight;
+            }
+            jointWeights = std::move(resolved);
+            jointMask.reset();
+        }
+        else
+        {
+            if (!jointWeights.empty() && jointWeights.size() != count)
+                return std::unexpected("weight count must match skeleton joint count");
+            if (!std::all_of(jointWeights.begin(), jointWeights.end(), validJointWeight))
+                return std::unexpected("weights must be finite and between 0 and 1");
+        }
+        return {};
+    }
+
     SkeletonAnimator::AnimationState::AnimationState()
         : context(std::make_unique<ozz::animation::SamplingJob::Context>()) {}
 
@@ -72,7 +162,7 @@ namespace vke_component
     {
         for (const SkeletonAnimationData &animation : componentData.animations)
             addAnimation(animation.animation.Get(), animation.weight, animation.playbackSpeed,
-                         animation.timeRatio, animation.loop, animation.playing);
+                         animation.timeRatio, animation.loop, animation.playing, animation.jointWeights);
         std::shared_ptr<const vke_render::Mesh> mesh = componentData.mesh.Get();
         int numSOAJoints = skeleton->skeleton.num_soa_joints();
         int numJoints = skeleton->skeleton.num_joints();
@@ -159,6 +249,12 @@ namespace vke_component
             animationData.timeRatio = state.timeRatio;
             animationData.playing = state.playing;
             animationData.loop = state.loop;
+            if (!state.jointWeights.empty())
+            {
+                animationData.jointWeights.resize(GetJointCount());
+                for (size_t joint = 0; joint < animationData.jointWeights.size(); ++joint)
+                    animationData.jointWeights[joint] = getPackedWeight(state.jointWeights, joint);
+            }
             data.animations.push_back(std::move(animationData));
         }
     }
@@ -198,7 +294,7 @@ namespace vke_component
             return std::unexpected("animation: asset is empty");
         if (auto result = anim->ValidateSkeleton(skeleton->skeleton); !result)
             return result;
-        addAnimation(std::move(anim), weight, speed, ratio, loop, playing);
+        addAnimation(std::move(anim), weight, speed, ratio, loop, playing, {});
         return {};
     }
 
@@ -279,7 +375,7 @@ namespace vke_component
     }
 
     void SkeletonAnimator::addAnimation(std::shared_ptr<vke_common::Animation> anim, float weight, float speed,
-                                        float ratio, bool loop, bool playing)
+                                        float ratio, bool loop, bool playing, std::span<const float> jointWeights)
     {
         AnimationState state;
         state.animation = std::move(anim);
@@ -287,10 +383,71 @@ namespace vke_component
         state.playbackSpeed = speed;
         state.loop = loop;
         state.playing = playing;
+        state.jointWeights = packJointWeights(jointWeights);
         state.locals.resize(skeleton->skeleton.num_soa_joints());
         state.context->Resize(skeleton->skeleton.num_joints());
         animations.push_back(std::move(state));
         SetAnimationTimeRatio(animations.size() - 1, ratio);
+    }
+
+    uint32_t SkeletonAnimator::GetJointCount() const
+    {
+        return static_cast<uint32_t>(skeleton->skeleton.num_joints());
+    }
+
+    int SkeletonAnimator::FindJoint(std::string_view name) const
+    {
+        return skeleton->FindJoint(name);
+    }
+
+    vke_common::Result<void> SkeletonAnimator::SetJointWeight(size_t index, size_t joint, float weight)
+    {
+        if (index >= animations.size() || joint >= GetJointCount())
+            return std::unexpected("animation or joint index is out of range");
+        if (!validJointWeight(weight))
+            return std::unexpected("joint weight must be finite and between 0 and 1");
+        auto &weights = animations[index].jointWeights;
+        if (weights.empty())
+            weights.resize(skeleton->skeleton.num_soa_joints(), ozz::math::simd_float4::one());
+        setPackedWeight(weights, joint, weight);
+        return {};
+    }
+
+    vke_common::Result<void> SkeletonAnimator::SetSubtreeWeight(size_t index, size_t rootJoint, float weight)
+    {
+        if (auto result = SetJointWeight(index, rootJoint, weight); !result)
+            return result;
+        auto &weights = animations[index].jointWeights;
+        ozz::animation::IterateJointsDF(skeleton->skeleton, [&](int joint, int)
+                                        { setPackedWeight(weights, joint, weight); }, static_cast<int>(rootJoint));
+        return {};
+    }
+
+    vke_common::Result<void> SkeletonAnimator::SetJointWeights(size_t index, std::span<const float> weights)
+    {
+        if (index >= animations.size())
+            return std::unexpected("animation index is out of range");
+        if (weights.size() != GetJointCount())
+            return std::unexpected("weight count must match skeleton joint count");
+        if (!std::all_of(weights.begin(), weights.end(), validJointWeight))
+            return std::unexpected("joint weights must be finite and between 0 and 1");
+        animations[index].jointWeights = packJointWeights(weights);
+        return {};
+    }
+
+    vke_common::Result<void> SkeletonAnimator::ResetJointWeights(size_t index)
+    {
+        if (index >= animations.size())
+            return std::unexpected("animation index is out of range");
+        animations[index].jointWeights.clear();
+        return {};
+    }
+
+    vke_common::Result<float> SkeletonAnimator::GetJointWeight(size_t index, size_t joint) const
+    {
+        if (index >= animations.size() || joint >= GetJointCount())
+            return std::unexpected("animation or joint index is out of range");
+        return getPackedWeight(animations[index].jointWeights, joint);
     }
 
     void SkeletonAnimator::bindRenderUpdateCallback()
@@ -441,6 +598,7 @@ namespace vke_component
                 ozz::animation::BlendingJob::Layer layer;
                 layer.weight = state.weight;
                 layer.transform = make_span(state.locals);
+                layer.joint_weights = make_span(state.jointWeights);
                 if (state.animation->isAdditive)
                 {
                     additiveLayers.push_back(layer);

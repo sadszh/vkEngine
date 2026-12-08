@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 
 namespace vkEngine.EngineCore
 {
@@ -29,6 +30,53 @@ namespace vkEngine.EngineCore
         public UInt32 Entity => entity;
 
         public UInt32 AnimationCount => getAnimationCount(entity);
+
+        public UInt32 JointCount => NativeFunctionRegistry.Functions.GetSkeletonAnimatorJointCount(entity);
+
+        public int FindJoint(string name)
+        {
+            ArgumentNullException.ThrowIfNull(name);
+            byte[] bytes = Encoding.UTF8.GetBytes(name);
+            int result;
+            fixed (byte* buffer = bytes)
+                result = NativeFunctionRegistry.Functions.FindSkeletonAnimatorJoint(entity, buffer, (uint)bytes.Length);
+            if (result == -2) throw new ArgumentException("Joint name is ambiguous.", nameof(name));
+            if (result == -3) throw new InvalidOperationException("SkeletonAnimator is unavailable.");
+            return result;
+        }
+
+        public void SetJointWeight(UInt32 animationIndex, UInt32 jointIndex, float weight)
+        {
+            if (NativeFunctionRegistry.Functions.SetSkeletonAnimatorJointWeight(entity, animationIndex, jointIndex, weight) == 0)
+                throw new ArgumentException("Invalid animator, animation index, joint index or weight.");
+        }
+
+        public void SetSubtreeWeight(UInt32 animationIndex, UInt32 rootJointIndex, float weight)
+        {
+            if (NativeFunctionRegistry.Functions.SetSkeletonAnimatorSubtreeWeight(entity, animationIndex, rootJointIndex, weight) == 0)
+                throw new ArgumentException("Invalid animator, animation index, root joint index or weight.");
+        }
+
+        public void SetJointWeights(UInt32 animationIndex, ReadOnlySpan<float> weights)
+        {
+            fixed (float* buffer = weights)
+                if (NativeFunctionRegistry.Functions.SetSkeletonAnimatorJointWeights(entity, animationIndex, buffer, (uint)weights.Length) == 0)
+                    throw new ArgumentException("Invalid animator, animation index or joint weights.");
+        }
+
+        public void ResetJointWeights(UInt32 animationIndex)
+        {
+            if (NativeFunctionRegistry.Functions.ResetSkeletonAnimatorJointWeights(entity, animationIndex) == 0)
+                throw new ArgumentException("Invalid animator or animation index.");
+        }
+
+        public float GetJointWeight(UInt32 animationIndex, UInt32 jointIndex)
+        {
+            float weight;
+            if (NativeFunctionRegistry.Functions.GetSkeletonAnimatorJointWeight(entity, animationIndex, jointIndex, &weight) == 0)
+                throw new ArgumentException("Invalid animator, animation index or joint index.");
+            return weight;
+        }
 
         /// <summary>
         /// Entity-local displacement from the latest animation fixed step, available in FixedUpdate.

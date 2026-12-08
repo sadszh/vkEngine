@@ -264,6 +264,56 @@ namespace vke_interop
         return animator == nullptr ? 0 : animator->GetAnimationCount();
     }
 
+    static uint32_t VKE_INTEROP_CDECL GetSkeletonAnimatorJointCount(uint32_t entity)
+    {
+        auto *animator = GetSkeletonAnimator(entity);
+        return animator ? animator->GetJointCount() : 0;
+    }
+
+    static int32_t VKE_INTEROP_CDECL FindSkeletonAnimatorJoint(uint32_t entity, const char *name, uint32_t length)
+    {
+        auto *animator = GetSkeletonAnimator(entity);
+        if (!animator || (!name && length != 0))
+            return -3;
+        return animator->FindJoint(std::string_view(name ? name : "", length));
+    }
+
+    static int32_t VKE_INTEROP_CDECL SetSkeletonAnimatorJointWeight(uint32_t entity, uint32_t index, uint32_t joint, float weight)
+    {
+        auto *animator = GetSkeletonAnimator(entity);
+        return animator && animator->SetJointWeight(index, joint, weight).has_value();
+    }
+
+    static int32_t VKE_INTEROP_CDECL SetSkeletonAnimatorSubtreeWeight(uint32_t entity, uint32_t index, uint32_t joint, float weight)
+    {
+        auto *animator = GetSkeletonAnimator(entity);
+        return animator && animator->SetSubtreeWeight(index, joint, weight).has_value();
+    }
+
+    static int32_t VKE_INTEROP_CDECL SetSkeletonAnimatorJointWeights(uint32_t entity, uint32_t index, const float *weights, uint32_t count)
+    {
+        auto *animator = GetSkeletonAnimator(entity);
+        return animator && weights && animator->SetJointWeights(index, {weights, count}).has_value();
+    }
+
+    static int32_t VKE_INTEROP_CDECL ResetSkeletonAnimatorJointWeights(uint32_t entity, uint32_t index)
+    {
+        auto *animator = GetSkeletonAnimator(entity);
+        return animator && animator->ResetJointWeights(index).has_value();
+    }
+
+    static int32_t VKE_INTEROP_CDECL GetSkeletonAnimatorJointWeight(uint32_t entity, uint32_t index, uint32_t joint, float *weight)
+    {
+        auto *animator = GetSkeletonAnimator(entity);
+        if (!animator || !weight)
+            return 0;
+        const auto result = animator->GetJointWeight(index, joint);
+        if (!result)
+            return 0;
+        *weight = *result;
+        return 1;
+    }
+
     static void VKE_INTEROP_CDECL SetSkeletonAnimatorAnimationSpeed(uint32_t entity, uint32_t index, float speed)
     {
         vke_component::SkeletonAnimator *animator = GetSkeletonAnimator(entity);
@@ -444,6 +494,13 @@ namespace vke_common
             &vke_interop::SetEngineState,
             &vke_interop::HasComponent,
             &vke_interop::GetSkeletonAnimatorAnimationCount,
+            &vke_interop::GetSkeletonAnimatorJointCount,
+            &vke_interop::FindSkeletonAnimatorJoint,
+            &vke_interop::SetSkeletonAnimatorJointWeight,
+            &vke_interop::SetSkeletonAnimatorSubtreeWeight,
+            &vke_interop::SetSkeletonAnimatorJointWeights,
+            &vke_interop::ResetSkeletonAnimatorJointWeights,
+            &vke_interop::GetSkeletonAnimatorJointWeight,
             &vke_interop::SetSkeletonAnimatorAnimationSpeed,
             &vke_interop::GetSkeletonAnimatorAnimationSpeed,
             &vke_interop::SetSkeletonAnimatorAnimationTimeRatio,

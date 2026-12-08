@@ -41,6 +41,13 @@ namespace vke_interop
     using SetEngineStateFn = void(VKE_INTEROP_CDECL *)(int32_t);
     using HasComponentFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t);
     using GetSkeletonAnimatorAnimationCountFn = uint32_t(VKE_INTEROP_CDECL *)(uint32_t);
+    using GetSkeletonAnimatorJointCountFn = uint32_t(VKE_INTEROP_CDECL *)(uint32_t);
+    using FindSkeletonAnimatorJointFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, const char *, uint32_t);
+    using SetSkeletonAnimatorJointWeightFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, uint32_t, uint32_t, float);
+    using SetSkeletonAnimatorSubtreeWeightFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, uint32_t, uint32_t, float);
+    using SetSkeletonAnimatorJointWeightsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, uint32_t, const float *, uint32_t);
+    using ResetSkeletonAnimatorJointWeightsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, uint32_t);
+    using GetSkeletonAnimatorJointWeightFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, uint32_t, uint32_t, float *);
     using SetSkeletonAnimatorAnimationSpeedFn = void(VKE_INTEROP_CDECL *)(uint32_t, uint32_t, float);
     using GetSkeletonAnimatorAnimationSpeedFn = float(VKE_INTEROP_CDECL *)(uint32_t, uint32_t);
     using SetSkeletonAnimatorAnimationTimeRatioFn = void(VKE_INTEROP_CDECL *)(uint32_t, uint32_t, float);
@@ -90,6 +97,13 @@ namespace vke_interop
         SetEngineStateFn SetEngineState;
         HasComponentFn HasComponent;
         GetSkeletonAnimatorAnimationCountFn GetSkeletonAnimatorAnimationCount;
+        GetSkeletonAnimatorJointCountFn GetSkeletonAnimatorJointCount;
+        FindSkeletonAnimatorJointFn FindSkeletonAnimatorJoint;
+        SetSkeletonAnimatorJointWeightFn SetSkeletonAnimatorJointWeight;
+        SetSkeletonAnimatorSubtreeWeightFn SetSkeletonAnimatorSubtreeWeight;
+        SetSkeletonAnimatorJointWeightsFn SetSkeletonAnimatorJointWeights;
+        ResetSkeletonAnimatorJointWeightsFn ResetSkeletonAnimatorJointWeights;
+        GetSkeletonAnimatorJointWeightFn GetSkeletonAnimatorJointWeight;
         SetSkeletonAnimatorAnimationSpeedFn SetSkeletonAnimatorAnimationSpeed;
         GetSkeletonAnimatorAnimationSpeedFn GetSkeletonAnimatorAnimationSpeed;
         SetSkeletonAnimatorAnimationTimeRatioFn SetSkeletonAnimatorAnimationTimeRatio;

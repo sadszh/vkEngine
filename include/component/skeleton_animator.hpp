@@ -5,6 +5,8 @@
 #include <json_validation.hpp>
 #include <utility>
 #include <span>
+#include <map>
+#include <optional>
 #include <component/transform.hpp>
 #include <animation.hpp>
 #include <asset/asset_manager.hpp>
@@ -20,6 +22,12 @@ namespace vke_component
 
     const uint32_t MAX_BONE_PER_SKELETON = 256;
 
+    struct SkeletonJointMaskData
+    {
+        float defaultWeight = 1.0f;
+        std::map<std::string, float> joints;
+    };
+
     struct SkeletonAnimationData
     {
         vke_common::AssetRef<vke_common::Animation> animation;
@@ -28,20 +36,31 @@ namespace vke_component
         float timeRatio = 0.0f;
         bool playing = true;
         bool loop = true;
+        std::optional<SkeletonJointMaskData> jointMask;
+        std::vector<float> jointWeights;
 
         // Call before constructing from JSON; asset checks happen in ValidateAssets.
-        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
-        {
-            using namespace vke_common::json_validation;
-            return Object(json).Require({"animation"}).Unsigneds({"animation"}).Numbers({"weight", "speed", "timeRatio"}).Booleans({"playing", "loop"}).Result();
-        }
+        static vke_common::Result<void> ValidateJSON(const nlohmann::json &json);
 
         SkeletonAnimationData() = default;
         SkeletonAnimationData(const nlohmann::json &json)
             : animation(json["animation"].get<vke_common::AssetHandle>()),
               weight(json.value("weight", 0.0f)), playbackSpeed(json.value("speed", 1.0f)),
               timeRatio(json.value("timeRatio", 0.0f)), playing(json.value("playing", true)),
-              loop(json.value("loop", true)) {}
+              loop(json.value("loop", true))
+        {
+            if (json.contains("jointMask"))
+            {
+                const auto &mask = json["jointMask"];
+                if (mask.is_array())
+                    jointWeights = mask.get<std::vector<float>>();
+                else
+                    jointMask = SkeletonJointMaskData{mask.value("defaultWeight", 1.0f),
+                                                      mask.value("joints", std::map<std::string, float>{})};
+            }
+        }
+
+        vke_common::Result<void> ResolveJointWeights(const vke_common::Skeleton &skeleton);
         void ConstructAssetLoadBatch(vke_common::LoadBatch &batch) const
         {
             if (!animation.Get())
@@ -79,7 +98,12 @@ namespace vke_component
 
         nlohmann::json ToJSON() const
         {
-            return {{"animation", animation.Handle()}, {"weight", weight}, {"speed", playbackSpeed}, {"timeRatio", timeRatio}, {"loop", loop}, {"playing", playing}};
+            nlohmann::json json = {{"animation", animation.Handle()}, {"weight", weight}, {"speed", playbackSpeed}, {"timeRatio", timeRatio}, {"loop", loop}, {"playing", playing}};
+            if (jointMask)
+                json["jointMask"] = {{"defaultWeight", jointMask->defaultWeight}, {"joints", jointMask->joints}};
+            else if (!jointWeights.empty())
+                json["jointMask"] = jointWeights;
+            return json;
         }
     };
 
@@ -225,7 +249,7 @@ namespace vke_component
         }
 
     private:
-        vke_common::Result<void> validateResolvedAssets() const
+        vke_common::Result<void> validateResolvedAssets()
         {
             const int jointCount = skeleton.Get()->skeleton.num_joints();
             if (jointCount == 0)
@@ -239,9 +263,11 @@ namespace vke_component
                 return std::unexpected("mesh: inverse bind matrix count must match skin joint count");
             for (size_t i = 0; i < animations.size(); ++i)
             {
-                const auto &state = animations[i];
+                auto &state = animations[i];
                 if (auto result = state.animation.Get()->ValidateSkeleton(skeleton.Get()->skeleton); !result)
                     return std::unexpected("animations[" + std::to_string(i) + "]: " + result.error());
+                if (auto result = state.ResolveJointWeights(*skeleton.Get()); !result)
+                    return std::unexpected("animations[" + std::to_string(i) + "].jointMask: " + result.error());
             }
             return {};
         }
@@ -260,6 +286,7 @@ namespace vke_component
             bool loop = true;
             std::unique_ptr<ozz::animation::SamplingJob::Context> context;
             ozz::vector<ozz::math::SoaTransform> locals;
+            ozz::vector<ozz::math::SimdFloat4> jointWeights;
 
             AnimationState();
         };
@@ -331,10 +358,18 @@ namespace vke_component
 
         float GetAnimationWeight(size_t index) const;
 
+        uint32_t GetJointCount() const;
+        int FindJoint(std::string_view name) const;
+        vke_common::Result<void> SetJointWeight(size_t index, size_t joint, float weight);
+        vke_common::Result<void> SetSubtreeWeight(size_t index, size_t rootJoint, float weight);
+        vke_common::Result<void> SetJointWeights(size_t index, std::span<const float> weights);
+        vke_common::Result<void> ResetJointWeights(size_t index);
+        vke_common::Result<float> GetJointWeight(size_t index, size_t joint) const;
+
     private:
         // Both scene loading and AddAnimation validate compatibility before this point.
         void addAnimation(std::shared_ptr<vke_common::Animation> anim, float weight, float speed,
-                          float ratio, bool loop, bool playing);
+                          float ratio, bool loop, bool playing, std::span<const float> jointWeights);
 
         void bindRenderUpdateCallback();
 
