@@ -78,6 +78,38 @@ namespace vke_common
                 for (auto entity : registry.view<Component>())
                     registry.get<Component>(entity).LateUpdate(deltaTime); });
         ScriptManager::LateUpdate();
+        UpdateSocketAttachments();
+    }
+
+    void SceneManager::UpdateSocketAttachments()
+    {
+        using vke_component::SkeletonAnimator;
+        using vke_component::SocketAttachment;
+        for (auto entity : registry.view<SocketAttachment>())
+        {
+            auto &attachment = registry.get<SocketAttachment>(entity);
+            if (attachment.data.socketName.empty() || IsPendingDestroy(entity))
+                continue;
+            const auto parent = registry.get<Transform>(entity).parent;
+            const auto *animator = registry.try_get<SkeletonAnimator>(parent);
+            if (!animator)
+            {
+                attachment.clearBinding();
+                continue;
+            }
+            if (attachment.boundSkeleton.lock() != animator->skeleton)
+            {
+                attachment.socketIndex = animator->skeleton->FindSocket(attachment.data.socketName);
+                attachment.boundSkeleton = animator->skeleton;
+                if (attachment.socketIndex < 0)
+                {
+                    VKE_LOG_ERROR("Attachment socket not found: {}", attachment.data.socketName)
+                    attachment.clearBinding();
+                    continue;
+                }
+            }
+            transformSystem.SetLocalTransform(entity, animator->GetSocketTransform(attachment.socketIndex));
+        }
     }
 
     Result<void> SceneManager::RequestInstantiate(AssetHandle prefab, const InstantiateOptions &options)
@@ -354,6 +386,7 @@ namespace vke_common
                          {
             if constexpr (Joint::SettingsType::IsTransmission)
                 refreshJoint.template operator()<Joint>(); });
+        UpdateSocketAttachments();
         return dataToRuntime;
     }
 

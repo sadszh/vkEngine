@@ -137,6 +137,7 @@ namespace vke_common
         void Update(float deltaTime);
         void FixedUpdate(float deltaTime);
         void LateUpdate(float deltaTime);
+        void UpdateSocketAttachments();
 
         bool HasComponent(entt::entity entity, ComponentType componentType) const; // component.cpp
 

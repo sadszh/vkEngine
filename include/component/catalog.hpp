@@ -4,6 +4,7 @@
 #include <component/camera.hpp>
 #include <component/renderable_object.hpp>
 #include <component/skeleton_animator.hpp>
+#include <component/socket_attachment.hpp>
 #include <component/rigidbody.hpp>
 #include <component/joint.hpp>
 #include <component/sensor.hpp>

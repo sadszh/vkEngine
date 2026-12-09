@@ -92,6 +92,7 @@ namespace vke_editor
         void drawRenderableObjectComponent();
         void drawDecalComponent();
         void drawSkeletonAnimatorComponent();
+        void drawSocketAttachmentComponent();
         void drawRigidBodyComponent();
         std::shared_ptr<vke_physics::PhyscisShape> drawPhysicsShapeAssetPicker(
             const std::shared_ptr<vke_physics::PhyscisShape> &current);

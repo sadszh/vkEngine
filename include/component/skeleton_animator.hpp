@@ -351,6 +351,8 @@ namespace vke_component
 
         std::span<const ozz::math::Float4x4> GetSkinningMatrices() const;
 
+        glm::mat4 GetSocketTransform(size_t index) const;
+
         vke_common::Result<void> AddAnimation(
             std::shared_ptr<vke_common::Animation> anim,
             float weight = 0.0f,

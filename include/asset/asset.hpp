@@ -213,7 +213,25 @@ namespace vke_common
             : Asset(id, nm, pth) {}
     };
     LEAF_ASSET_TYPE(ComputeShaderAsset, ASSET_COMPUTE_SHADER, vke_render::ShaderModuleSet)
-    LEAF_ASSET_TYPE(SkeletonAsset, ASSET_SKELETON, vke_common::Skeleton)
+    class SkeletonAsset : public Asset<ASSET_SKELETON, SkeletonAsset, vke_common::Skeleton>
+    {
+    public:
+        std::vector<SkeletonSocketData> sockets;
+        SkeletonAsset() = default;
+        SkeletonAsset(AssetHandle id, const nlohmann::json &json) : Asset(id, json)
+        {
+            if (json.contains("sockets"))
+                for (const auto &socket : json["sockets"])
+                    sockets.emplace_back(socket);
+        }
+
+        void writeJSON(nlohmann::json &json) const
+        {
+            json["sockets"] = nlohmann::json::array();
+            for (const auto &socket : sockets)
+                json["sockets"].push_back(socket.ToJSON());
+        }
+    };
     LEAF_ASSET_TYPE(SceneAsset, ASSET_SCENE, const SceneData);
 
     class AnimationAsset : public Asset<ASSET_ANIMATION, AnimationAsset, vke_common::Animation>

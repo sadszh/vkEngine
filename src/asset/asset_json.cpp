@@ -27,6 +27,8 @@ namespace vke_common
 
         switch (json["type"].get<AssetType>())
         {
+        case ASSET_SKELETON:
+            return json.contains("sockets") ? SkeletonSocketData::ValidateList(json["sockets"]) : Result<void>{};
         case ASSET_TEXTURE:
         {
             auto settings = Object(json).Unsigneds({"minFilter", "magFilter", "addressMode"}, INT32_MAX).Unsigneds({"usage"}, UINT32_MAX).Booleans({"anisotropy"}).Result();

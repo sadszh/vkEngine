@@ -3,6 +3,44 @@
 
 namespace vke_editor
 {
+    void Editor::drawSocketAttachmentComponent()
+    {
+        auto *attachment = sceneManager->registry.try_get<vke_component::SocketAttachment>(selectedEntity);
+        if (!attachment || !ImGui::TreeNodeEx("SocketAttachment", ImGuiTreeNodeFlags_DefaultOpen))
+            return;
+        auto apply = [&](const vke_component::SocketAttachmentData &data)
+        {
+            if (auto result = attachment->BindSocket(sceneManager->registry, selectedEntity, data); !result)
+                VKE_LOG_ERROR("Cannot bind socket attachment: {}", result.error())
+        };
+        const auto parent = sceneManager->registry.get<vke_common::Transform>(selectedEntity).parent;
+        const auto *object = sceneManager->registry.try_get<vke_common::GameObject>(parent);
+        ImGui::Text("Parent: %s", object ? object->name.c_str() : "None");
+        if (const auto *animator = sceneManager->registry.try_get<vke_component::SkeletonAnimator>(parent))
+        {
+            const auto &name = attachment->GetData().socketName;
+            ImGui::BeginDisabled(sceneManager->IsPendingDestroy(selectedEntity));
+            if (ImGui::BeginCombo("Socket", name.empty() ? "None" : name.c_str()))
+            {
+                if (ImGui::Selectable("None", name.empty()))
+                    apply({});
+                for (const auto &socket : animator->skeleton->sockets)
+                    if (ImGui::Selectable(socket.name.c_str(), socket.name == name))
+                    {
+                        vke_component::SocketAttachmentData data;
+                        data.socketName = socket.name;
+                        apply(data);
+                    }
+                ImGui::EndCombo();
+            }
+            ImGui::EndDisabled();
+        }
+        else
+            ImGui::TextUnformatted("Parent requires SkeletonAnimator to bind a socket.");
+        ImGui::TextUnformatted("Follows the socket position, rotation and scale.");
+        ImGui::TreePop();
+    }
+
     static std::string AssetDisplayName(vke_common::AssetHandle handle, const char *name)
     {
         if (handle == 0)

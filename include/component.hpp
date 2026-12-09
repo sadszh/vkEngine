@@ -9,20 +9,21 @@
     X(RenderableObject, 2, "renderableObject", "RenderableObject", true)          \
     X(Canvas, 14, "canvas", "Canvas", true)                                       \
     X(SkeletonAnimator, 3, "animator", "SkeletonAnimator", false)                 \
+    X(SocketAttachment, 33, "socketAttachment", "SocketAttachment", true)         \
     X(RigidBody, 4, "rigidbody", "RigidBody", true)                               \
     X(Sensor, 5, "sensor", "Sensor", true)                                        \
     X(CharacterController, 6, "characterController", "CharacterController", true) \
     X(AudioSource, 12, "audioSource", "AudioSource", true)                        \
     X(AudioListener, 13, "audioListener", "AudioListener", true)                  \
     X(NavMeshTile, 16, "navMeshTile", "NavMeshTile", false)                       \
-    X(NavMeshObstacle, 29, "navMeshObstacle", "NavMeshObstacle", true)             \
+    X(NavMeshObstacle, 29, "navMeshObstacle", "NavMeshObstacle", true)            \
     X(NavMeshAgent, 17, "navMeshAgent", "NavMeshAgent", false)                    \
-    X(NavMeshLink, 31, "navMeshLink", "NavMeshLink", true)                    \
-    X(NavMeshSurface, 30, "navMeshSurface", "NavMeshSurface", true)              \
+    X(NavMeshLink, 31, "navMeshLink", "NavMeshLink", true)                        \
+    X(NavMeshSurface, 30, "navMeshSurface", "NavMeshSurface", true)               \
     X(NavMeshRegion, 15, "navMeshRegion", "NavMeshRegion", true)                  \
     X(DirectionalLight, 7, "directionalLight", "DirectionalLight", true)          \
     X(PointLight, 8, "pointLight", "PointLight", true)                            \
-    X(Decal, 32, "decal", "Decal", true)                                        \
+    X(Decal, 32, "decal", "Decal", true)                                          \
     X(SpotLight, 9, "spotLight", "SpotLight", true)
 
 #define VKE_JOINT_TYPES(X)                                                       \

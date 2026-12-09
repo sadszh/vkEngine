@@ -555,6 +555,13 @@ namespace vke_common
             return std::unexpected(context + "invalid skeleton archive type tag");
         auto ret = std::make_unique<Skeleton>(asset.id);
         archive >> ret->skeleton;
+        for (const auto &socket : asset.sockets)
+        {
+            const int joint = ret->FindJoint(socket.bone);
+            if (joint < 0)
+                return std::unexpected(context + "socket " + socket.name + ": missing or ambiguous bone " + socket.bone);
+            ret->sockets.push_back({socket.name, joint, Transform(socket.transform).model});
+        }
         return ret;
     }
 

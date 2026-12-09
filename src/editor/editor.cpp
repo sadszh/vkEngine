@@ -552,6 +552,7 @@ namespace vke_editor
         drawRenderableObjectComponent();
         drawDecalComponent();
         drawSkeletonAnimatorComponent();
+        drawSocketAttachmentComponent();
         drawRigidBodyComponent();
         drawJointComponent();
         drawSensorComponent();

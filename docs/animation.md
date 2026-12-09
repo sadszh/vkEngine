@@ -4,7 +4,7 @@
 
 ## 资产与播放实例
 
-- `vke_common::Skeleton` 保存 ozz 骨架，包括关节层级、名称和静止姿态（rest pose）。关节索引属于该骨架。
+- `vke_common::Skeleton` 保存 ozz 骨架，包括关节层级、名称和静止姿态（rest pose），以及已绑定骨骼索引的挂点。关节和挂点索引属于该骨架。
 - `vke_common::Animation` 保存 ozz 动画、`isAdditive`、`hasRootMotion`、可选根运动轨道和资产事件轨道。资产由 `AssetManager` 缓存并共享。
 - `SkeletonAnimatorData` 是场景和预制体的数据表示，引用材质、网格、骨架及动画资产；资源解析完成后验证它们的兼容性。
 - `SkeletonAnimator::AnimationState` 是一个片段的独立播放实例，保存时间、速度、权重、循环及播放开关、事件轨道、关节权重，并独占采样上下文和局部姿态缓冲。同一动画资产可以用于多个播放状态，实例参数互不影响。
@@ -41,6 +41,49 @@
 `material`、`mesh`、`skeleton` 为必需字段。`animations` 可为空；只有 additive 输入或没有有效普通输入时，基础姿态由 rest pose 提供。首个 `animations` 项省略 `weight` 时权重为 `1`，其余项默认为 `0`；`speed` 默认为 `1`，`timeRatio` 默认为 `0`，`playing`、`loop`、`eventsEnabled` 和组件的 `castsShadow` 默认为 `true`。兼容的单片段 `animation` 字段仅在没有 `animations` 字段时生效。
 
 每个播放状态还可以配置 `jointMask` 和 `events`，见下文。`FillData` / `ToJSON` 保存当前播放参数、实例事件和遮罩；已解析的非空遮罩按骨架索引数组保存。采样缓存、通知队列和本步根运动增量属于运行时数据。
+
+## 骨骼挂点与实体附着
+
+骨骼资产 JSON 的可选 `sockets` 数组定义命名挂点，`.ozz` 文件保存骨架本体。每个挂点的 `transform` 使用场景变换格式，表示相对于骨骼的偏移；`rot` 为 `[x, y, z, w]` 四元数。
+
+```json
+{
+  "type": 5,
+  "id": 1024,
+  "name": "CharacterSkeleton",
+  "path": "animation/character_skeleton.ozz",
+  "sockets": [
+    {
+      "name": "Weapon",
+      "bone": "hand_r",
+      "transform": {
+        "pos": [0, 0, 0],
+        "rot": [0, 0, 0, 1],
+        "scl": [1, 1, 1]
+      }
+    }
+  ]
+}
+```
+
+挂点名称必须非空且唯一，骨骼名称必须非空。JSON 读取时校验格式，加载骨架后解析骨骼名称；名称缺失或歧义导致资源加载失败。省略 `sockets` 表示没有挂点。`Skeleton::FindSocket(name)` 返回索引，找不到时返回 `-1`；`SkeletonAnimator::GetSocketTransform(index)` 要求传入当前骨架的有效挂点索引，返回当前模型空间变换，不包含 inverse bind 矩阵。
+
+附着实体使用 `SocketAttachment` 组件：
+
+```json
+{
+  "type": "socketAttachment",
+  "socketName": "Weapon"
+}
+```
+
+`SocketAttachment` 绑定实体直接父实体上的挂点，组件只保存 `socketName`，空名称表示未绑定。有效绑定要求直接父实体具有 `SkeletonAnimator` 且包含指定挂点；场景加载和 C++ 绑定接口会校验这两个条件。场景父子层级决定附着依赖。
+
+组件驱动附着实体的位置、旋转与缩放，将父实体的挂点模型空间变换写入局部 Transform，世界变换为父实体世界变换乘以挂点模型空间变换。挂点矩阵应可分解为不含剪切的有效 TRS。更新通过 `SceneTransformSystem` 传播到子实体和组件；各附着实体的局部姿态独立求值，嵌套附着通过父子变换传播。附着实体应由该组件驱动，避免同时由动态刚体或移动脚本写入姿态。
+
+附着更新在原生及 C# `LateUpdate` 完成后执行。物理插值后的渲染姿态沿父子层级传播。暂停及编辑状态在展示更新前跟随现有骨骼姿态。更换父实体后，下次附着更新在新父实体上解析同名挂点；父实体缺少动画器、挂点不存在或实体成为根节点时清除绑定，保留当前 Transform。父实体销毁时，附着实体随子树销毁。移除附着组件保留当前 Transform，实体继续遵守场景父子关系。
+
+编辑器支持添加／移除 `SocketAttachment`，Inspector 显示直接父实体并提供该父实体的挂点列表。骨骼资产的挂点定义通过资产 JSON 配置。C++ 使用 `SceneManager::AddComponent(entity, SocketAttachmentData)` 添加绑定，使用组件的公开成员函数 `SocketAttachment::BindSocket(registry, entity, data)` 修改绑定。添加组件时也调用 `BindSocket()` 校验并保存绑定；调用时，`entity` 必须是该组件所属的有效实体且具有 `Transform`。编辑器直接调用该成员函数，并在实体等待销毁时禁用挂点选择。绑定失败保持原有绑定，传入默认数据解除绑定；实体姿态在附着更新时同步。导出的附着配置需要连同持有挂点的父实体保存，才能作为有效绑定加载。C# 当前仅注册组件类型，尚无专用绑定和查询接口。
 
 ## 固定步求值与播放控制
 

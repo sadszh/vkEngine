@@ -162,6 +162,13 @@ namespace vke_common
                 return loaded;
         }
         addPreparedComponent<Component>(entity, data);
+        if constexpr (std::is_same_v<Component, vke_component::SocketAttachment>)
+            if (auto valid = registry.get<Component>(entity).BindSocket(registry, entity, data); !valid)
+            {
+                registry.remove<Component>(entity);
+                return valid;
+            }
+
         if constexpr (requires(Component &c) { c.Start(); })
             if (IsRunning())
                 registry.get<Component>(entity).Start();

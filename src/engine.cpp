@@ -48,6 +48,8 @@ namespace vke_common
 
     void Engine::UpdatePresentation(const vke_ui::UIPointerInput *pointer)
     {
+        if (!SceneManager::IsRunning())
+            SceneManager::GetInstance()->UpdateSocketAttachments();
         auto *renderer = vke_render::Renderer::GetInstance();
         const glm::vec2 viewportSize(renderer->context->width, renderer->context->height);
         auto *uiManager = vke_ui::UIManager::GetInstance();

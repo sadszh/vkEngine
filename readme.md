@@ -144,7 +144,7 @@ Or launch the editor with your project's config:
   - [x] additive blending 
   - [x] root motion
   - [x] animation events
-  - [ ] socket
+  - [x] socket
   - [ ] IK
 - **Scripting**:
   - [x] CoreCLR integration

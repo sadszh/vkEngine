@@ -216,8 +216,6 @@ namespace vke_common
 
     Result<void> AssetManager::resolveSceneAssets(SceneData &data)
     {
-        if (data.stage == SceneDataStage::Ready)
-            return {};
         if (data.stage != SceneDataStage::Expanded)
             return std::unexpected("expand SceneData before resolving assets");
         auto visitComponents = [&](auto operation) -> Result<void>
@@ -276,7 +274,6 @@ namespace vke_common
                                           { return component.ResolveAssets(loaded); });
             !result)
             return result;
-        data.stage = SceneDataStage::Ready;
         return {};
     }
 
@@ -284,9 +281,21 @@ namespace vke_common
     {
         if (!instance)
             return std::unexpected("AssetManager is not initialized");
+        if (data.stage == SceneDataStage::Ready)
+            return {};
         std::vector<AssetHandle> stack;
         if (auto result = instance->expandSceneData(data, stack); !result)
             return result;
-        return instance->resolveSceneAssets(data);
+        if (auto result = instance->resolveSceneAssets(data); !result)
+            return result;
+        for (auto entity : data.registry.view<vke_component::SocketAttachmentData>())
+        {
+            const auto &attachment = data.registry.get<vke_component::SocketAttachmentData>(entity);
+            const auto parent = data.parents.find(entity);
+            if (auto result = attachment.Validate(data.registry, parent == data.parents.end() ? entt::entity{entt::null} : parent->second); !result)
+                return result;
+        }
+        data.stage = SceneDataStage::Ready;
+        return {};
     }
 }

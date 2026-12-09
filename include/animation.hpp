@@ -3,6 +3,7 @@
 
 #include <common.hpp>
 #include <animation_events.hpp>
+#include <skeleton_socket.hpp>
 #include <cmath>
 #include <string_view>
 #include <glm/gtc/quaternion.hpp>
@@ -18,6 +19,15 @@ namespace vke_common
     public:
         vke_common::AssetHandle handle;
         ozz::animation::Skeleton skeleton;
+        std::vector<SkeletonSocket> sockets;
+
+        int FindSocket(std::string_view name) const
+        {
+            for (size_t i = 0; i < sockets.size(); ++i)
+                if (sockets[i].name == name)
+                    return static_cast<int>(i);
+            return -1;
+        }
 
         Skeleton() = default;
         Skeleton(vke_common::AssetHandle hdl) : handle(hdl) {}

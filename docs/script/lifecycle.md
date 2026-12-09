@@ -79,13 +79,14 @@ C++ SceneManager::FixedUpdate(float deltaTime) 将本次调度使用的步长通
     导航采样角色实际位置并更新移动建议 → SkeletonAnimator.FixedUpdate（动画 CPU 采样及根运动增量）
     → 物理接触事件 → 动画事件与完成通知 → C# FixedUpdate → 其余原生 FixedUpdate（角色控制器）
     → Jolt 模拟 → 物理结果同步到 Transform
-  原生 LateUpdate → C# LateUpdate → 音频位置同步 → 刚体显示姿态同步
+  原生 LateUpdate → C# LateUpdate → 挂点附着 Transform 同步 → 音频位置同步
+  → 刚体显示姿态同步（沿父子层级传播至挂点附着子树）
 渲染：帧 fence 完成 → 上传动画姿态及相机、灯光等快照 → 提交渲染
 ```
 
 物理模拟在场景 FixedUpdate 返回后推进，场景通过物理更新监听器同步 Transform。音频在场景 LateUpdate 返回后更新。调度层在推进物理和音频前重新检查运行状态，脚本回调中暂停或终止运行会阻止后续系统更新。
 
-编辑模式下，组件保持加载状态，实例化队列和三个运行更新阶段暂停处理，渲染可以继续。
+编辑模式下，组件保持加载状态，实例化队列和三个运行更新阶段暂停处理，渲染可以继续。展示更新前，挂点附着根据现有骨骼姿态同步 Transform。
 
 SkeletonAnimator 构造和 Start 时以零时间计算姿态，运行时由场景在每个固定步的 C# FixedUpdate 之前调用 FixedUpdate，使用物理步长推进动画、采样混合并保存本步根运动增量。场景后续分派其余原生 FixedUpdate 时排除 SkeletonAnimator，保证每步仅推进一次。动画器只提供实体局部空间的位移和旋转参考值，不修改 Transform，也不向物理组件提交移动；C# 自行决定是否使用以及如何应用。
 

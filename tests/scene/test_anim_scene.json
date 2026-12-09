@@ -1,5 +1,5 @@
 {
-  "maxid": 6,
+  "maxid": 7,
   "objects": [
     {
       "id": 1,
@@ -141,6 +141,29 @@
           "data": {
             "UpdateInterval": 0.25
           }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 6,
+      "static": false,
+      "name": "right_hand_cube",
+      "parent": 2,
+      "transform": {
+        "pos": [0.0, 0.0, 0.0],
+        "scl": [1.0, 1.0, 1.0],
+        "rot": [0.0, 0.0, 0.0, 1.0]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1024,
+          "mesh": 2
+        },
+        {
+          "type": "socketAttachment",
+          "socketName": "RightHandProp"
         }
       ],
       "children": []

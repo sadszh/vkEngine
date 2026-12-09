@@ -18,6 +18,7 @@ namespace vkEngine.EngineCore
         PointLight = 8,
         SpotLight = 9,
         Decal = 32,
+        SocketAttachment = 33,
         Script = 10,
         AudioSource = 12,
         AudioListener = 13,

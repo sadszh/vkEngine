@@ -36,6 +36,7 @@ namespace vke_common
         void TranslateLocal(entt::entity entity, const glm::vec3 &det, TransformUpdateFlags updateFlags = VKE_TRANSFORM_UPDATE_PRESENTATION);
         void TranslateGlobal(entt::entity entity, const glm::vec3 &det, TransformUpdateFlags updateFlags = VKE_TRANSFORM_UPDATE_PRESENTATION);
         void Scale(entt::entity entity, const glm::vec3 &scale, TransformUpdateFlags updateFlags = VKE_TRANSFORM_UPDATE_PRESENTATION);
+        void SetLocalTransform(entt::entity entity, const glm::mat4 &local, TransformUpdateFlags updateFlags = VKE_TRANSFORM_UPDATE_ALL);
 
         // Updates visual consumers only; authoritative scene transforms remain at the latest physics pose.
         void UpdateRigidBodyPresentation(float alpha);

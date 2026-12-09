@@ -284,6 +284,15 @@ namespace vke_component
         renderer->RemoveRenderUpdateCallback(renderID);
     }
 
+    glm::mat4 SkeletonAnimator::GetSocketTransform(size_t index) const
+    {
+        const auto &socket = skeleton->sockets[index];
+        glm::mat4 model;
+        for (int column = 0; column < 4; ++column)
+            ozz::math::StorePtrU(models[socket.joint].cols[column], &model[column][0]);
+        return model * socket.offset;
+    }
+
     void SkeletonAnimator::Start() { updatePose(0.0f); }
 
     void SkeletonAnimator::FixedUpdate(float deltaTime) { updatePose(deltaTime); }

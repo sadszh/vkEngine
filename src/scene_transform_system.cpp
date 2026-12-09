@@ -2,9 +2,25 @@
 #include <scene_transform_system.hpp>
 #include <render/render.hpp>
 #include <vector>
+#define GLM_ENABLE_EXPERIMENTAL
+#include <glm/gtx/matrix_decompose.hpp>
 
 namespace vke_common
 {
+    void SceneTransformSystem::SetLocalTransform(entt::entity entity, const glm::mat4 &local, TransformUpdateFlags updateFlags)
+    {
+        auto &transform = registry.get<Transform>(entity);
+        glm::vec3 position, scale, skew;
+        glm::quat rotation;
+        glm::vec4 perspective;
+        glm::decompose(local, scale, rotation, position, skew, perspective);
+        transform.localPosition = position;
+        transform.localRotation = glm::normalize(rotation);
+        transform.localScale = scale;
+        transform.model = transform.parent == entt::null ? local : registry.get<Transform>(transform.parent).model * local;
+        updateTransform(entity, transform, true, updateFlags);
+    }
+
     static inline glm::vec3 TransformForward(const Transform &transform)
     {
         return transform.GetGlobalRotation() * glm::vec3(0.0f, 0.0f, -1.0f);
