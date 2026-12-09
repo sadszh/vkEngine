@@ -43,7 +43,9 @@ namespace vke_component
     vke_common::Result<void> SkeletonAnimationData::ValidateJSON(const nlohmann::json &json)
     {
         using namespace vke_common::json_validation;
-        auto result = Object(json).Require({"animation"}).Unsigneds({"animation"}).Numbers({"weight", "speed", "timeRatio"}).Booleans({"playing", "loop"}).Result();
+        auto result = Object(json).Require({"animation"}).Unsigneds({"animation"}).Numbers({"weight", "speed", "timeRatio"}).Booleans({"playing", "loop", "eventsEnabled"}).Result();
+        if (result && json.contains("events"))
+            result = vke_common::AnimationEventTrack::ValidateJSON(json["events"]);
         if (!result || !json.contains("jointMask"))
             return result;
         const auto &mask = json["jointMask"];
@@ -114,6 +116,7 @@ namespace vke_component
           castsShadow(other.castsShadow),
           rootMotionDeltaPosition(other.rootMotionDeltaPosition),
           rootMotionDeltaRotation(other.rootMotionDeltaRotation),
+          notifications(std::move(other.notifications)),
           renderID(other.renderID),
           shadowRenderID(std::exchange(other.shadowRenderID, 0)),
           blendedLocals(std::move(other.blendedLocals)),
@@ -141,6 +144,7 @@ namespace vke_component
             renderUnit = std::move(other.renderUnit);
             shadowRenderUnit = std::move(other.shadowRenderUnit);
             castsShadow = other.castsShadow;
+            notifications = std::move(other.notifications);
             renderID = other.renderID;
             shadowRenderID = std::exchange(other.shadowRenderID, 0);
             rootMotionDeltaPosition = other.rootMotionDeltaPosition;
@@ -161,8 +165,13 @@ namespace vke_component
           shadowRenderID(0)
     {
         for (const SkeletonAnimationData &animation : componentData.animations)
+        {
             addAnimation(animation.animation.Get(), animation.weight, animation.playbackSpeed,
                          animation.timeRatio, animation.loop, animation.playing, animation.jointWeights);
+            animations.back().eventsEnabled = animation.eventsEnabled;
+            if (animation.events)
+                animations.back().events = *animation.events;
+        }
         std::shared_ptr<const vke_render::Mesh> mesh = componentData.mesh.Get();
         int numSOAJoints = skeleton->skeleton.num_soa_joints();
         int numJoints = skeleton->skeleton.num_joints();
@@ -249,6 +258,8 @@ namespace vke_component
             animationData.timeRatio = state.timeRatio;
             animationData.playing = state.playing;
             animationData.loop = state.loop;
+            animationData.eventsEnabled = state.eventsEnabled;
+            animationData.events = state.events;
             if (!state.jointWeights.empty())
             {
                 animationData.jointWeights.resize(GetJointCount());
@@ -379,6 +390,7 @@ namespace vke_component
     {
         AnimationState state;
         state.animation = std::move(anim);
+        state.events = state.animation->events;
         state.weight = weight;
         state.playbackSpeed = speed;
         state.loop = loop;
@@ -536,6 +548,7 @@ namespace vke_component
 
     void SkeletonAnimator::updatePose(float deltaTime)
     {
+        notifications.clear();
         rootMotionDeltaPosition = glm::vec3(0.0f);
         rootMotionDeltaRotation = glm::quat(1.0f, 0.0f, 0.0f, 0.0f);
         ozz::vector<ozz::animation::BlendingJob::Layer> layers;
@@ -547,8 +560,9 @@ namespace vke_component
         glm::vec4 blendedRootMotionRotation(0.0f);
         float blendWeightSum = 0.0f;
 
-        for (AnimationState &state : animations)
+        for (uint32_t animationIndex = 0; animationIndex < animations.size(); ++animationIndex)
         {
+            AnimationState &state = animations[animationIndex];
             if (state.animation == nullptr)
                 continue;
 
@@ -557,9 +571,9 @@ namespace vke_component
             if (state.playing)
             {
                 const double newRatio = previousRatio + static_cast<double>(deltaTime) * state.playbackSpeed / state.animation->Duration();
-                if (!std::isfinite(newRatio))
+                if (!std::isfinite(newRatio) || std::abs(newRatio) >= 0x1p52)
                 {
-                    VKE_LOG_ERROR("Animation time advance must be finite")
+                    VKE_LOG_ERROR("Animation time advance exceeds the supported finite cycle range")
                     continue;
                 }
                 if (state.loop)
@@ -575,6 +589,22 @@ namespace vke_component
                 }
                 else
                     state.timeRatio = static_cast<float>(std::clamp(newRatio, 0.0, 1.0));
+
+                const double eventTarget = state.loop ? loops + state.timeRatio : state.timeRatio;
+                const int32_t direction = eventTarget > previousRatio ? 1 : -1;
+                if (state.eventsEnabled && state.weight > 0.0f)
+                    state.events.Collect(previousRatio, eventTarget, state.loop,
+                                         [&](const vke_common::AnimationEventMarker &marker, double stepRatio)
+                                         {
+                                             notifications.push_back({animationIndex, state.animation->handle, marker.id,
+                                                                      marker.timeRatio, state.weight, direction, false,
+                                                                      std::min(1.0, stepRatio * (eventTarget - previousRatio) / (newRatio - previousRatio)), marker.name});
+                                         });
+                if (vke_common::AnimationEventTrack::ReachedEnd(previousRatio, eventTarget, state.loop))
+                {
+                    const float endpoint = direction > 0 ? 1.0f : 0.0f;
+                    notifications.push_back({animationIndex, state.animation->handle, 0, endpoint, state.weight, direction, true, std::min(1.0, (endpoint - previousRatio) / (newRatio - previousRatio)), {}});
+                }
             }
             const float currentRatio = state.timeRatio;
 
@@ -622,6 +652,9 @@ namespace vke_component
             blendedRootMotionRotation += deltaRotationVector * state.weight;
             blendWeightSum += state.weight;
         }
+
+        std::stable_sort(notifications.begin(), notifications.end(), [](const auto &a, const auto &b)
+                         { return a.stepRatio < b.stepRatio; });
 
         if (blendWeightSum > 0.0f)
         {

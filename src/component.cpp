@@ -225,7 +225,8 @@ namespace vke_common
             auto *component = registry.try_get<Component>(entity);
             if (!component)
                 return false;
-            if constexpr (std::is_same_v<Component, vke_component::RigidBody> || std::is_same_v<Component, vke_component::Sensor>)
+            if constexpr (std::is_same_v<Component, vke_component::RigidBody> || std::is_same_v<Component, vke_component::Sensor> ||
+                          std::is_same_v<Component, vke_component::SkeletonAnimator>)
                 if (ScriptManager::GetInstance())
                     ScriptManager::UnregisterComponentCallbacks(entity, SceneComponentTraits<Component>::info.type);
             // These components can own buffers still referenced by submitted work.

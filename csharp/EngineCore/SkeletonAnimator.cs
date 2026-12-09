@@ -1,4 +1,7 @@
 using System;
+using System.Collections.Generic;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using System.Text;
 
 namespace vkEngine.EngineCore
@@ -194,6 +197,130 @@ namespace vkEngine.EngineCore
                 setBlendWeights(entity, weightPtr, (UInt32)weights.Length);
             }
         }
+
+        private sealed class EventCallbacks
+        {
+            public Action<AnimationEvent>? Event, Completed;
+        }
+        private static readonly Dictionary<uint, EventCallbacks> registeredCallbacks = new();
+
+        public event Action<AnimationEvent> AnimationEvent
+        {
+            add => GetEventCallbacks().Event += value;
+            remove { if (registeredCallbacks.TryGetValue(entity, out var callbacks)) callbacks.Event -= value; }
+        }
+        public event Action<AnimationEvent> AnimationCompleted
+        {
+            add => GetEventCallbacks().Completed += value;
+            remove { if (registeredCallbacks.TryGetValue(entity, out var callbacks)) callbacks.Completed -= value; }
+        }
+
+        private EventCallbacks GetEventCallbacks()
+        {
+            if (!registeredCallbacks.TryGetValue(entity, out var callbacks))
+                registeredCallbacks[entity] = callbacks = new EventCallbacks();
+            return callbacks;
+        }
+
+        public ulong AddAnimationEvent(uint animationIndex, float timeRatio, string name)
+        {
+            ArgumentNullException.ThrowIfNull(name);
+            byte[] bytes = Encoding.UTF8.GetBytes(name);
+            fixed (byte* buffer = bytes)
+            {
+                ulong id = NativeFunctionRegistry.Functions.AddAnimationEvent(entity, animationIndex, timeRatio, buffer, (uint)bytes.Length);
+                if (id == 0) throw new ArgumentException("Invalid animator, animation index, event time or name.");
+                return id;
+            }
+        }
+
+        public void UpdateAnimationEvent(uint animationIndex, ulong eventID, float timeRatio, string name)
+        {
+            ArgumentNullException.ThrowIfNull(name);
+            byte[] bytes = Encoding.UTF8.GetBytes(name);
+            fixed (byte* buffer = bytes)
+                if (NativeFunctionRegistry.Functions.UpdateAnimationEvent(entity, animationIndex, eventID, timeRatio, buffer, (uint)bytes.Length) == 0)
+                    throw new ArgumentException("Invalid animator, animation index, event ID, time or name.");
+        }
+
+        public bool RemoveAnimationEvent(uint animationIndex, ulong eventID) =>
+            NativeFunctionRegistry.Functions.RemoveAnimationEvent(entity, animationIndex, eventID) != 0;
+
+        public void ClearAnimationEvents(uint animationIndex)
+        {
+            if (NativeFunctionRegistry.Functions.ClearAnimationEvents(entity, animationIndex) == 0)
+                throw new ArgumentException("Invalid animator or animation index.");
+        }
+
+        public void SetAnimationEventsEnabled(uint animationIndex, bool enabled)
+        {
+            if (NativeFunctionRegistry.Functions.SetAnimationEventsEnabled(entity, animationIndex, enabled ? 1 : 0) == 0)
+                throw new ArgumentException("Invalid animator or animation index.");
+        }
+
+        public bool GetAnimationEventsEnabled(uint animationIndex)
+        {
+            int result = NativeFunctionRegistry.Functions.GetAnimationEventsEnabled(entity, animationIndex);
+            if (result < 0) throw new ArgumentException("Invalid animator or animation index.");
+            return result != 0;
+        }
+
+        private sealed class Snapshot
+        {
+            public readonly List<(NativeAnimationEvent Native, string Name)> Events = new();
+            public Exception? Error;
+        }
+
+        [UnmanagedCallersOnly(CallConvs = new[] { typeof(CallConvCdecl) })]
+        private static void ReceiveEvent(nint context, NativeAnimationEvent* value, byte* name, uint length)
+        {
+            var snapshot = (Snapshot)GCHandle.FromIntPtr(context).Target!;
+            if (snapshot.Error != null) return;
+            try { snapshot.Events.Add((*value, Encoding.UTF8.GetString(new ReadOnlySpan<byte>(name, checked((int)length))))); }
+            catch (Exception error) { snapshot.Error = error; }
+        }
+
+        public AnimationEventMarker[] GetAnimationEvents(uint animationIndex)
+        {
+            var snapshot = new Snapshot();
+            var handle = GCHandle.Alloc(snapshot);
+            try
+            {
+                if (NativeFunctionRegistry.Functions.ReadAnimationEvents(entity, animationIndex, GCHandle.ToIntPtr(handle), &ReceiveEvent) == 0)
+                    throw new ArgumentException("Invalid animator or animation index.");
+                if (snapshot.Error != null) throw snapshot.Error;
+                return snapshot.Events.ConvertAll(e => new AnimationEventMarker(e.Native.EventID, e.Native.TimeRatio, e.Name)).ToArray();
+            }
+            finally { handle.Free(); }
+        }
+
+        internal static void DispatchNotifications()
+        {
+            var snapshot = new Snapshot();
+            var handle = GCHandle.Alloc(snapshot);
+            try { NativeFunctionRegistry.Functions.DrainAnimationNotifications(GCHandle.ToIntPtr(handle), &ReceiveEvent); }
+            finally { handle.Free(); }
+            if (snapshot.Error != null)
+            {
+                Console.Error.WriteLine($"Animation notification snapshot failed: {snapshot.Error}");
+                return;
+            }
+            foreach (var (native, name) in snapshot.Events)
+            {
+                if (!registeredCallbacks.TryGetValue(native.Entity, out var callbacks))
+                    continue;
+                var value = new AnimationEvent(native.AnimationIndex, native.Animation, native.EventID,
+                    native.TimeRatio, name, native.Weight, native.Direction);
+                foreach (var callback in Delegate.EnumerateInvocationList(native.Completed != 0 ? callbacks.Completed : callbacks.Event))
+                {
+                    try { callback(value); }
+                    catch (Exception error) { Console.Error.WriteLine($"Entity {native.Entity} animation callback failed: {error}"); }
+                }
+            }
+        }
+
+        internal static void UnregisterEntity(uint entity) => registeredCallbacks.Remove(entity);
+        internal static void ClearRegistered() => registeredCallbacks.Clear();
 
         private void ValidateIndex(UInt32 index)
         {

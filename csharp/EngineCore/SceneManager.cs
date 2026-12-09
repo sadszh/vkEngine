@@ -144,6 +144,7 @@ namespace vkEngine.EngineCore
         public static void FixedUpdate(float deltaTime)
         {
             Physics.DispatchContactEvents();
+            SkeletonAnimator.DispatchNotifications();
             Dispatch(fixedUpdateScripts, script => script.FixedUpdate(deltaTime));
         }
 
@@ -160,6 +161,7 @@ namespace vkEngine.EngineCore
                 UnloadEntityCore(entity);
             RigidBody.ClearRegistered();
             Sensor.ClearRegistered();
+            SkeletonAnimator.ClearRegistered();
             ClearScriptCollections();
             UIManager.ClearRegistered();
             Console.WriteLine("SceneManager.Unload");
@@ -181,6 +183,7 @@ namespace vkEngine.EngineCore
             ClearScriptCollections();
             RigidBody.ClearRegistered();
             Sensor.ClearRegistered();
+            SkeletonAnimator.ClearRegistered();
             UIManager.ClearRegistered();
         }
 
@@ -191,6 +194,8 @@ namespace vkEngine.EngineCore
                 RigidBody.UnregisterEntity(entity);
             else if ((ComponentType)componentType == ComponentType.Sensor)
                 Sensor.UnregisterEntity(entity);
+            else if ((ComponentType)componentType == ComponentType.SkeletonAnimator)
+                SkeletonAnimator.UnregisterEntity(entity);
         }
 
         [UnmanagedCallersOnly]
@@ -328,6 +333,7 @@ namespace vkEngine.EngineCore
             }
             RigidBody.UnregisterEntity(entity);
             Sensor.UnregisterEntity(entity);
+            SkeletonAnimator.UnregisterEntity(entity);
         }
 
         public static unsafe SceneManagerFunctions GetFunctions()

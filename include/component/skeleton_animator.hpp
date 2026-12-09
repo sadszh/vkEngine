@@ -36,6 +36,8 @@ namespace vke_component
         float timeRatio = 0.0f;
         bool playing = true;
         bool loop = true;
+        bool eventsEnabled = true;
+        std::optional<vke_common::AnimationEventTrack> events;
         std::optional<SkeletonJointMaskData> jointMask;
         std::vector<float> jointWeights;
 
@@ -47,8 +49,10 @@ namespace vke_component
             : animation(json["animation"].get<vke_common::AssetHandle>()),
               weight(json.value("weight", 0.0f)), playbackSpeed(json.value("speed", 1.0f)),
               timeRatio(json.value("timeRatio", 0.0f)), playing(json.value("playing", true)),
-              loop(json.value("loop", true))
+              loop(json.value("loop", true)), eventsEnabled(json.value("eventsEnabled", true))
         {
+            if (json.contains("events"))
+                events.emplace(json["events"]);
             if (json.contains("jointMask"))
             {
                 const auto &mask = json["jointMask"];
@@ -99,6 +103,9 @@ namespace vke_component
         nlohmann::json ToJSON() const
         {
             nlohmann::json json = {{"animation", animation.Handle()}, {"weight", weight}, {"speed", playbackSpeed}, {"timeRatio", timeRatio}, {"loop", loop}, {"playing", playing}};
+            json["eventsEnabled"] = eventsEnabled;
+            if (events)
+                json["events"] = events->ToJSON();
             if (jointMask)
                 json["jointMask"] = {{"defaultWeight", jointMask->defaultWeight}, {"joints", jointMask->joints}};
             else if (!jointWeights.empty())
@@ -284,12 +291,30 @@ namespace vke_component
             float timeRatio = 0.0f;
             bool playing = true;
             bool loop = true;
+            bool eventsEnabled = true;
+            vke_common::AnimationEventTrack events;
             std::unique_ptr<ozz::animation::SamplingJob::Context> context;
             ozz::vector<ozz::math::SoaTransform> locals;
             ozz::vector<ozz::math::SimdFloat4> jointWeights;
 
             AnimationState();
         };
+
+        struct Notification
+        {
+            uint32_t animationIndex;
+            vke_common::AssetHandle animation;
+            uint64_t eventID;
+            float timeRatio;
+            float weight;
+            int32_t direction;
+            bool completed;
+            double stepRatio;
+            std::string name;
+        };
+
+        std::span<const Notification> GetNotifications() const { return notifications; }
+        void ClearNotifications() { notifications.clear(); }
 
         std::shared_ptr<vke_render::Material> material;
         std::shared_ptr<vke_common::Skeleton> skeleton;
@@ -375,6 +400,7 @@ namespace vke_component
 
         void releaseDescriptorSets();
 
+        std::vector<Notification> notifications;
         vke_ds::id64_t renderID;
         vke_ds::id64_t shadowRenderID;
 

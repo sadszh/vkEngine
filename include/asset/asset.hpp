@@ -221,17 +221,20 @@ namespace vke_common
     public:
         bool hasRootMotion;
         bool isAdditive = false;
+        AnimationEventTrack events;
 
         AnimationAsset() : hasRootMotion(false) {}
 
         AnimationAsset(AssetHandle id, const nlohmann::json &json)
             : Asset(id, json), hasRootMotion(json.value("hasRootMotion", false)),
-              isAdditive(json.value("isAdditive", false)) {}
+              isAdditive(json.value("isAdditive", false)),
+              events(json.value("events", nlohmann::json::array())) {}
 
         void writeJSON(nlohmann::json &json) const
         {
             json["hasRootMotion"] = hasRootMotion;
             json["isAdditive"] = isAdditive;
+            json["events"] = events.ToJSON();
         }
     };
 

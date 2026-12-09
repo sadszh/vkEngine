@@ -1,7 +1,6 @@
 #include <interop/entity_access.hpp>
 #include <script.hpp>
 #include <component/transform.hpp>
-#include <component/skeleton_animator.hpp>
 #include <component/character_controller.hpp>
 #include <input.hpp>
 #include <time.hpp>
@@ -248,156 +247,6 @@ namespace vke_interop
                    : 0;
     }
 
-    static vke_component::SkeletonAnimator *GetSkeletonAnimator(uint32_t entity)
-    {
-        auto *scene = vke_common::SceneManager::GetInstance();
-        entt::entity ent = GetEntity(entity);
-        if (!scene->registry.valid(ent) || !scene->registry.all_of<vke_component::SkeletonAnimator>(ent))
-            return nullptr;
-
-        return &scene->registry.get<vke_component::SkeletonAnimator>(ent);
-    }
-
-    static uint32_t VKE_INTEROP_CDECL GetSkeletonAnimatorAnimationCount(uint32_t entity)
-    {
-        vke_component::SkeletonAnimator *animator = GetSkeletonAnimator(entity);
-        return animator == nullptr ? 0 : animator->GetAnimationCount();
-    }
-
-    static uint32_t VKE_INTEROP_CDECL GetSkeletonAnimatorJointCount(uint32_t entity)
-    {
-        auto *animator = GetSkeletonAnimator(entity);
-        return animator ? animator->GetJointCount() : 0;
-    }
-
-    static int32_t VKE_INTEROP_CDECL FindSkeletonAnimatorJoint(uint32_t entity, const char *name, uint32_t length)
-    {
-        auto *animator = GetSkeletonAnimator(entity);
-        if (!animator || (!name && length != 0))
-            return -3;
-        return animator->FindJoint(std::string_view(name ? name : "", length));
-    }
-
-    static int32_t VKE_INTEROP_CDECL SetSkeletonAnimatorJointWeight(uint32_t entity, uint32_t index, uint32_t joint, float weight)
-    {
-        auto *animator = GetSkeletonAnimator(entity);
-        return animator && animator->SetJointWeight(index, joint, weight).has_value();
-    }
-
-    static int32_t VKE_INTEROP_CDECL SetSkeletonAnimatorSubtreeWeight(uint32_t entity, uint32_t index, uint32_t joint, float weight)
-    {
-        auto *animator = GetSkeletonAnimator(entity);
-        return animator && animator->SetSubtreeWeight(index, joint, weight).has_value();
-    }
-
-    static int32_t VKE_INTEROP_CDECL SetSkeletonAnimatorJointWeights(uint32_t entity, uint32_t index, const float *weights, uint32_t count)
-    {
-        auto *animator = GetSkeletonAnimator(entity);
-        return animator && weights && animator->SetJointWeights(index, {weights, count}).has_value();
-    }
-
-    static int32_t VKE_INTEROP_CDECL ResetSkeletonAnimatorJointWeights(uint32_t entity, uint32_t index)
-    {
-        auto *animator = GetSkeletonAnimator(entity);
-        return animator && animator->ResetJointWeights(index).has_value();
-    }
-
-    static int32_t VKE_INTEROP_CDECL GetSkeletonAnimatorJointWeight(uint32_t entity, uint32_t index, uint32_t joint, float *weight)
-    {
-        auto *animator = GetSkeletonAnimator(entity);
-        if (!animator || !weight)
-            return 0;
-        const auto result = animator->GetJointWeight(index, joint);
-        if (!result)
-            return 0;
-        *weight = *result;
-        return 1;
-    }
-
-    static void VKE_INTEROP_CDECL SetSkeletonAnimatorAnimationSpeed(uint32_t entity, uint32_t index, float speed)
-    {
-        vke_component::SkeletonAnimator *animator = GetSkeletonAnimator(entity);
-        if (animator != nullptr)
-            animator->SetAnimationSpeed(index, speed);
-    }
-
-    static float VKE_INTEROP_CDECL GetSkeletonAnimatorAnimationSpeed(uint32_t entity, uint32_t index)
-    {
-        vke_component::SkeletonAnimator *animator = GetSkeletonAnimator(entity);
-        return animator == nullptr ? 0.0f : animator->GetAnimationSpeed(index);
-    }
-
-    static void VKE_INTEROP_CDECL SetSkeletonAnimatorAnimationTimeRatio(uint32_t entity, uint32_t index, float ratio)
-    {
-        vke_component::SkeletonAnimator *animator = GetSkeletonAnimator(entity);
-        if (animator != nullptr)
-            animator->SetAnimationTimeRatio(index, ratio);
-    }
-
-    static float VKE_INTEROP_CDECL GetSkeletonAnimatorAnimationTimeRatio(uint32_t entity, uint32_t index)
-    {
-        vke_component::SkeletonAnimator *animator = GetSkeletonAnimator(entity);
-        return animator == nullptr ? 0.0f : animator->GetAnimationTimeRatio(index);
-    }
-
-    static void VKE_INTEROP_CDECL SetSkeletonAnimatorAnimationLoop(uint32_t entity, uint32_t index, int32_t loop)
-    {
-        vke_component::SkeletonAnimator *animator = GetSkeletonAnimator(entity);
-        if (animator != nullptr)
-            animator->SetAnimationLoop(index, loop != 0);
-    }
-
-    static int32_t VKE_INTEROP_CDECL GetSkeletonAnimatorAnimationLoop(uint32_t entity, uint32_t index)
-    {
-        vke_component::SkeletonAnimator *animator = GetSkeletonAnimator(entity);
-        return animator != nullptr && animator->GetAnimationLoop(index) ? 1 : 0;
-    }
-
-    static void VKE_INTEROP_CDECL SetSkeletonAnimatorAnimationPlaying(uint32_t entity, uint32_t index, int32_t playing)
-    {
-        vke_component::SkeletonAnimator *animator = GetSkeletonAnimator(entity);
-        if (animator != nullptr)
-            animator->SetAnimationPlaying(index, playing != 0);
-    }
-
-    static int32_t VKE_INTEROP_CDECL GetSkeletonAnimatorAnimationPlaying(uint32_t entity, uint32_t index)
-    {
-        vke_component::SkeletonAnimator *animator = GetSkeletonAnimator(entity);
-        return animator != nullptr && animator->GetAnimationPlaying(index) ? 1 : 0;
-    }
-
-    static void VKE_INTEROP_CDECL SetSkeletonAnimatorAnimationWeight(uint32_t entity, uint32_t index, float weight)
-    {
-        vke_component::SkeletonAnimator *animator = GetSkeletonAnimator(entity);
-        if (animator != nullptr)
-            animator->SetAnimationWeight(index, weight);
-    }
-
-    static float VKE_INTEROP_CDECL GetSkeletonAnimatorAnimationWeight(uint32_t entity, uint32_t index)
-    {
-        vke_component::SkeletonAnimator *animator = GetSkeletonAnimator(entity);
-        return animator == nullptr ? 0.0f : animator->GetAnimationWeight(index);
-    }
-
-    static void VKE_INTEROP_CDECL SetSkeletonAnimatorBlendWeights(uint32_t entity, const float *weights, uint32_t count)
-    {
-        vke_component::SkeletonAnimator *animator = GetSkeletonAnimator(entity);
-        if (animator != nullptr)
-            animator->SetBlendWeights(weights, count);
-    }
-
-    static void VKE_INTEROP_CDECL GetSkeletonAnimatorRootMotionDeltaPosition(uint32_t entity, Vector3<float> *position)
-    {
-        vke_component::SkeletonAnimator *animator = GetSkeletonAnimator(entity);
-        *position = animator == nullptr ? Vector3<float>{} : ToInterop(animator->rootMotionDeltaPosition);
-    }
-
-    static void VKE_INTEROP_CDECL GetSkeletonAnimatorRootMotionDeltaRotation(uint32_t entity, Quaternion<float> *rotation)
-    {
-        vke_component::SkeletonAnimator *animator = GetSkeletonAnimator(entity);
-        *rotation = animator == nullptr ? Quaternion<float>{0.0f, 0.0f, 0.0f, 1.0f} : ToInterop(animator->rootMotionDeltaRotation);
-    }
-
     static vke_component::CharacterController *GetCharacterController(uint32_t entity)
     {
         auto *scene = vke_common::SceneManager::GetInstance();
@@ -465,7 +314,6 @@ namespace vke_common
     {
         vke_interop::NativeFunctions nativeFunctions{
             &vke_interop::ReleaseNativeReference,
-
             &vke_interop::GetTransformLocalPosition,
             &vke_interop::SetTransformLocalPosition,
             &vke_interop::GetTransformLocalRotation,
@@ -514,6 +362,14 @@ namespace vke_common
             &vke_interop::SetSkeletonAnimatorBlendWeights,
             &vke_interop::GetSkeletonAnimatorRootMotionDeltaPosition,
             &vke_interop::GetSkeletonAnimatorRootMotionDeltaRotation,
+            &vke_interop::AddAnimationEvent,
+            &vke_interop::UpdateAnimationEvent,
+            &vke_interop::RemoveAnimationEvent,
+            &vke_interop::ClearAnimationEvents,
+            &vke_interop::ReadAnimationEvents,
+            &vke_interop::SetAnimationEventsEnabled,
+            &vke_interop::GetAnimationEventsEnabled,
+            &vke_interop::DrainAnimationNotifications,
             &vke_interop::GetDirectionalLightColor,
             &vke_interop::SetDirectionalLightColor,
             &vke_interop::GetDirectionalLightIntensity,

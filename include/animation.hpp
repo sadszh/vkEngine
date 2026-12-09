@@ -2,6 +2,7 @@
 #define ANIMATION_H
 
 #include <common.hpp>
+#include <animation_events.hpp>
 #include <cmath>
 #include <string_view>
 #include <glm/gtc/quaternion.hpp>
@@ -44,6 +45,7 @@ namespace vke_common
         ozz::animation::Animation animation;
         bool hasRootMotion;
         bool isAdditive = false;
+        AnimationEventTrack events;
         ozz::animation::Float3Track rootMotionPosition;
         ozz::animation::QuaternionTrack rootMotionRotation;
         // Track-space cycle transform M(1) * inverse(M(0)), computed on load.

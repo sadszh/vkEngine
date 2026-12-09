@@ -77,7 +77,7 @@ C++ SceneManager::FixedUpdate(float deltaTime) 将本次调度使用的步长通
   C# Update → 原生 Update
   零至八次固定更新：
     导航采样角色实际位置并更新移动建议 → SkeletonAnimator.FixedUpdate（动画 CPU 采样及根运动增量）
-    → 物理接触事件 → C# FixedUpdate → 其余原生 FixedUpdate（角色控制器）
+    → 物理接触事件 → 动画事件与完成通知 → C# FixedUpdate → 其余原生 FixedUpdate（角色控制器）
     → Jolt 模拟 → 物理结果同步到 Transform
   原生 LateUpdate → C# LateUpdate → 音频位置同步 → 刚体显示姿态同步
 渲染：帧 fence 完成 → 上传动画姿态及相机、灯光等快照 → 提交渲染

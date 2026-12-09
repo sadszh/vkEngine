@@ -596,6 +596,7 @@ namespace vke_common
         archive >> ret->animation;
         ret->hasRootMotion = asset.hasRootMotion;
         ret->isAdditive = asset.isAdditive;
+        ret->events = asset.events;
         if (ret->hasRootMotion)
         {
             if (!archive.TestTag<ozz::animation::Float3Track>())

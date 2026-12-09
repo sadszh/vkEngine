@@ -55,6 +55,14 @@ namespace vkEngine.EngineCore
         public delegate* unmanaged[Cdecl]<UInt32, float*, UInt32, void> SetSkeletonAnimatorBlendWeights;
         public delegate* unmanaged[Cdecl]<UInt32, NVec3*, void> GetSkeletonAnimatorRootMotionDeltaPosition;
         public delegate* unmanaged[Cdecl]<UInt32, NQuat*, void> GetSkeletonAnimatorRootMotionDeltaRotation;
+        public delegate* unmanaged[Cdecl]<uint, uint, float, byte*, uint, ulong> AddAnimationEvent;
+        public delegate* unmanaged[Cdecl]<uint, uint, ulong, float, byte*, uint, int> UpdateAnimationEvent;
+        public delegate* unmanaged[Cdecl]<uint, uint, ulong, int> RemoveAnimationEvent;
+        public delegate* unmanaged[Cdecl]<uint, uint, int> ClearAnimationEvents;
+        public delegate* unmanaged[Cdecl]<uint, uint, nint, delegate* unmanaged[Cdecl]<nint, NativeAnimationEvent*, byte*, uint, void>, int> ReadAnimationEvents;
+        public delegate* unmanaged[Cdecl]<uint, uint, int, int> SetAnimationEventsEnabled;
+        public delegate* unmanaged[Cdecl]<uint, uint, int> GetAnimationEventsEnabled;
+        public delegate* unmanaged[Cdecl]<nint, delegate* unmanaged[Cdecl]<nint, NativeAnimationEvent*, byte*, uint, void>, void> DrainAnimationNotifications;
         public delegate* unmanaged[Cdecl]<UInt32, NVec3*, void> GetDirectionalLightColor;
         public delegate* unmanaged[Cdecl]<UInt32, NVec3*, void> SetDirectionalLightColor;
         public delegate* unmanaged[Cdecl]<UInt32, float> GetDirectionalLightIntensity;

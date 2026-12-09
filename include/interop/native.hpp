@@ -7,6 +7,7 @@
 #include <interop/math.hpp>
 #include <interop/light.hpp>
 #include <interop/physics.hpp>
+#include <interop/animation.hpp>
 #include <interop/ui.hpp>
 #include <interop/audio.hpp>
 #include <interop/navigation.hpp>
@@ -40,27 +41,6 @@ namespace vke_interop
     using GetPreviousFrameTimeFn = float(VKE_INTEROP_CDECL *)();
     using SetEngineStateFn = void(VKE_INTEROP_CDECL *)(int32_t);
     using HasComponentFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, int32_t);
-    using GetSkeletonAnimatorAnimationCountFn = uint32_t(VKE_INTEROP_CDECL *)(uint32_t);
-    using GetSkeletonAnimatorJointCountFn = uint32_t(VKE_INTEROP_CDECL *)(uint32_t);
-    using FindSkeletonAnimatorJointFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, const char *, uint32_t);
-    using SetSkeletonAnimatorJointWeightFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, uint32_t, uint32_t, float);
-    using SetSkeletonAnimatorSubtreeWeightFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, uint32_t, uint32_t, float);
-    using SetSkeletonAnimatorJointWeightsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, uint32_t, const float *, uint32_t);
-    using ResetSkeletonAnimatorJointWeightsFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, uint32_t);
-    using GetSkeletonAnimatorJointWeightFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, uint32_t, uint32_t, float *);
-    using SetSkeletonAnimatorAnimationSpeedFn = void(VKE_INTEROP_CDECL *)(uint32_t, uint32_t, float);
-    using GetSkeletonAnimatorAnimationSpeedFn = float(VKE_INTEROP_CDECL *)(uint32_t, uint32_t);
-    using SetSkeletonAnimatorAnimationTimeRatioFn = void(VKE_INTEROP_CDECL *)(uint32_t, uint32_t, float);
-    using GetSkeletonAnimatorAnimationTimeRatioFn = float(VKE_INTEROP_CDECL *)(uint32_t, uint32_t);
-    using SetSkeletonAnimatorAnimationLoopFn = void(VKE_INTEROP_CDECL *)(uint32_t, uint32_t, int32_t);
-    using GetSkeletonAnimatorAnimationLoopFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, uint32_t);
-    using SetSkeletonAnimatorAnimationPlayingFn = void(VKE_INTEROP_CDECL *)(uint32_t, uint32_t, int32_t);
-    using GetSkeletonAnimatorAnimationPlayingFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, uint32_t);
-    using SetSkeletonAnimatorAnimationWeightFn = void(VKE_INTEROP_CDECL *)(uint32_t, uint32_t, float);
-    using GetSkeletonAnimatorAnimationWeightFn = float(VKE_INTEROP_CDECL *)(uint32_t, uint32_t);
-    using SetSkeletonAnimatorBlendWeightsFn = void(VKE_INTEROP_CDECL *)(uint32_t, const float *, uint32_t);
-    using GetSkeletonAnimatorRootMotionDeltaPositionFn = void(VKE_INTEROP_CDECL *)(uint32_t, Vector3<float> *);
-    using GetSkeletonAnimatorRootMotionDeltaRotationFn = void(VKE_INTEROP_CDECL *)(uint32_t, Quaternion<float> *);
     using SetCharacterControllerVelocityFn = void(VKE_INTEROP_CDECL *)(uint32_t, const Vector3<float> *);
     using GetCharacterControllerVelocityFn = void(VKE_INTEROP_CDECL *)(uint32_t, Vector3<float> *);
     using IsCharacterControllerGroundedFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t);
@@ -117,6 +97,14 @@ namespace vke_interop
         SetSkeletonAnimatorBlendWeightsFn SetSkeletonAnimatorBlendWeights;
         GetSkeletonAnimatorRootMotionDeltaPositionFn GetSkeletonAnimatorRootMotionDeltaPosition;
         GetSkeletonAnimatorRootMotionDeltaRotationFn GetSkeletonAnimatorRootMotionDeltaRotation;
+        AddAnimationEventFn AddAnimationEvent;
+        UpdateAnimationEventFn UpdateAnimationEvent;
+        RemoveAnimationEventFn RemoveAnimationEvent;
+        ClearAnimationEventsFn ClearAnimationEvents;
+        ReadAnimationEventsFn ReadAnimationEvents;
+        SetAnimationEventsEnabledFn SetAnimationEventsEnabled;
+        GetAnimationEventsEnabledFn GetAnimationEventsEnabled;
+        DrainAnimationNotificationsFn DrainAnimationNotifications;
         GetDirectionalLightColorFn GetDirectionalLightColor;
         SetDirectionalLightColorFn SetDirectionalLightColor;
         GetDirectionalLightIntensityFn GetDirectionalLightIntensity;
