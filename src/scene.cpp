@@ -473,9 +473,12 @@ namespace vke_common
             JPH::RVec3 position;
             JPH::Quat rotation;
             interface.GetPositionAndRotation(rigidbody.bodyID, position, rotation);
+            rigidbody.RecordPhysicsPose(glm::vec3(position.GetX(), position.GetY(), position.GetZ()),
+                                        glm::quat(rotation.GetW(), rotation.GetX(), rotation.GetY(), rotation.GetZ()));
 
-            scene.transformSystem.SetGlobalPosition(entity, glm::vec3(position.GetX(), position.GetY(), position.GetZ()));
-            scene.transformSystem.SetGlobalRotation(entity, glm::quat(rotation.GetW(), rotation.GetX(), rotation.GetY(), rotation.GetZ()));
+            // Visual consumers are synchronized by the frame's rigid-body presentation pass.
+            scene.transformSystem.SetGlobalPosition(entity, glm::vec3(position.GetX(), position.GetY(), position.GetZ()), VKE_TRANSFORM_UPDATE_NONE);
+            scene.transformSystem.SetGlobalRotation(entity, glm::quat(rotation.GetW(), rotation.GetX(), rotation.GetY(), rotation.GetZ()), VKE_TRANSFORM_UPDATE_NONE);
         }
 
         auto sensorView = scene.registry.view<Transform, vke_component::Sensor>();

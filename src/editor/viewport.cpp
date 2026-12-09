@@ -145,11 +145,11 @@ namespace vke_editor
         {
             auto &transforms = sceneManager->transformSystem;
             if (transformTool == 0)
-                transforms.SetLocalPosition(gizmoEntity, gizmoStart.localPosition, true);
+                transforms.SetLocalPosition(gizmoEntity, gizmoStart.localPosition, VKE_TRANSFORM_UPDATE_ALL);
             else if (transformTool == 1)
-                transforms.SetLocalRotation(gizmoEntity, gizmoStart.localRotation, true);
+                transforms.SetLocalRotation(gizmoEntity, gizmoStart.localRotation, VKE_TRANSFORM_UPDATE_ALL);
             else
-                transforms.SetLocalScale(gizmoEntity, gizmoStart.localScale, true);
+                transforms.SetLocalScale(gizmoEntity, gizmoStart.localScale, VKE_TRANSFORM_UPDATE_ALL);
         }
         gizmoEntity = entt::null;
     }
@@ -228,16 +228,16 @@ namespace vke_editor
             {
                 auto &transforms = sceneManager->transformSystem;
                 if (transformTool == 0)
-                    transforms.SetGlobalPosition(gizmoEntity, glm::vec3(gizmoMatrix[3]), true);
+                    transforms.SetGlobalPosition(gizmoEntity, glm::vec3(gizmoMatrix[3]), VKE_TRANSFORM_UPDATE_ALL);
                 else if (transformTool == 1)
                     transforms.SetLocalRotation(gizmoEntity,
-                                                glm::inverse(parentRotation) * glm::normalize(glm::quat_cast(glm::mat3(gizmoMatrix))), true);
+                                                glm::inverse(parentRotation) * glm::normalize(glm::quat_cast(glm::mat3(gizmoMatrix))), VKE_TRANSFORM_UPDATE_ALL);
                 else
                 {
                     const glm::vec3 factor(glm::length(glm::vec3(gizmoMatrix[0])),
                                            glm::length(glm::vec3(gizmoMatrix[1])),
                                            glm::length(glm::vec3(gizmoMatrix[2])));
-                    transforms.SetLocalScale(gizmoEntity, gizmoStart.localScale * factor, true);
+                    transforms.SetLocalScale(gizmoEntity, gizmoStart.localScale * factor, VKE_TRANSFORM_UPDATE_ALL);
                 }
             }
             if (!usingGizmo)

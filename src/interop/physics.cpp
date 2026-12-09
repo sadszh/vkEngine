@@ -550,7 +550,7 @@ namespace vke_interop
         const auto mouse = vke_common::InputManager::GetMouseViewportPosition();
         if (!mouse)
             return 0;
-        const auto &camera = vke_render::Renderer::GetCameraInfo();
+        const auto camera = vke_render::Renderer::GetLogicalCameraInfo();
         auto point = camera.invProjection * glm::vec4(2 * mouse->x - 1, 2 * mouse->y - 1, 0, 1);
         point /= point.w;
         const auto ray = glm::normalize(glm::vec3(camera.invView * glm::vec4(glm::vec3(point), 0)));

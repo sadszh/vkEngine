@@ -66,6 +66,8 @@ Start 内发出的实例化请求若发生在正在处理的实例化批次内�
 
 引擎与编辑器在调用场景 Update 前读取一次帧 deltaTime（秒），同一帧的原生 Update、LateUpdate 和音频更新共用该值。Engine 的固定循环将调度所用的 stepTime 显式传给 SceneManager::FixedUpdate 和 PhysicsManager::FixedUpdate，原生组件通过参数接收步长，与 Jolt 模拟使用相同的值。
 
+每帧最多执行 8 次固定更新。达到上限后，累积时间中剩余的完整步长被丢弃，不足一个步长的余量留到下一帧。过载或长时间阻塞会使固定步模拟推进的时间少于真实经过时间；Update、LateUpdate、音频更新和 C# Time.DeltaTime 仍使用实际帧间隔。
+
 C++ SceneManager::FixedUpdate(float deltaTime) 将本次调度使用的步长通过 ScriptManager 和托管函数表传给 C# SceneManager.FixedUpdate(float deltaTime)，再传给各 EntityScript.FixedUpdate(float deltaTime)。该参数以秒为单位，与本步动画、角色控制器和物理模拟使用的步长一致。C# Time.DeltaTime 表示渲染帧间隔；脚本 FixedUpdate 中按时间推进的逻辑使用传入的 deltaTime。
 
 ```text
@@ -73,11 +75,11 @@ C++ SceneManager::FixedUpdate(float deltaTime) 将本次调度使用的步长通
 运行时：
   处理实例化请求（含新组件 Start）
   C# Update → 原生 Update
-  零次或多次：
+  零至八次固定更新：
     导航采样角色实际位置并更新移动建议 → SkeletonAnimator.FixedUpdate（动画 CPU 采样及根运动增量）
     → 物理接触事件 → C# FixedUpdate → 其余原生 FixedUpdate（角色控制器）
     → Jolt 模拟 → 物理结果同步到 Transform
-  原生 LateUpdate → C# LateUpdate → 音频位置同步
+  原生 LateUpdate → C# LateUpdate → 音频位置同步 → 刚体显示姿态同步
 渲染：帧 fence 完成 → 上传动画姿态及相机、灯光等快照 → 提交渲染
 ```
 

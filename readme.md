@@ -141,6 +141,7 @@ Or launch the editor with your project's config:
   - [x] animation sampling
   - [x] GPU skinning
   - [x] blending
+  - [x] additive blending 
   - [x] root motion
   - [ ] IK
 - **Scripting**:

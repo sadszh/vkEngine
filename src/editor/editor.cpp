@@ -525,15 +525,17 @@ namespace vke_editor
             glm::vec3 position = transform.localPosition;
             glm::vec3 rotation = glm::degrees(glm::eulerAngles(transform.localRotation));
             glm::vec3 scale = transform.localScale;
-            const bool updatePhysicsComponents =
-                vke_editor::EditorStateManager::GetState() == vke_editor::EditorState::Edit;
+            const vke_common::TransformUpdateFlags updateFlags =
+                vke_editor::EditorStateManager::GetState() == vke_editor::EditorState::Edit
+                    ? VKE_TRANSFORM_UPDATE_ALL
+                    : VKE_TRANSFORM_UPDATE_PRESENTATION;
 
             if (ImGui::InputFloat3("Position", glm::value_ptr(position)))
-                sceneManager->transformSystem.SetLocalPosition(selectedEntity, position, updatePhysicsComponents);
+                sceneManager->transformSystem.SetLocalPosition(selectedEntity, position, updateFlags);
             if (ImGui::InputFloat3("Rotation", glm::value_ptr(rotation)))
-                sceneManager->transformSystem.SetLocalRotation(selectedEntity, glm::quat(glm::radians(rotation)), updatePhysicsComponents);
+                sceneManager->transformSystem.SetLocalRotation(selectedEntity, glm::quat(glm::radians(rotation)), updateFlags);
             if (ImGui::InputFloat3("Scale", glm::value_ptr(scale)))
-                sceneManager->transformSystem.SetLocalScale(selectedEntity, scale, updatePhysicsComponents);
+                sceneManager->transformSystem.SetLocalScale(selectedEntity, scale, updateFlags);
 
             ImGui::TreePop();
         }

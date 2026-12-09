@@ -68,7 +68,7 @@ namespace vke_interop
             return;
         }
 
-        vke_common::SceneManager::GetInstance()->transformSystem.SetLocalPosition(GetEntity(entity), ToGlm(*position), true);
+        vke_common::SceneManager::GetInstance()->transformSystem.SetLocalPosition(GetEntity(entity), ToGlm(*position), VKE_TRANSFORM_UPDATE_ALL);
     }
 
     static void VKE_INTEROP_CDECL GetTransformLocalRotation(uint32_t entity, Quaternion<float> *rotation)
@@ -90,7 +90,7 @@ namespace vke_interop
             return;
         }
 
-        vke_common::SceneManager::GetInstance()->transformSystem.SetLocalRotation(GetEntity(entity), ToGlm(*rotation), true);
+        vke_common::SceneManager::GetInstance()->transformSystem.SetLocalRotation(GetEntity(entity), ToGlm(*rotation), VKE_TRANSFORM_UPDATE_ALL);
     }
 
     static void VKE_INTEROP_CDECL GetTransformLocalScale(uint32_t entity, Vector3<float> *scale)
@@ -112,7 +112,7 @@ namespace vke_interop
             return;
         }
 
-        vke_common::SceneManager::GetInstance()->transformSystem.SetLocalScale(GetEntity(entity), ToGlm(*scale), true);
+        vke_common::SceneManager::GetInstance()->transformSystem.SetLocalScale(GetEntity(entity), ToGlm(*scale), VKE_TRANSFORM_UPDATE_ALL);
     }
 
     static void VKE_INTEROP_CDECL TranslateTransformLocal(uint32_t entity, const Vector3<float> *det)
@@ -122,7 +122,7 @@ namespace vke_interop
             return;
         }
 
-        vke_common::SceneManager::GetInstance()->transformSystem.TranslateLocal(GetEntity(entity), ToGlm(*det), true);
+        vke_common::SceneManager::GetInstance()->transformSystem.TranslateLocal(GetEntity(entity), ToGlm(*det), VKE_TRANSFORM_UPDATE_ALL);
     }
 
     static void VKE_INTEROP_CDECL TranslateTransformGlobal(uint32_t entity, const Vector3<float> *det)
@@ -132,7 +132,7 @@ namespace vke_interop
             return;
         }
 
-        vke_common::SceneManager::GetInstance()->transformSystem.TranslateGlobal(GetEntity(entity), ToGlm(*det), true);
+        vke_common::SceneManager::GetInstance()->transformSystem.TranslateGlobal(GetEntity(entity), ToGlm(*det), VKE_TRANSFORM_UPDATE_ALL);
     }
 
     static void VKE_INTEROP_CDECL RotateTransformLocal(uint32_t entity, float det, const Vector3<float> *axis)
@@ -142,7 +142,7 @@ namespace vke_interop
             return;
         }
 
-        vke_common::SceneManager::GetInstance()->transformSystem.RotateLocal(GetEntity(entity), det, ToGlm(*axis), true);
+        vke_common::SceneManager::GetInstance()->transformSystem.RotateLocal(GetEntity(entity), det, ToGlm(*axis), VKE_TRANSFORM_UPDATE_ALL);
     }
 
     static void VKE_INTEROP_CDECL RotateTransformGlobal(uint32_t entity, float det, const Vector3<float> *axis)
@@ -152,7 +152,7 @@ namespace vke_interop
             return;
         }
 
-        vke_common::SceneManager::GetInstance()->transformSystem.RotateGlobal(GetEntity(entity), det, ToGlm(*axis), true);
+        vke_common::SceneManager::GetInstance()->transformSystem.RotateGlobal(GetEntity(entity), det, ToGlm(*axis), VKE_TRANSFORM_UPDATE_ALL);
     }
 
     static void VKE_INTEROP_CDECL ScaleTransform(uint32_t entity, const Vector3<float> *scale)
@@ -162,7 +162,7 @@ namespace vke_interop
             return;
         }
 
-        vke_common::SceneManager::GetInstance()->transformSystem.Scale(GetEntity(entity), ToGlm(*scale), true);
+        vke_common::SceneManager::GetInstance()->transformSystem.Scale(GetEntity(entity), ToGlm(*scale), VKE_TRANSFORM_UPDATE_ALL);
     }
 
     static int32_t VKE_INTEROP_CDECL IsKeyDown(int32_t key)

@@ -1,6 +1,7 @@
 #include <game_config.hpp>
 #include <engine.hpp>
 #include <ui/ui_manager.hpp>
+#include <cmath>
 
 namespace vke_common
 {
@@ -31,14 +32,18 @@ namespace vke_common
         vke_common::SceneManager::GetInstance()->Update(deltaTime);
         fixedUpdateAccumulator += deltaTime;
         const float fixedStepTime = vke_physics::PhysicsManager::GetConfig().stepTime;
-        while (fixedUpdateAccumulator >= fixedStepTime)
+        constexpr int maxFixedUpdatesPerFrame = 8;
+        for (int step = 0; step < maxFixedUpdatesPerFrame && fixedUpdateAccumulator >= fixedStepTime; ++step)
         {
             FixedUpdate(fixedStepTime);
             fixedUpdateAccumulator -= fixedStepTime;
         }
+        if (fixedUpdateAccumulator >= fixedStepTime)
+            fixedUpdateAccumulator = std::fmod(fixedUpdateAccumulator, fixedStepTime);
         vke_common::SceneManager::GetInstance()->LateUpdate(deltaTime);
         if (vke_common::SceneManager::IsRunning())
             vke_audio::AudioManager::Update(deltaTime);
+        vke_common::SceneManager::GetInstance()->transformSystem.UpdateRigidBodyPresentation(fixedUpdateAccumulator / fixedStepTime);
     }
 
     void Engine::UpdatePresentation(const vke_ui::UIPointerInput *pointer)
@@ -47,8 +52,7 @@ namespace vke_common
         const glm::vec2 viewportSize(renderer->context->width, renderer->context->height);
         auto *uiManager = vke_ui::UIManager::GetInstance();
         uiManager->Update(viewportSize);
-        const auto input = pointer ? *pointer : vke_ui::UIManager::BuildUIPointerInput(
-            vke_render::RenderEnvironment::GetInstance()->window, viewportSize);
+        const auto input = pointer ? *pointer : vke_ui::UIManager::BuildUIPointerInput(vke_render::RenderEnvironment::GetInstance()->window, viewportSize);
         uiManager->ProcessPointer(viewportSize, input);
         renderer->Update();
     }

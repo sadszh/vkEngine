@@ -21,6 +21,7 @@ namespace vke_component
         float friction = 0.2f;
         float restitution = 0.0f;
         float gravityFactor = 1.0f;
+        bool interpolate = false;
         bool hasMassOverride = false;
         float mass = 0.0f;
 
@@ -28,7 +29,7 @@ namespace vke_component
         static vke_common::Result<void> ValidateJSON(const nlohmann::json &json)
         {
             using namespace vke_common::json_validation;
-            auto result = Object(json).Require({"shape", "motionType", "layer", "friction", "restitution"}).Unsigneds({"shape"}).Unsigneds({"motionType"}, 2).Unsigneds({"motionQuality"}, 1).Unsigneds({"layer"}, UINT32_MAX).Numbers({"friction", "restitution", "gravityFactor", "mass"}).Result();
+            auto result = Object(json).Require({"shape", "motionType", "layer", "friction", "restitution"}).Unsigneds({"shape"}).Unsigneds({"motionType"}, 2).Unsigneds({"motionQuality"}, 1).Unsigneds({"layer"}, UINT32_MAX).Numbers({"friction", "restitution", "gravityFactor", "mass"}).Booleans({"interpolate"}).Result();
             if (!result)
                 return result;
             if (json.contains("mass") && json["mass"].get<float>() <= 0.0f)
@@ -41,7 +42,8 @@ namespace vke_component
             : shape(json["shape"].get<vke_common::AssetHandle>()), motionType(json["motionType"]),
               motionQuality(json.value("motionQuality", JPH::EMotionQuality::Discrete)),
               layer(json["layer"]), friction(json["friction"]), restitution(json["restitution"]),
-              gravityFactor(json.value("gravityFactor", 1.0f)), hasMassOverride(json.contains("mass")),
+              gravityFactor(json.value("gravityFactor", 1.0f)), interpolate(json.value("interpolate", false)),
+              hasMassOverride(json.contains("mass")),
               mass(hasMassOverride ? json["mass"].get<float>() : 0.0f) {}
         vke_common::Result<void> ValidateAssets() const
         {
@@ -75,7 +77,15 @@ namespace vke_component
 
         nlohmann::json ToJSON() const
         {
-            nlohmann::json json = {{"type", vke_common::component_info::RigidBody.jsonName}, {"motionType", motionType}, {"motionQuality", motionQuality}, {"layer", (int)layer}, {"friction", friction}, {"restitution", restitution}, {"gravityFactor", gravityFactor}, {"shape", shape.Handle()}};
+            nlohmann::json json = {{"type", vke_common::component_info::RigidBody.jsonName},
+                                   {"motionType", motionType},
+                                   {"motionQuality", motionQuality},
+                                   {"layer", (int)layer},
+                                   {"friction", friction},
+                                   {"restitution", restitution},
+                                   {"gravityFactor", gravityFactor},
+                                   {"shape", shape.Handle()},
+                                   {"interpolate", interpolate}};
             if (hasMassOverride)
                 json["mass"] = mass;
             return json;
@@ -96,7 +106,7 @@ namespace vke_component
               hasMassOverride(other.hasMassOverride),
               mass(other.mass),
               staticMotionQuality(other.staticMotionQuality),
-              staticGravityFactor(other.staticGravityFactor) {}
+              staticGravityFactor(other.staticGravityFactor), interpolation(other.interpolation) {}
 
         RigidBody &operator=(RigidBody &&other) noexcept
         {
@@ -109,6 +119,7 @@ namespace vke_component
                 mass = other.mass;
                 staticMotionQuality = other.staticMotionQuality;
                 staticGravityFactor = other.staticGravityFactor;
+                interpolation = other.interpolation;
             }
             return *this;
         }
@@ -131,6 +142,8 @@ namespace vke_component
             mass = data.mass;
             staticMotionQuality = data.motionQuality;
             staticGravityFactor = data.gravityFactor;
+            interpolation.enabled = data.interpolate;
+            ResetInterpolation(position, rotation);
             applyMassOverride(settings);
             bodyID = vke_physics::PhysicsManager::GetBodyInterface().CreateAndAddBody(settings, JPH::EActivation::Activate);
         }
@@ -159,9 +172,51 @@ namespace vke_component
             data.friction = settings.mFriction;
             data.restitution = settings.mRestitution;
             data.gravityFactor = settings.mGravityFactor;
+            data.interpolate = interpolation.enabled;
             data.hasMassOverride = hasMassOverride;
             data.mass = mass;
             data.shape.SetAsset(shapeAsset);
+        }
+
+        bool IsInterpolationEnabled() const { return interpolation.enabled; }
+
+        void SetInterpolationEnabled(bool enabled)
+        {
+            interpolation.enabled = enabled;
+            JPH::RVec3 position;
+            JPH::Quat rotation;
+            vke_physics::PhysicsManager::GetBodyInterface().GetPositionAndRotation(bodyID, position, rotation);
+            ResetInterpolation(glm::vec3(position.GetX(), position.GetY(), position.GetZ()),
+                               glm::quat(rotation.GetW(), rotation.GetX(), rotation.GetY(), rotation.GetZ()));
+        }
+
+        // Call after a teleport, including native changes made directly through Jolt.
+        void ResetInterpolation(const glm::vec3 &position, const glm::quat &rotation)
+        {
+            interpolation.previousPosition = interpolation.currentPosition = position;
+            interpolation.previousRotation = interpolation.currentRotation = rotation;
+        }
+
+        void RecordPhysicsPose(const glm::vec3 &position, const glm::quat &rotation)
+        {
+            if (!interpolation.enabled)
+                return;
+            interpolation.previousPosition = interpolation.currentPosition;
+            interpolation.previousRotation = interpolation.currentRotation;
+            interpolation.currentPosition = position;
+            interpolation.currentRotation = rotation;
+        }
+
+        glm::mat4 GetPresentationMatrix(const vke_common::Transform &transform, float alpha) const
+        {
+            if (!interpolation.enabled)
+                return transform.model;
+            const auto position = glm::mix(interpolation.previousPosition, interpolation.currentPosition, alpha);
+            const auto rotation = glm::slerp(interpolation.previousRotation, interpolation.currentRotation, alpha);
+            // Apply a world-space rigid offset, preserving the model's scale and shear.
+            return glm::translate(glm::mat4(1.0f), position) *
+                   glm::mat4_cast(rotation * glm::inverse(transform.GetGlobalRotation())) *
+                   glm::translate(glm::mat4(1.0f), -transform.GetGlobalPosition()) * transform.model;
         }
 
         bool SetShape(const JPH::ShapeRefC &shape)
@@ -235,6 +290,7 @@ namespace vke_component
                 return;
             const glm::vec3 position = transform.GetGlobalPosition();
             const glm::quat rotation = transform.GetGlobalRotation();
+            ResetInterpolation(position, rotation);
             auto &interface = vke_physics::PhysicsManager::GetBodyInterface();
             if (interface.IsAdded(bodyID))
                 interface.SetPositionAndRotationWhenChanged(bodyID,
@@ -251,6 +307,15 @@ namespace vke_component
         // settings for serialization even though they do not affect a static body.
         JPH::EMotionQuality staticMotionQuality = JPH::EMotionQuality::Discrete;
         float staticGravityFactor = 1.0f;
+
+        struct InterpolationState
+        {
+            bool enabled = false;
+            glm::vec3 previousPosition{0.0f};
+            glm::vec3 currentPosition{0.0f};
+            glm::quat previousRotation{1.0f, 0.0f, 0.0f, 0.0f};
+            glm::quat currentRotation{1.0f, 0.0f, 0.0f, 0.0f};
+        } interpolation;
 
         void applyMassProperties(const JPH::BodyCreationSettings &settings)
         {

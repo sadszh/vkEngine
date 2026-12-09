@@ -254,6 +254,12 @@ namespace vke_common
         if (!VisitSceneComponent(type, remove, []
                                  { return false; }))
             return std::unexpected("component does not exist");
+        if (type == ComponentType::RigidBody)
+        {
+            // Restore surviving visual components from the authoritative transform.
+            const auto position = registry.get<Transform>(entity).localPosition;
+            transformSystem.SetLocalPosition(entity, position);
+        }
         return {};
     }
 

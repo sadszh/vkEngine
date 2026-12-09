@@ -248,10 +248,10 @@ namespace vke_render
             delete instance;
         }
 
-        static vke_ds::id32_t RegisterCamera(std::function<void()> callback)
+        static vke_ds::id32_t RegisterCamera(std::function<void()> callback, std::function<CameraInfo()> logicalCamera = {})
         {
             vke_ds::id32_t ret = instance->cameraIDAllocator.Alloc();
-            instance->cameras[ret] = callback;
+            instance->cameras[ret] = {callback, std::move(logicalCamera)};
             if (instance->cameras.size() == 1 || ret == instance->currentCamera)
             {
                 instance->currentCamera = ret;
@@ -285,9 +285,17 @@ namespace vke_render
                 {
                     instance->currentCamera = id;
                     ResetTemporalHistory();
-                    it->second();
+                    it->second.update();
                 }
             }
+        }
+
+        static CameraInfo GetLogicalCameraInfo()
+        {
+            auto it = instance->cameras.find(instance->currentCamera);
+            if (it != instance->cameras.end() && it->second.logicalCamera)
+                return it->second.logicalCamera();
+            return instance->hostCameraInfo;
         }
 
         static void UpdateCameraInfo(CameraInfo cameraInfo)
@@ -392,7 +400,12 @@ namespace vke_render
         CameraInfo renderCameraInfo;
         std::vector<vke_render::HostCoherentBuffer> camInfoBuffers;
         vke_ds::NaiveIDAllocator<vke_ds::id32_t> cameraIDAllocator;
-        std::unordered_map<vke_ds::id32_t, std::function<void()>> cameras;
+        struct CameraRegistration
+        {
+            std::function<void()> update;
+            std::function<CameraInfo()> logicalCamera;
+        };
+        std::unordered_map<vke_ds::id32_t, CameraRegistration> cameras;
 
         std::unordered_map<vke_ds::id64_t, std::function<void(uint32_t)>> renderUpdateCallbacks;
 

@@ -29,6 +29,12 @@ namespace vke_editor
         auto settings = body.GetSettings();
         const JPH::EMotionType currentMotionType = settings.mMotionType;
 
+        bool interpolate = body.IsInterpolationEnabled();
+        if (ImGui::Checkbox("Interpolate", &interpolate))
+            body.SetInterpolationEnabled(interpolate);
+        if (ImGui::IsItemHovered())
+            ImGui::SetTooltip("Smooth rendering between physics updates; adds one physics step of display latency.");
+
         const uint32_t objectLayer = settings.mObjectLayer;
         DrawReadOnlyUInt("Object Layer", objectLayer);
 

@@ -95,16 +95,9 @@ namespace vke_component
                          componentData.fovRadians, componentData.aspect),
               width(componentData.width), height(componentData.height), resizeListenerID(0)
         {
-            const glm::vec3 position = transform.GetGlobalPosition();
-            const glm::quat rotation = transform.GetGlobalRotation();
-            const glm::vec3 gfront = rotation * glm::vec4(0.0f, 0.0f, -1.0f, 0.0f);
-            const glm::vec3 gup = rotation * glm::vec4(0.0f, 1.0f, 0.0f, 0.0f);
-
-            cameraInfo.viewPos = glm::vec4(position, 0.0f);
-            cameraInfo.view = glm::lookAt(position, position + gfront, gup);
+            updateView(cameraInfo, transform);
             cameraInfo.projection = glm::perspective(cameraInfo.fov, cameraInfo.aspect, cameraInfo.near, cameraInfo.far);
             cameraInfo.projection[1][1] *= -1;
-            cameraInfo.invView = glm::inverse(cameraInfo.view);
             cameraInfo.invProjection = glm::inverse(cameraInfo.projection);
 
             vke_render::Renderer *renderer = vke_render::Renderer::GetInstance();
@@ -114,10 +107,17 @@ namespace vke_component
                 {
                     if (auto *camera = registry.try_get<Camera>(entity))
                         camera->UpdateProjection(size->x, size->y); });
-            id = vke_render::Renderer::RegisterCamera([&registry, entity]()
-                                                      {
+            id = vke_render::Renderer::RegisterCamera(
+                [&registry, entity]()
+                {
                     if (auto *camera = registry.try_get<Camera>(entity))
-                        camera->updateCameraInfo(); });
+                        camera->updateCameraInfo(); },
+                [&registry, entity]()
+                {
+                    auto info = registry.get<Camera>(entity).cameraInfo;
+                    updateView(info, registry.get<vke_common::Transform>(entity));
+                    return info;
+                });
         }
 
         ~Camera() {}
@@ -145,13 +145,7 @@ namespace vke_component
 
         void OnTransformed(vke_common::Transform &transform)
         {
-            const glm::vec3 position = transform.GetGlobalPosition();
-            const glm::quat rotation = transform.GetGlobalRotation();
-            const glm::vec3 gfront = rotation * glm::vec4(0.0f, 0.0f, -1.0f, 0.0f);
-            const glm::vec3 gup = rotation * glm::vec4(0.0f, 1.0f, 0.0f, 0.0f);
-            cameraInfo.viewPos = glm::vec4(position, 0.0f);
-            cameraInfo.view = glm::lookAt(position, position + gfront, gup);
-            cameraInfo.invView = glm::inverse(cameraInfo.view);
+            updateView(cameraInfo, transform);
             if (vke_render::Renderer::GetInstance()->currentCamera == id)
                 updateCameraInfo();
         }
@@ -170,6 +164,17 @@ namespace vke_component
 
     private:
         vke_ds::id32_t resizeListenerID;
+
+        static void updateView(vke_render::CameraInfo &info, const vke_common::Transform &transform)
+        {
+            const glm::vec3 position = transform.GetGlobalPosition();
+            const glm::quat rotation = transform.GetGlobalRotation();
+            const glm::vec3 gfront = rotation * glm::vec4(0.0f, 0.0f, -1.0f, 0.0f);
+            const glm::vec3 gup = rotation * glm::vec4(0.0f, 1.0f, 0.0f, 0.0f);
+            info.viewPos = glm::vec4(position, 0.0f);
+            info.view = glm::lookAt(position, position + gfront, gup);
+            info.invView = glm::inverse(info.view);
+        }
 
         void updateCameraInfo()
         {
