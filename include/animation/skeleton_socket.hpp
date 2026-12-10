@@ -5,13 +5,13 @@
 #include <unordered_set>
 #include <vector>
 
-namespace vke_common
+namespace vke_anim
 {
     struct SkeletonSocketData
     {
         std::string name;
         std::string bone;
-        TransformData transform;
+        vke_common::TransformData transform;
 
         SkeletonSocketData() = default;
         SkeletonSocketData(const nlohmann::json &json)
@@ -22,14 +22,14 @@ namespace vke_common
             return {{"name", name}, {"bone", bone}, {"transform", transform.ToJSON()}};
         }
 
-        static Result<void> ValidateList(const nlohmann::json &json)
+        static vke_common::Result<void> ValidateList(const nlohmann::json &json)
         {
             if (!json.is_array())
                 return std::unexpected("sockets must be an array");
             std::unordered_set<std::string> names;
             for (const auto &socket : json)
             {
-                auto valid = json_validation::Object(socket).Require({"name", "bone", "transform"}).Strings({"name", "bone"}).Result();
+                auto valid = vke_common::json_validation::Object(socket).Require({"name", "bone", "transform"}).Strings({"name", "bone"}).Result();
                 if (!valid)
                     return valid;
                 const auto name = socket["name"].get<std::string>();
@@ -37,7 +37,7 @@ namespace vke_common
                     return std::unexpected("socket name and bone must be nonempty");
                 if (!names.insert(name).second)
                     return std::unexpected("duplicate socket name: " + name);
-                if (auto result = TransformData::ValidateJSON(socket["transform"]); !result)
+                if (auto result = vke_common::TransformData::ValidateJSON(socket["transform"]); !result)
                     return std::unexpected("socket " + name + ": " + result.error());
             }
             return {};

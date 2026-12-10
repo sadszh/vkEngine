@@ -12,7 +12,7 @@
 #include <ozz/animation/runtime/track.h>
 #include <ozz/animation/runtime/skeleton.h>
 
-namespace vke_common
+namespace vke_anim
 {
 
     class Skeleton
@@ -72,7 +72,7 @@ namespace vke_common
             return animation.duration();
         }
 
-        Result<void> ValidateSkeleton(const ozz::animation::Skeleton &skeleton) const
+        vke_common::Result<void> ValidateSkeleton(const ozz::animation::Skeleton &skeleton) const
         {
             if (animation.num_tracks() != skeleton.num_joints())
                 return std::unexpected("animation: track count must match skeleton joint count");

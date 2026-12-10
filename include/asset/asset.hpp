@@ -213,11 +213,11 @@ namespace vke_common
             : Asset(id, nm, pth) {}
     };
     LEAF_ASSET_TYPE(ComputeShaderAsset, ASSET_COMPUTE_SHADER, vke_render::ShaderModuleSet)
-    class SkeletonAsset : public Asset<ASSET_SKELETON, SkeletonAsset, vke_common::Skeleton>
+    class SkeletonAsset : public Asset<ASSET_SKELETON, SkeletonAsset, vke_anim::Skeleton>
     {
     public:
-        std::vector<SkeletonSocketData> sockets;
-        std::vector<SkeletonIKDefinition> ik;
+        std::vector<vke_anim::SkeletonSocketData> sockets;
+        std::vector<vke_anim::SkeletonIKDefinition> ik;
         SkeletonAsset() = default;
         SkeletonAsset(AssetHandle id, const nlohmann::json &json) : Asset(id, json)
         {
@@ -241,12 +241,12 @@ namespace vke_common
     };
     LEAF_ASSET_TYPE(SceneAsset, ASSET_SCENE, const SceneData);
 
-    class AnimationAsset : public Asset<ASSET_ANIMATION, AnimationAsset, vke_common::Animation>
+    class AnimationAsset : public Asset<ASSET_ANIMATION, AnimationAsset, vke_anim::Animation>
     {
     public:
         bool hasRootMotion;
         bool isAdditive = false;
-        AnimationEventTrack events;
+        vke_anim::AnimationEventTrack events;
 
         AnimationAsset() : hasRootMotion(false) {}
 

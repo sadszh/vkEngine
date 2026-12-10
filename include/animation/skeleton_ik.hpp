@@ -6,7 +6,7 @@
 #include <string>
 #include <unordered_set>
 
-namespace vke_common
+namespace vke_anim
 {
     enum class SkeletonIKType
     {
@@ -54,9 +54,9 @@ namespace vke_common
             return json;
         }
 
-        static Result<void> ValidateList(const nlohmann::json &json)
+        static vke_common::Result<void> ValidateList(const nlohmann::json &json)
         {
-            using namespace json_validation;
+            using namespace vke_common::json_validation;
             if (!json.is_array())
                 return std::unexpected("ik must be an array");
             std::unordered_set<std::string> names;

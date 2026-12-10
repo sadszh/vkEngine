@@ -64,7 +64,7 @@ namespace vke_component
         using namespace vke_common::json_validation;
         auto result = Object(json).Require({"animation"}).Unsigneds({"animation"}).Numbers({"weight", "speed", "timeRatio"}).Booleans({"playing", "loop", "eventsEnabled"}).Result();
         if (result && json.contains("events"))
-            result = vke_common::AnimationEventTrack::ValidateJSON(json["events"]);
+            result = vke_anim::AnimationEventTrack::ValidateJSON(json["events"]);
         if (!result || !json.contains("jointMask"))
             return result;
         const auto &mask = json["jointMask"];
@@ -91,7 +91,7 @@ namespace vke_component
         return {};
     }
 
-    vke_common::Result<void> SkeletonAnimationData::ResolveJointWeights(const vke_common::Skeleton &skeleton)
+    vke_common::Result<void> SkeletonAnimationData::ResolveJointWeights(const vke_anim::Skeleton &skeleton)
     {
         const size_t count = skeleton.skeleton.num_joints();
         if (jointMask)
@@ -335,7 +335,7 @@ namespace vke_component
     }
 
     vke_common::Result<void> SkeletonAnimator::AddAnimation(
-        std::shared_ptr<vke_common::Animation> anim,
+        std::shared_ptr<vke_anim::Animation> anim,
         float weight,
         float speed,
         float ratio,
@@ -426,7 +426,7 @@ namespace vke_component
         return index < animations.size() ? animations[index].weight : 0.0f;
     }
 
-    void SkeletonAnimator::addAnimation(std::shared_ptr<vke_common::Animation> anim, float weight, float speed,
+    void SkeletonAnimator::addAnimation(std::shared_ptr<vke_anim::Animation> anim, float weight, float speed,
                                         float ratio, bool loop, bool playing, std::span<const float> jointWeights)
     {
         AnimationState state;
@@ -526,7 +526,7 @@ namespace vke_component
         return glm::normalize(glm::quat(value.w, value.x, value.y, value.z));
     }
 
-    ozz::math::Float3 SkeletonAnimator::sampleRootMotionPosition(const vke_common::Animation &animation, float ratio)
+    ozz::math::Float3 SkeletonAnimator::sampleRootMotionPosition(const vke_anim::Animation &animation, float ratio)
     {
         ozz::math::Float3 result(0.0f, 0.0f, 0.0f);
         ozz::animation::Float3TrackSamplingJob job;
@@ -538,7 +538,7 @@ namespace vke_component
         return result;
     }
 
-    ozz::math::Quaternion SkeletonAnimator::sampleRootMotionRotation(const vke_common::Animation &animation, float ratio)
+    ozz::math::Quaternion SkeletonAnimator::sampleRootMotionRotation(const vke_anim::Animation &animation, float ratio)
     {
         ozz::math::Quaternion result = ozz::math::Quaternion::identity();
         ozz::animation::QuaternionTrackSamplingJob job;
@@ -551,7 +551,7 @@ namespace vke_component
     }
 
     SkeletonAnimator::RootMotionDelta SkeletonAnimator::calculateRootMotionDelta(
-        const vke_common::Animation &animation, float previousRatio, float currentRatio, double loops)
+        const vke_anim::Animation &animation, float previousRatio, float currentRatio, double loops)
     {
         const glm::vec3 previousPosition = toGlm(sampleRootMotionPosition(animation, previousRatio));
         const glm::vec3 currentPosition = toGlm(sampleRootMotionPosition(animation, currentRatio));
@@ -635,13 +635,13 @@ namespace vke_component
                 const int32_t direction = eventTarget > previousRatio ? 1 : -1;
                 if (state.eventsEnabled && state.weight > 0.0f)
                     state.events.Collect(previousRatio, eventTarget, state.loop,
-                                         [&](const vke_common::AnimationEventMarker &marker, double stepRatio)
+                                         [&](const vke_anim::AnimationEventMarker &marker, double stepRatio)
                                          {
                                              notifications.push_back({animationIndex, state.animation->handle, marker.id,
                                                                       marker.timeRatio, state.weight, direction, false,
                                                                       std::min(1.0, stepRatio * (eventTarget - previousRatio) / (newRatio - previousRatio)), marker.name});
                                          });
-                if (vke_common::AnimationEventTrack::ReachedEnd(previousRatio, eventTarget, state.loop))
+                if (vke_anim::AnimationEventTrack::ReachedEnd(previousRatio, eventTarget, state.loop))
                 {
                     const float endpoint = direction > 0 ? 1.0f : 0.0f;
                     notifications.push_back({animationIndex, state.animation->handle, 0, endpoint, state.weight, direction, true, std::min(1.0, (endpoint - previousRatio) / (newRatio - previousRatio)), {}});
@@ -761,16 +761,16 @@ namespace vke_component
     vke_common::Result<void> SkeletonAnimator::SetTwoBoneIK(vke_ds::id32_t id, glm::vec3 target, glm::vec3 poleDirection,
                                                             float weight, float soften, float twist)
     {
-        return setIK(id, vke_common::SkeletonIKType::TwoBone, target, poleDirection, weight, soften, twist);
+        return setIK(id, vke_anim::SkeletonIKType::TwoBone, target, poleDirection, weight, soften, twist);
     }
 
     vke_common::Result<void> SkeletonAnimator::SetAimIK(vke_ds::id32_t id, glm::vec3 target, glm::vec3 poleDirection,
                                                         float weight, float twist)
     {
-        return setIK(id, vke_common::SkeletonIKType::Aim, target, poleDirection, weight, 1.0f, twist);
+        return setIK(id, vke_anim::SkeletonIKType::Aim, target, poleDirection, weight, 1.0f, twist);
     }
 
-    vke_common::Result<void> SkeletonAnimator::setIK(vke_ds::id32_t id, vke_common::SkeletonIKType type,
+    vke_common::Result<void> SkeletonAnimator::setIK(vke_ds::id32_t id, vke_anim::SkeletonIKType type,
                                                      glm::vec3 target, glm::vec3 poleDirection, float weight, float soften, float twist)
     {
         const auto found = ikStates.find(id);
@@ -844,7 +844,7 @@ namespace vke_component
                 continue;
 
             ozz::math::SimdQuaternion startCorrection, middleCorrection;
-            if (definition.type == vke_common::SkeletonIKType::TwoBone)
+            if (definition.type == vke_anim::SkeletonIKType::TwoBone)
             {
                 ozz::animation::IKTwoBoneJob job;
                 job.start_joint = &models[binding.start];

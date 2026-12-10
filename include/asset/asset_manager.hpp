@@ -78,8 +78,8 @@ namespace vke_common
         static Result<std::unique_ptr<vke_render::ShaderModuleSet>> LoadVertFragShaderUnique(const AssetHandle hdl);
         static Result<std::unique_ptr<vke_render::ShaderModuleSet>> LoadComputeShaderUnique(const AssetHandle hdl);
         static Result<std::unique_ptr<vke_render::Material>> LoadMaterialUnique(const AssetHandle hdl);
-        static Result<std::unique_ptr<vke_common::Skeleton>> LoadSkeletonUnique(const AssetHandle hdl);
-        static Result<std::unique_ptr<vke_common::Animation>> LoadAnimationUnique(const AssetHandle hdl);
+        static Result<std::unique_ptr<vke_anim::Skeleton>> LoadSkeletonUnique(const AssetHandle hdl);
+        static Result<std::unique_ptr<vke_anim::Animation>> LoadAnimationUnique(const AssetHandle hdl);
         static Result<std::unique_ptr<vke_common::Font>> LoadFontUnique(const AssetHandle hdl);
         static Result<std::unique_ptr<vke_audio::AudioClip>> LoadAudioClipUnique(const AssetHandle hdl);
         static Result<std::unique_ptr<vke_navmesh::NavAgentConfig>> LoadNavAgentConfigUnique(const AssetHandle hdl);

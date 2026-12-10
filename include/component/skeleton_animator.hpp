@@ -31,14 +31,14 @@ namespace vke_component
 
     struct SkeletonAnimationData
     {
-        vke_common::AssetRef<vke_common::Animation> animation;
+        vke_common::AssetRef<vke_anim::Animation> animation;
         float weight = 0.0f;
         float playbackSpeed = 1.0f;
         float timeRatio = 0.0f;
         bool playing = true;
         bool loop = true;
         bool eventsEnabled = true;
-        std::optional<vke_common::AnimationEventTrack> events;
+        std::optional<vke_anim::AnimationEventTrack> events;
         std::optional<SkeletonJointMaskData> jointMask;
         std::vector<float> jointWeights;
 
@@ -65,7 +65,7 @@ namespace vke_component
             }
         }
 
-        vke_common::Result<void> ResolveJointWeights(const vke_common::Skeleton &skeleton);
+        vke_common::Result<void> ResolveJointWeights(const vke_anim::Skeleton &skeleton);
         void ConstructAssetLoadBatch(vke_common::LoadBatch &batch) const
         {
             if (!animation.Get())
@@ -119,7 +119,7 @@ namespace vke_component
     {
         vke_common::AssetRef<vke_render::Material> material;
         vke_common::AssetRef<const vke_render::Mesh> mesh;
-        vke_common::AssetRef<vke_common::Skeleton> skeleton;
+        vke_common::AssetRef<vke_anim::Skeleton> skeleton;
         std::vector<SkeletonAnimationData> animations;
         bool castsShadow = true;
 
@@ -286,14 +286,14 @@ namespace vke_component
     public:
         struct AnimationState
         {
-            std::shared_ptr<vke_common::Animation> animation;
+            std::shared_ptr<vke_anim::Animation> animation;
             float weight = 0.0f;
             float playbackSpeed = 1.0f;
             float timeRatio = 0.0f;
             bool playing = true;
             bool loop = true;
             bool eventsEnabled = true;
-            vke_common::AnimationEventTrack events;
+            vke_anim::AnimationEventTrack events;
             std::unique_ptr<ozz::animation::SamplingJob::Context> context;
             ozz::vector<ozz::math::SoaTransform> locals;
             ozz::vector<ozz::math::SimdFloat4> jointWeights;
@@ -318,7 +318,7 @@ namespace vke_component
         void ClearNotifications() { notifications.clear(); }
 
         std::shared_ptr<vke_render::Material> material;
-        std::shared_ptr<vke_common::Skeleton> skeleton;
+        std::shared_ptr<vke_anim::Skeleton> skeleton;
         std::vector<AnimationState> animations;
         std::unique_ptr<vke_render::RenderUnit> renderUnit;
         std::unique_ptr<vke_render::RenderUnit> shadowRenderUnit;
@@ -364,7 +364,7 @@ namespace vke_component
         vke_common::Result<glm::mat4> GetJointModelTransform(size_t joint) const;
         struct IKState
         {
-            vke_common::SkeletonIKSettings settings;
+            vke_anim::SkeletonIKSettings settings;
             size_t binding;
             bool reached = false;
         };
@@ -377,7 +377,7 @@ namespace vke_component
         glm::mat4 GetSocketTransform(size_t index) const;
 
         vke_common::Result<void> AddAnimation(
-            std::shared_ptr<vke_common::Animation> anim,
+            std::shared_ptr<vke_anim::Animation> anim,
             float weight = 0.0f,
             float speed = 1.0f,
             float ratio = 0.0f,
@@ -418,7 +418,7 @@ namespace vke_component
 
     private:
         // Both scene loading and AddAnimation validate compatibility before this point.
-        void addAnimation(std::shared_ptr<vke_common::Animation> anim, float weight, float speed,
+        void addAnimation(std::shared_ptr<vke_anim::Animation> anim, float weight, float speed,
                           float ratio, bool loop, bool playing, std::span<const float> jointWeights);
 
         void bindRenderUpdateCallback();
@@ -433,9 +433,9 @@ namespace vke_component
 
         static glm::quat toGlm(const ozz::math::Quaternion &value);
 
-        static ozz::math::Float3 sampleRootMotionPosition(const vke_common::Animation &animation, float ratio);
+        static ozz::math::Float3 sampleRootMotionPosition(const vke_anim::Animation &animation, float ratio);
 
-        static ozz::math::Quaternion sampleRootMotionRotation(const vke_common::Animation &animation, float ratio);
+        static ozz::math::Quaternion sampleRootMotionRotation(const vke_anim::Animation &animation, float ratio);
 
         struct RootMotionDelta
         {
@@ -443,7 +443,7 @@ namespace vke_component
             glm::quat rotation;
         };
 
-        static RootMotionDelta calculateRootMotionDelta(const vke_common::Animation &animation, float previousRatio,
+        static RootMotionDelta calculateRootMotionDelta(const vke_anim::Animation &animation, float previousRatio,
                                                         float currentRatio, double loops);
 
         void updatePose(float deltaTime);
@@ -451,7 +451,7 @@ namespace vke_component
         void upload(uint32_t currentFrame);
         void updateSkinningMatrices();
         void updateIKModels(int from = -1);
-        vke_common::Result<void> setIK(vke_ds::id32_t id, vke_common::SkeletonIKType type,
+        vke_common::Result<void> setIK(vke_ds::id32_t id, vke_anim::SkeletonIKType type,
                                        glm::vec3 target, glm::vec3 poleDirection, float weight, float soften, float twist);
         vke_ds::NaiveIDAllocator<vke_ds::id32_t> ikIDAllocator{1};
         std::map<vke_ds::id32_t, IKState> ikStates;

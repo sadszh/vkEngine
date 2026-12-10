@@ -4,8 +4,8 @@
 
 ## 资产与播放实例
 
-- `vke_common::Skeleton` 保存 ozz 骨架，包括关节层级、名称和静止姿态（rest pose），以及已绑定骨骼索引的挂点。关节和挂点索引属于该骨架。
-- `vke_common::Animation` 保存 ozz 动画、`isAdditive`、`hasRootMotion`、可选根运动轨道和资产事件轨道。资产由 `AssetManager` 缓存并共享。
+- `vke_anim::Skeleton` 保存 ozz 骨架，包括关节层级、名称和静止姿态（rest pose），以及已绑定骨骼索引的挂点。关节和挂点索引属于该骨架。
+- `vke_anim::Animation` 保存 ozz 动画、`isAdditive`、`hasRootMotion`、可选根运动轨道和资产事件轨道。资产由 `AssetManager` 缓存并共享。
 - `SkeletonAnimatorData` 是场景和预制体的数据表示，引用材质、网格、骨架及动画资产；资源解析完成后验证它们的兼容性。
 - `SkeletonAnimator::AnimationState` 是一个片段的独立播放实例，保存时间、速度、权重、循环及播放开关、事件轨道、关节权重，并独占采样上下文和局部姿态缓冲。同一动画资产可以用于多个播放状态，实例参数互不影响。
 

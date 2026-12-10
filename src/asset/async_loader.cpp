@@ -234,7 +234,7 @@ namespace vke_common
                          { return loadSkeleton(*asset, path); });
     }
 
-    Result<std::shared_ptr<Skeleton>> AssetManager::WaitAsyncLoadSkeleton(AssetHandle handle)
+    Result<std::shared_ptr<vke_anim::Skeleton>> AssetManager::WaitAsyncLoadSkeleton(AssetHandle handle)
     {
         auto found = getSkeletonAsset(handle);
         if (!found)
@@ -267,7 +267,7 @@ namespace vke_common
                          { return loadAnimation(*asset, path); });
     }
 
-    Result<std::shared_ptr<Animation>> AssetManager::WaitAsyncLoadAnimation(AssetHandle handle)
+    Result<std::shared_ptr<vke_anim::Animation>> AssetManager::WaitAsyncLoadAnimation(AssetHandle handle)
     {
         auto found = getAnimationAsset(handle);
         if (!found)

@@ -7,9 +7,13 @@
 #include <memory>
 #include <string>
 
-namespace vke_common
+namespace vke_anim
 {
     class Skeleton;
+}
+
+namespace vke_common
+{
     class SceneManager;
 }
 
@@ -66,7 +70,7 @@ namespace vke_component
         vke_common::Result<void> BindSocket(const entt::registry &registry, entt::entity entity, const Data &value)
         {
             int index = -1;
-            std::shared_ptr<vke_common::Skeleton> skeleton;
+            std::shared_ptr<vke_anim::Skeleton> skeleton;
             if (!value.socketName.empty())
             {
                 const auto parent = registry.get<vke_common::Transform>(entity).parent;
@@ -86,7 +90,7 @@ namespace vke_component
 
     private:
         SocketAttachmentData data;
-        std::weak_ptr<vke_common::Skeleton> boundSkeleton;
+        std::weak_ptr<vke_anim::Skeleton> boundSkeleton;
         int socketIndex = -1;
 
         void clearBinding()

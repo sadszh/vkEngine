@@ -121,7 +121,7 @@ namespace vke_editor
                 ImGui::PushID(std::to_string(id).c_str());
                 auto settings = state.settings;
                 const auto &definition = animator.skeleton->ik[state.binding].definition;
-                const bool twoBone = definition.type == vke_common::SkeletonIKType::TwoBone;
+                const bool twoBone = definition.type == vke_anim::SkeletonIKType::TwoBone;
                 ImGui::TextUnformatted(definition.name.c_str());
                 bool changed = ImGui::SliderFloat("Weight", &settings.weight, 0.0f, 1.0f);
                 changed |= ImGui::DragFloat3("Target (model)", &settings.target.x, 0.01f);

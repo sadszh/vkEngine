@@ -544,7 +544,7 @@ namespace vke_common
                                      { return loadMaterial(*asset); });
     }
 
-    Result<std::unique_ptr<Skeleton>> loadSkeleton(const SkeletonAsset &asset, const std::filesystem::path &fullPath)
+    Result<std::unique_ptr<vke_anim::Skeleton>> loadSkeleton(const SkeletonAsset &asset, const std::filesystem::path &fullPath)
     {
         const std::string context = "skeleton " + std::to_string(asset.id) + " (" + PathToUTF8(fullPath) + "): ";
         ozz::io::File file(_wfopen(fullPath.c_str(), L"rb"));
@@ -553,7 +553,7 @@ namespace vke_common
         ozz::io::IArchive archive(&file);
         if (!archive.TestTag<ozz::animation::Skeleton>())
             return std::unexpected(context + "invalid skeleton archive type tag");
-        auto ret = std::make_unique<Skeleton>(asset.id);
+        auto ret = std::make_unique<vke_anim::Skeleton>(asset.id);
         archive >> ret->skeleton;
         for (const auto &socket : asset.sockets)
         {
@@ -564,10 +564,10 @@ namespace vke_common
         }
         for (const auto &definition : asset.ik)
         {
-            SkeletonIKBinding binding{definition, ret->FindJoint(definition.start)};
+            vke_anim::SkeletonIKBinding binding{definition, ret->FindJoint(definition.start)};
             if (binding.start < 0)
                 return std::unexpected(context + "IK " + definition.name + ": missing or ambiguous start joint");
-            if (definition.type == SkeletonIKType::TwoBone)
+            if (definition.type == vke_anim::SkeletonIKType::TwoBone)
             {
                 binding.middle = ret->FindJoint(definition.middle);
                 binding.end = ret->FindJoint(definition.end);
@@ -589,7 +589,7 @@ namespace vke_common
         return ret;
     }
 
-    Result<std::unique_ptr<Skeleton>> AssetManager::LoadSkeletonUnique(const AssetHandle hdl)
+    Result<std::unique_ptr<vke_anim::Skeleton>> AssetManager::LoadSkeletonUnique(const AssetHandle hdl)
     {
         const std::string context = "skeleton " + std::to_string(hdl) + ": ";
         auto result = GetSkeletonAssetReadOnly(hdl);
@@ -601,7 +601,7 @@ namespace vke_common
         return loadSkeleton(*asset, resolveAssetPath(hdl, asset->path));
     }
 
-    Result<std::shared_ptr<Skeleton>> AssetManager::LoadSkeleton(const AssetHandle hdl)
+    Result<std::shared_ptr<vke_anim::Skeleton>> AssetManager::LoadSkeleton(const AssetHandle hdl)
     {
         const std::string context = "skeleton " + std::to_string(hdl) + ": ";
         auto result = getAssetForLoad(getSkeletonAsset(hdl));
@@ -614,7 +614,7 @@ namespace vke_common
                                      { return loadSkeleton(*asset, resolveAssetPath(hdl, asset->path)); });
     }
 
-    Result<std::unique_ptr<Animation>> loadAnimation(const AnimationAsset &asset, const std::filesystem::path &fullPath)
+    Result<std::unique_ptr<vke_anim::Animation>> loadAnimation(const AnimationAsset &asset, const std::filesystem::path &fullPath)
     {
         const std::string context = "animation " + std::to_string(asset.id) + " (" + PathToUTF8(fullPath) + "): ";
         ozz::io::File file(_wfopen(fullPath.c_str(), L"rb"));
@@ -623,7 +623,7 @@ namespace vke_common
         ozz::io::IArchive archive(&file);
         if (!archive.TestTag<ozz::animation::Animation>())
             return std::unexpected(context + "invalid animation archive type tag");
-        auto ret = std::make_unique<Animation>(asset.id);
+        auto ret = std::make_unique<vke_anim::Animation>(asset.id);
         archive >> ret->animation;
         ret->hasRootMotion = asset.hasRootMotion;
         ret->isAdditive = asset.isAdditive;
@@ -666,7 +666,7 @@ namespace vke_common
         return ret;
     }
 
-    Result<std::unique_ptr<Animation>> AssetManager::LoadAnimationUnique(const AssetHandle hdl)
+    Result<std::unique_ptr<vke_anim::Animation>> AssetManager::LoadAnimationUnique(const AssetHandle hdl)
     {
         const std::string context = "animation " + std::to_string(hdl) + ": ";
         auto result = GetAnimationAssetReadOnly(hdl);
@@ -678,7 +678,7 @@ namespace vke_common
         return loadAnimation(*asset, resolveAssetPath(hdl, asset->path));
     }
 
-    Result<std::shared_ptr<Animation>> AssetManager::LoadAnimation(const AssetHandle hdl)
+    Result<std::shared_ptr<vke_anim::Animation>> AssetManager::LoadAnimation(const AssetHandle hdl)
     {
         const std::string context = "animation " + std::to_string(hdl) + ": ";
         auto result = getAssetForLoad(getAnimationAsset(hdl));

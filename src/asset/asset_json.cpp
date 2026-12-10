@@ -29,9 +29,9 @@ namespace vke_common
         {
         case ASSET_SKELETON:
             if (json.contains("sockets"))
-                if (auto valid = SkeletonSocketData::ValidateList(json["sockets"]); !valid)
+                if (auto valid = vke_anim::SkeletonSocketData::ValidateList(json["sockets"]); !valid)
                     return valid;
-            return json.contains("ik") ? SkeletonIKDefinition::ValidateList(json["ik"]) : Result<void>{};
+            return json.contains("ik") ? vke_anim::SkeletonIKDefinition::ValidateList(json["ik"]) : Result<void>{};
         case ASSET_TEXTURE:
         {
             auto settings = Object(json).Unsigneds({"minFilter", "magFilter", "addressMode"}, INT32_MAX).Unsigneds({"usage"}, UINT32_MAX).Booleans({"anisotropy"}).Result();
@@ -49,7 +49,7 @@ namespace vke_common
             auto result = Object(json).Booleans({"hasRootMotion", "isAdditive"}).Result();
             if (!result || !json.contains("events"))
                 return result;
-            return AnimationEventTrack::ValidateJSON(json["events"]);
+            return vke_anim::AnimationEventTrack::ValidateJSON(json["events"]);
         }
         case ASSET_FONT:
             return Object(json).Unsigneds({"pixelSize", "characterCount", "firstCodepoint"}, UINT32_MAX).Strings({"characters"}).Result();
