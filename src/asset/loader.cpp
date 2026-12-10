@@ -562,6 +562,30 @@ namespace vke_common
                 return std::unexpected(context + "socket " + socket.name + ": missing or ambiguous bone " + socket.bone);
             ret->sockets.push_back({socket.name, joint, Transform(socket.transform).model});
         }
+        for (const auto &definition : asset.ik)
+        {
+            SkeletonIKBinding binding{definition, ret->FindJoint(definition.start)};
+            if (binding.start < 0)
+                return std::unexpected(context + "IK " + definition.name + ": missing or ambiguous start joint");
+            if (definition.type == SkeletonIKType::TwoBone)
+            {
+                binding.middle = ret->FindJoint(definition.middle);
+                binding.end = ret->FindJoint(definition.end);
+                const auto parents = ret->skeleton.joint_parents();
+                auto ancestor = [&](int parent, int child)
+                {
+                    if (parent < 0 || child < 0)
+                        return false;
+                    for (int joint = parents[child]; joint >= 0; joint = parents[joint])
+                        if (joint == parent)
+                            return true;
+                    return false;
+                };
+                if (!ancestor(binding.start, binding.middle) || !ancestor(binding.middle, binding.end))
+                    return std::unexpected(context + "IK " + definition.name + ": expected start/middle/end ancestor chain");
+            }
+            ret->ik.push_back(std::move(binding));
+        }
         return ret;
     }
 

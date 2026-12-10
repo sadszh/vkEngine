@@ -35,6 +35,14 @@ namespace vkEngine.EngineCore
         public delegate* unmanaged[Cdecl]<Int32, void> SetEngineState;
         public delegate* unmanaged[Cdecl]<UInt32, Int32, Int32> HasComponent;
         public delegate* unmanaged[Cdecl]<UInt32, UInt32> GetSkeletonAnimatorAnimationCount;
+        public delegate* unmanaged[Cdecl]<UInt32, byte*, UInt32, UInt32> AddSkeletonAnimatorIK;
+        public delegate* unmanaged[Cdecl]<UInt32, UInt32, Int32> RemoveSkeletonAnimatorIK;
+        public delegate* unmanaged[Cdecl]<UInt32, Int32> ClearSkeletonAnimatorIK;
+        public delegate* unmanaged[Cdecl]<UInt32, UInt32> GetSkeletonAnimatorIKCount;
+        public delegate* unmanaged[Cdecl]<UInt32, UInt32, SkeletonIKState*, Int32> GetSkeletonAnimatorIK;
+        public delegate* unmanaged[Cdecl]<UInt32, UInt32, NVec3*, NVec3*, float, float, float, Int32> SetSkeletonAnimatorTwoBoneIK;
+        public delegate* unmanaged[Cdecl]<UInt32, UInt32, NVec3*, NVec3*, float, float, Int32> SetSkeletonAnimatorAimIK;
+        public delegate* unmanaged[Cdecl]<UInt32, UInt32, NVec3*, Int32> GetSkeletonAnimatorJointModelPosition;
         public delegate* unmanaged[Cdecl]<UInt32, UInt32> GetSkeletonAnimatorJointCount;
         public delegate* unmanaged[Cdecl]<UInt32, byte*, UInt32, Int32> FindSkeletonAnimatorJoint;
         public delegate* unmanaged[Cdecl]<UInt32, UInt32, UInt32, float, Int32> SetSkeletonAnimatorJointWeight;

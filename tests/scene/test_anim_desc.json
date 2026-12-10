@@ -29,6 +29,23 @@
           "rot": [0.0, 0.0, 0.0, 1.0]
         }
       }
+    ],
+    "ik": [
+      {
+        "name": "RightHandReach",
+        "type": "twoBone",
+        "start": "mixamorig:RightArm",
+        "middle": "mixamorig:RightForeArm",
+        "end": "mixamorig:RightHand",
+        "midAxis": [0, 0, 1]
+      },
+      {
+        "name": "HeadLook",
+        "type": "aim",
+        "start": "mixamorig:Head",
+        "forward": [0, 0, 1],
+        "up": [0, 1, 0]
+      }
     ]
   },
   {
@@ -53,9 +70,27 @@
     "textures": [],
     "bindingInfos": [],
     "pushConstantInfos": [
-      { "name": "baseColor", "offset": 80, "component_cnt": 4, "component_type": "float", "data": [0.8, 0.03, 0.02, 1.0] },
-      { "name": "metallic", "offset": 96, "component_cnt": 1, "component_type": "float", "data": [1.0] },
-      { "name": "roughness", "offset": 100, "component_cnt": 1, "component_type": "float", "data": [0.12] }
+      {
+        "name": "baseColor",
+        "offset": 80,
+        "component_cnt": 4,
+        "component_type": "float",
+        "data": [0.8, 0.03, 0.02, 1.0]
+      },
+      {
+        "name": "metallic",
+        "offset": 96,
+        "component_cnt": 1,
+        "component_type": "float",
+        "data": [1.0]
+      },
+      {
+        "name": "roughness",
+        "offset": 100,
+        "component_cnt": 1,
+        "component_type": "float",
+        "data": [0.12]
+      }
     ]
   }
 ]

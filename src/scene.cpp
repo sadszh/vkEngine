@@ -77,7 +77,12 @@ namespace vke_common
             if constexpr (requires(Component &c) { c.LateUpdate(deltaTime); })
                 for (auto entity : registry.view<Component>())
                     registry.get<Component>(entity).LateUpdate(deltaTime); });
+        for (auto entity : registry.view<vke_component::SkeletonAnimator>())
+            registry.get<vke_component::SkeletonAnimator>(entity).PrepareIK();
         ScriptManager::LateUpdate();
+        for (auto entity : registry.view<vke_component::SkeletonAnimator>())
+            if (!IsPendingDestroy(entity))
+                registry.get<vke_component::SkeletonAnimator>(entity).SolveIK();
         UpdateSocketAttachments();
     }
 

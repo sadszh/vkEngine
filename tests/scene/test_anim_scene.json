@@ -1,5 +1,5 @@
 {
-  "maxid": 7,
+  "maxid": 12,
   "objects": [
     {
       "id": 1,
@@ -7,7 +7,7 @@
       "name": "scene_cam",
       "parent": 0,
       "transform": {
-        "pos": [0, 0, 3],
+        "pos": [0, 1.1, 4.2],
         "scl": [1.0, 1.0, 1.0],
         "rot": [0, 0, 0, 1]
       },
@@ -132,6 +132,20 @@
                 "scale": [1.0, 1.0],
                 "rotation": 0.0
               }
+            },
+            {
+              "type": "uiText",
+              "text": "LEFT: Two-bone hand reach     CENTER: Original animation     RIGHT: Head aim\nRed cubes: moving IK targets",
+              "color": [1, 0.9, 0.6, 1],
+              "material": 0,
+              "name": "IKLegend",
+              "rectTransform": {
+                "offsetMin": [60, 170],
+                "offsetMax": [1850, 300],
+                "pivot": [0, 0],
+                "scale": [1.0, 1.0],
+                "rotation": 0.0
+              }
             }
           ]
         },
@@ -150,6 +164,161 @@
       "static": false,
       "name": "right_hand_cube",
       "parent": 2,
+      "transform": {
+        "pos": [0.0, 0.0, 0.0],
+        "scl": [1.0, 1.0, 1.0],
+        "rot": [0.0, 0.0, 0.0, 1.0]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1024,
+          "mesh": 2
+        },
+        {
+          "type": "socketAttachment",
+          "socketName": "RightHandProp"
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 7,
+      "static": false,
+      "name": "two_bone_ik",
+      "parent": 0,
+      "transform": {
+        "pos": [-1.6, 0, 0],
+        "scl": [1.0, 1.0, 1.0],
+        "rot": [0.0, 0.0, 0.0, 1.0]
+      },
+      "components": [
+        {
+          "type": "animator",
+          "material": 2048,
+          "mesh": 2048,
+          "skeleton": 2048,
+          "animation": 2048,
+          "animations": [
+            {
+              "animation": 2048,
+              "weight": 1.0,
+              "speed": 1.0,
+              "timeRatio": 0.0,
+              "loop": true,
+              "playing": true
+            }
+          ]
+        },
+        {
+          "type": "script",
+          "className": "TestProj.IKShowcaseScript",
+          "data": {
+            "Aim": 0,
+            "Marker": 0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 9,
+      "static": false,
+      "name": "two_bone_ik_target",
+      "parent": 7,
+      "transform": {
+        "pos": [0, 1, 0.3],
+        "scl": [0.045, 0.045, 0.045],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1024,
+          "mesh": 2
+        },
+        {
+          "type": "script",
+          "className": "TestProj.IKShowcaseScript",
+          "data": {
+            "Aim": 0,
+            "Marker": 1
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 8,
+      "static": false,
+      "name": "aim_ik",
+      "parent": 0,
+      "transform": {
+        "pos": [1.6, 0, 0],
+        "scl": [1.0, 1.0, 1.0],
+        "rot": [0.0, 0.0, 0.0, 1.0]
+      },
+      "components": [
+        {
+          "type": "animator",
+          "material": 2048,
+          "mesh": 2048,
+          "skeleton": 2048,
+          "animation": 2048,
+          "animations": [
+            {
+              "animation": 2048,
+              "weight": 1.0,
+              "speed": 1.0,
+              "timeRatio": 0.0,
+              "loop": true,
+              "playing": true
+            }
+          ]
+        },
+        {
+          "type": "script",
+          "className": "TestProj.IKShowcaseScript",
+          "data": {
+            "Aim": 1,
+            "Marker": 0
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 10,
+      "static": false,
+      "name": "aim_ik_target",
+      "parent": 8,
+      "transform": {
+        "pos": [0, 1, 0.3],
+        "scl": [0.045, 0.045, 0.045],
+        "rot": [0, 0, 0, 1]
+      },
+      "components": [
+        {
+          "type": "renderableObject",
+          "material": 1024,
+          "mesh": 2
+        },
+        {
+          "type": "script",
+          "className": "TestProj.IKShowcaseScript",
+          "data": {
+            "Aim": 1,
+            "Marker": 1
+          }
+        }
+      ],
+      "children": []
+    },
+    {
+      "id": 11,
+      "static": false,
+      "name": "ik_hand_prop",
+      "parent": 7,
       "transform": {
         "pos": [0.0, 0.0, 0.0],
         "scl": [1.0, 1.0, 1.0],

@@ -2,13 +2,14 @@
 #define SKELETON_ANIMATOR_H
 
 #include <component.hpp>
+#include <ds/id_allocator.hpp>
 #include <json_validation.hpp>
 #include <utility>
 #include <span>
 #include <map>
 #include <optional>
 #include <component/transform.hpp>
-#include <animation.hpp>
+#include <animation/animation.hpp>
 #include <asset/asset_manager.hpp>
 #include <asset/asset_ref.hpp>
 #include <render/render.hpp>
@@ -349,6 +350,28 @@ namespace vke_component
 
         void FixedUpdate(float deltaTime);
 
+        // SceneManager prepares the base pose before script LateUpdate and solves after it.
+        void PrepareIK();
+        void SolveIK();
+
+        vke_common::Result<vke_ds::id32_t> AddIK(std::string_view name);
+        vke_common::Result<void> RemoveIK(vke_ds::id32_t id);
+        void ClearIK() { ikStates.clear(); }
+        vke_common::Result<void> SetTwoBoneIK(vke_ds::id32_t id, glm::vec3 target, glm::vec3 poleDirection,
+                                              float weight, float soften = 1.0f, float twist = 0.0f);
+        vke_common::Result<void> SetAimIK(vke_ds::id32_t id, glm::vec3 target, glm::vec3 poleDirection,
+                                          float weight, float twist = 0.0f);
+        vke_common::Result<glm::mat4> GetJointModelTransform(size_t joint) const;
+        struct IKState
+        {
+            vke_common::SkeletonIKSettings settings;
+            size_t binding;
+            bool reached = false;
+        };
+
+        const IKState *GetIK(vke_ds::id32_t id) const;
+        const std::map<vke_ds::id32_t, IKState> &GetIKStates() const { return ikStates; }
+
         std::span<const ozz::math::Float4x4> GetSkinningMatrices() const;
 
         glm::mat4 GetSocketTransform(size_t index) const;
@@ -426,6 +449,13 @@ namespace vke_component
         void updatePose(float deltaTime);
 
         void upload(uint32_t currentFrame);
+        void updateSkinningMatrices();
+        void updateIKModels(int from = -1);
+        vke_common::Result<void> setIK(vke_ds::id32_t id, vke_common::SkeletonIKType type,
+                                       glm::vec3 target, glm::vec3 poleDirection, float weight, float soften, float twist);
+        vke_ds::NaiveIDAllocator<vke_ds::id32_t> ikIDAllocator{1};
+        std::map<vke_ds::id32_t, IKState> ikStates;
+        ozz::vector<ozz::math::SoaTransform> solvedLocals;
 
         ozz::vector<ozz::math::SoaTransform> blendedLocals;
         ozz::vector<ozz::math::Float4x4> models;

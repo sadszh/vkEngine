@@ -230,3 +230,46 @@ animator.AnimationCompleted += e =>
 订阅按实体登记，多个 C# 包装对象共享订阅。组件移除、实体卸载、场景卸载和 Reset 会清理登记。原生通知转入托管快照时丢弃待销毁实体的通知；托管分发对每条通知按实体查找当前订阅，无订阅时跳过。每条通知取得委托后依次调用其中的回调，回调异常记录后继续分发。回调执行期间注销订阅、替换动画器或暂停运行，不撤销已取得的委托；同一实体上的新订阅可能收到本步快照中的后续通知。
 
 事件不会细分物理时间步。一个固定步同时跨过 `HitBegin` 与 `HitEnd` 时，两者依次通知，但中间不执行额外碰撞检测。短攻击窗口需要游戏逻辑使用扫掠检测或区间判定。
+
+## IK 姿态后处理
+
+Skeleton 资产 JSON 的 `ik` 数组保存命名约束，`.ozz` 文件保存骨架本体。加载时解析骨骼名称并验证 Two Bone 的祖先关系。关节名称必须唯一匹配，三关节可以间隔辅助骨骼。
+
+```json
+"ik": [
+  { "name": "RightHandReach", "type": "twoBone",
+    "start": "mixamorig:RightArm", "middle": "mixamorig:RightForeArm",
+    "end": "mixamorig:RightHand", "midAxis": [0, 0, 1] },
+  { "name": "HeadLook", "type": "aim", "start": "mixamorig:Head",
+    "forward": [0, 0, 1], "up": [0, 1, 0], "offset": [0, 0, 0] }
+]
+```
+
+`midAxis` 位于中间关节局部空间，正向旋转应使两骨夹角张开，具体方向取决于骨架。Aim 的 forward、up、offset 位于目标关节局部空间。轴向须为单位向量，Aim 的 forward 和 up 不得平行。
+
+Animator 的 IK 列表是运行时状态，初始为空，不参与组件 JSON、FillData 或场景保存。通过 `AddIK(name)` 引用 Skeleton 资产上的命名约束，按添加顺序求解；同名约束只能添加一次。新增约束的 weight 为 0，需要设置参数后才参与求解。
+
+`AddIK` 返回当前 Animator 内稳定的 32 位运行时 ID（C++ 为 `Result<vke_ds::id32_t>`，C# 为 `uint`）。ID 从 1 开始单调递增，0 表示无效 ID；删除或清空不会重置分配器。其他约束的增删不影响已有 ID，删除后重新添加同名约束会获得新的 ID。调用方保存 AddIK 的返回值，用于后续读写和删除；ID 只适用于创建它的 Animator。
+
+C++ `RemoveIK(id)` 返回 `Result<void>`，`ClearIK()` 清空约束，`GetIK(id)` 返回只读状态指针（不存在时为 nullptr），`GetIKStates()` 返回以 ID 为键的只读 map 引用。状态指针在对应约束被删除、清空或 Animator 被销毁时失效。C# 提供 `RemoveIK`、`ClearIK`、`IKCount` 和 `GetIK(id)`，GetIK 返回目标、pole、权重、soften、twist、类型及最近一次求解的 reached 快照。新增时定义不存在或同名约束已存在，以及删除或更新时 ID 无效，均不修改已有状态；C++ 返回 Result 错误，C# 抛出 ArgumentException。C# 的 GetIK 在 ID 无效时抛出 ArgumentException。
+
+`target` 和非零 `poleDirection` 均位于骨架模型空间；pole 是方向而非位置。weight 和 soften 范围为 `[0,1]`，默认分别为 0 和 1；twist 为弧度，默认为 0。目标默认原点，pole 默认模型空间 +Y。参数在运行时持续生效，重新创建 Animator 时需要重新添加约束。世界坐标输入应由调用方用角色模拟世界矩阵的逆矩阵转换，位置使用齐次分量 1，方向使用 0。
+
+每个固定步推进动画、事件和根运动。场景在原生 LateUpdate 后调用 PrepareIK，从基础混合姿态重建模型矩阵；C# LateUpdate 增删约束或设置本帧目标；随后 SolveIK 从基础混合姿态复制工作姿态，按添加顺序执行 ozz IKTwoBoneJob / IKAimJob，修正局部旋转并刷新受影响的模型矩阵子树，最后生成蒙皮矩阵并同步 Socket 附着。每帧从基础姿态开始，无固定更新的帧也不会累加修正。LateUpdate 首次添加的约束可在本帧求解，删除最后一个约束后本帧恢复基础姿态。IK 不修改根运动或实体 Transform，不参与物理步碰撞判定。
+
+```csharp
+// Start 中创建运行时约束并保存 ID。
+uint handIK = animator.AddIK("RightHandReach");
+uint headIK = animator.AddIK("HeadLook");
+// LateUpdate 中分别向对应类型的约束提交模型空间目标。
+animator.SetTwoBoneIK(handIK, new NVec3(-0.32f, 1.02f, 0.22f),
+                     new NVec3(0, -1, 0), weight: 1f, soften: 0.95f, twist: 0f);
+animator.SetAimIK(headIK, new NVec3(0.3f, 1.24f, 0.65f),
+                 new NVec3(0, 1, 0), weight: 1f, twist: 0f);
+```
+
+C# GetJointModelPosition 在 LateUpdate 中读取 IK 前的基础姿态位置，求解后读取最终位置。C++ GetJointModelTransform 提供矩阵。`SetTwoBoneIK` 接受 target、poleDirection、weight、soften（默认 1）和 twist（默认 0）；`SetAimIK` 接受 target、poleDirection、weight 和 twist（默认 0）。两者均检查 ID 对应的约束类型。参数非法或约束类型不匹配时保留原值，C++ 返回 Result 错误，C# 抛出 ArgumentException。禁用约束可将 weight 设为 0。目标与起点重合或 pole 与目标方向共线时，该约束保留输入姿态。Inspector 可添加、删除和清空运行时约束，调整目标、pole、权重和 twist，Two Bone 还可调整 soften，显示求解器的 reached 输出；Two Bone 在权重不足 1 或目标处于软化区时可能返回未到达。
+
+Two Bone 调整 start 和 middle 的旋转以定位 end；末端朝向、关节角度限制、脚底接触与锁脚策略由上层实现。Aim 为单关节求解。刚体显示插值在 IK 和挂点同步之后执行；使用插值刚体作为角色或目标时，视觉精确贴合需要对齐表现阶段空间。
+
+`test_anim` 展示三个角色：中间为原始动画，左侧为右手 Two Bone 追踪，右侧为头部 Aim。红色小立方体表示运动目标，左侧手持物使用 SocketAttachment 跟随最终骨骼姿态。演示脚本在 LateUpdate 中更新目标。

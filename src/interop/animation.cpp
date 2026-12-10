@@ -18,17 +18,85 @@ namespace vke_interop
     {
         auto *scene = vke_common::SceneManager::GetInstance();
         entt::entity ent = static_cast<entt::entity>(entity);
-        if (!scene->registry.valid(ent) || !scene->registry.all_of<vke_component::SkeletonAnimator>(ent))
+        if (!scene || !scene->registry.valid(ent) || scene->IsPendingDestroy(ent) ||
+            !scene->registry.all_of<vke_component::SkeletonAnimator>(ent))
             return nullptr;
 
         return &scene->registry.get<vke_component::SkeletonAnimator>(ent);
     }
 
+    uint32_t VKE_INTEROP_CDECL AddSkeletonAnimatorIK(uint32_t entity, const char *name, uint32_t length)
+    {
+        auto *animator = getSkeletonAnimator(entity);
+        if (!animator || !name)
+            return 0;
+        return animator->AddIK(std::string_view(name, length)).value_or(0);
+    }
+
+    int32_t VKE_INTEROP_CDECL RemoveSkeletonAnimatorIK(uint32_t entity, uint32_t id)
+    {
+        auto *animator = getSkeletonAnimator(entity);
+        return animator && animator->RemoveIK(id).has_value();
+    }
+
+    int32_t VKE_INTEROP_CDECL ClearSkeletonAnimatorIK(uint32_t entity)
+    {
+        auto *animator = getSkeletonAnimator(entity);
+        if (!animator)
+            return 0;
+        animator->ClearIK();
+        return 1;
+    }
+
+    uint32_t VKE_INTEROP_CDECL GetSkeletonAnimatorIKCount(uint32_t entity)
+    {
+        auto *animator = getSkeletonAnimator(entity);
+        return animator ? static_cast<uint32_t>(animator->GetIKStates().size()) : 0;
+    }
+
+    int32_t VKE_INTEROP_CDECL GetSkeletonAnimatorIK(uint32_t entity, uint32_t id, NativeSkeletonIKState *state)
+    {
+        auto *animator = getSkeletonAnimator(entity);
+        if (!animator || !state)
+            return 0;
+        const auto *ik = animator->GetIK(id);
+        if (!ik)
+            return 0;
+        const auto &settings = ik->settings;
+        *state = {toInterop(settings.target), toInterop(settings.poleDirection),
+                  settings.weight, settings.soften, settings.twist,
+                  static_cast<int32_t>(animator->skeleton->ik[ik->binding].definition.type), ik->reached};
+        return 1;
+    }
+
+    int32_t VKE_INTEROP_CDECL SetSkeletonAnimatorTwoBoneIK(uint32_t entity, uint32_t id,
+                                                           const Vector3<float> *target, const Vector3<float> *pole, float weight, float soften, float twist)
+    {
+        auto *animator = getSkeletonAnimator(entity);
+        return animator && target && pole && animator->SetTwoBoneIK(id, {target->x, target->y, target->z}, {pole->x, pole->y, pole->z}, weight, soften, twist).has_value();
+    }
+
+    int32_t VKE_INTEROP_CDECL SetSkeletonAnimatorAimIK(uint32_t entity, uint32_t id,
+                                                       const Vector3<float> *target, const Vector3<float> *pole, float weight, float twist)
+    {
+        auto *animator = getSkeletonAnimator(entity);
+        return animator && target && pole && animator->SetAimIK(id, {target->x, target->y, target->z}, {pole->x, pole->y, pole->z}, weight, twist).has_value();
+    }
+
+    int32_t VKE_INTEROP_CDECL GetSkeletonAnimatorJointModelPosition(uint32_t entity, uint32_t joint, Vector3<float> *position)
+    {
+        auto *animator = getSkeletonAnimator(entity);
+        if (!animator || !position)
+            return 0;
+        auto matrix = animator->GetJointModelTransform(joint);
+        if (!matrix)
+            return 0;
+        *position = toInterop(glm::vec3((*matrix)[3]));
+        return 1;
+    }
+
     static vke_component::SkeletonAnimator::AnimationState *getAnimationState(uint32_t entity, uint32_t index)
     {
-        auto *scene = vke_common::SceneManager::GetInstance();
-        if (scene == nullptr || scene->IsPendingDestroy(static_cast<entt::entity>(entity)))
-            return nullptr;
         auto *animator = getSkeletonAnimator(entity);
         return animator && index < animator->animations.size() ? &animator->animations[index] : nullptr;
     }

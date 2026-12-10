@@ -6,6 +6,26 @@ using System.Text;
 
 namespace vkEngine.EngineCore
 {
+    public enum SkeletonIKType
+    {
+        TwoBone,
+        Aim
+    }
+
+    /// <summary>A snapshot of a runtime IK constraint and its latest solver result.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    public readonly struct SkeletonIKState
+    {
+        public readonly NVec3 Target;
+        public readonly NVec3 PoleDirection;
+        public readonly float Weight;
+        public readonly float Soften;
+        public readonly float Twist;
+        public readonly SkeletonIKType Type;
+        private readonly int reached;
+        public bool Reached => reached != 0;
+    }
+
     public unsafe sealed class SkeletonAnimator
     {
         private readonly UInt32 entity;
@@ -33,6 +53,64 @@ namespace vkEngine.EngineCore
         public UInt32 Entity => entity;
 
         public UInt32 AnimationCount => getAnimationCount(entity);
+
+        public uint IKCount => NativeFunctionRegistry.Functions.GetSkeletonAnimatorIKCount(entity);
+
+        public uint AddIK(string name)
+        {
+            ArgumentNullException.ThrowIfNull(name);
+            byte[] bytes = Encoding.UTF8.GetBytes(name);
+            uint id;
+            fixed (byte* buffer = bytes)
+                id = NativeFunctionRegistry.Functions.AddSkeletonAnimatorIK(entity, buffer, (uint)bytes.Length);
+            if (id == 0)
+                throw new ArgumentException("Invalid animator, unknown IK definition or duplicate constraint.", nameof(name));
+            return id;
+        }
+
+        public void RemoveIK(uint id)
+        {
+            if (NativeFunctionRegistry.Functions.RemoveSkeletonAnimatorIK(entity, id) == 0)
+                throw new ArgumentException("Invalid animator or IK ID.", nameof(id));
+        }
+
+        public void ClearIK()
+        {
+            if (NativeFunctionRegistry.Functions.ClearSkeletonAnimatorIK(entity) == 0)
+                throw new InvalidOperationException("SkeletonAnimator is unavailable.");
+        }
+
+        public SkeletonIKState GetIK(uint id)
+        {
+            SkeletonIKState state;
+            if (NativeFunctionRegistry.Functions.GetSkeletonAnimatorIK(entity, id, &state) == 0)
+                throw new ArgumentException("Invalid animator or IK ID.", nameof(id));
+            return state;
+        }
+
+        public void SetTwoBoneIK(uint id, NVec3 targetModel, NVec3 poleDirectionModel,
+                                 float weight, float soften = 1f, float twist = 0f)
+        {
+            if (NativeFunctionRegistry.Functions.SetSkeletonAnimatorTwoBoneIK(entity, id, &targetModel,
+                &poleDirectionModel, weight, soften, twist) == 0)
+                throw new ArgumentException("Invalid animator, Two Bone IK ID, constraint type or parameters.");
+        }
+
+        public void SetAimIK(uint id, NVec3 targetModel, NVec3 poleDirectionModel,
+                             float weight, float twist = 0f)
+        {
+            if (NativeFunctionRegistry.Functions.SetSkeletonAnimatorAimIK(entity, id, &targetModel,
+                &poleDirectionModel, weight, twist) == 0)
+                throw new ArgumentException("Invalid animator, Aim IK ID, constraint type or parameters.");
+        }
+
+        public NVec3 GetJointModelPosition(uint joint)
+        {
+            NVec3 position;
+            if (NativeFunctionRegistry.Functions.GetSkeletonAnimatorJointModelPosition(entity, joint, &position) == 0)
+                throw new ArgumentException("Invalid animator or joint index.");
+            return position;
+        }
 
         public UInt32 JointCount => NativeFunctionRegistry.Functions.GetSkeletonAnimatorJointCount(entity);
 

@@ -67,7 +67,7 @@ namespace vke_editor
         if (!ImGui::TreeNodeEx("SkeletonAnimator", ImGuiTreeNodeFlags_DefaultOpen))
             return;
 
-        const vke_component::SkeletonAnimator &animator =
+        vke_component::SkeletonAnimator &animator =
             sceneManager->registry.get<vke_component::SkeletonAnimator>(selectedEntity);
         const vke_common::AssetHandle materialHandle =
             animator.material == nullptr ? 0 : animator.material->handle;
@@ -89,6 +89,70 @@ namespace vke_editor
         {
             auto *skel = ShowAssetReadResult(vke_common::AssetManager::GetSkeletonAssetReadOnly(skeletonHandle));
             DrawReadOnlyAsset("Skeleton", AssetDisplayName(skeletonHandle, skel ? skel->name.c_str() : nullptr));
+        }
+        if (ImGui::TreeNodeEx("IK", ImGuiTreeNodeFlags_DefaultOpen))
+        {
+            ImGui::TextUnformatted("Runtime only; not saved with the scene.");
+            if (ImGui::BeginCombo("Add constraint", "Select definition"))
+            {
+                for (const auto &binding : animator.skeleton->ik)
+                {
+                    const auto &name = binding.definition.name;
+                    const auto &states = animator.GetIKStates();
+                    const bool added = std::any_of(states.begin(), states.end(), [&](const auto &entry)
+                                                   { return animator.skeleton->ik[entry.second.binding].definition.name == name; });
+                    ImGui::BeginDisabled(added);
+                    if (ImGui::Selectable(name.c_str()))
+                        if (auto result = animator.AddIK(name); !result)
+                            VKE_LOG_ERROR("Cannot add IK constraint: {}", result.error())
+                    ImGui::EndDisabled();
+                }
+                ImGui::EndCombo();
+            }
+            if (ImGui::Button("Clear constraints"))
+            {
+                animator.ClearIK();
+                animator.PrepareIK();
+                animator.SolveIK();
+            }
+            const auto &states = animator.GetIKStates();
+            for (const auto &[id, state] : states)
+            {
+                ImGui::PushID(std::to_string(id).c_str());
+                auto settings = state.settings;
+                const auto &definition = animator.skeleton->ik[state.binding].definition;
+                const bool twoBone = definition.type == vke_common::SkeletonIKType::TwoBone;
+                ImGui::TextUnformatted(definition.name.c_str());
+                bool changed = ImGui::SliderFloat("Weight", &settings.weight, 0.0f, 1.0f);
+                changed |= ImGui::DragFloat3("Target (model)", &settings.target.x, 0.01f);
+                changed |= ImGui::DragFloat3("Pole direction (model)", &settings.poleDirection.x, 0.01f);
+                if (twoBone)
+                    changed |= ImGui::SliderFloat("Soften", &settings.soften, 0.0f, 1.0f);
+                changed |= ImGui::SliderAngle("Twist", &settings.twist);
+                ImGui::Text("Solver reached: %s", state.reached ? "yes" : "no");
+                if (changed)
+                {
+                    const auto result = twoBone
+                                            ? animator.SetTwoBoneIK(id, settings.target, settings.poleDirection, settings.weight, settings.soften, settings.twist)
+                                            : animator.SetAimIK(id, settings.target, settings.poleDirection, settings.weight, settings.twist);
+                    if (result)
+                    {
+                        animator.PrepareIK();
+                        animator.SolveIK();
+                    }
+                }
+                const bool remove = ImGui::Button("Remove constraint");
+                ImGui::PopID();
+                if (remove)
+                {
+                    animator.RemoveIK(id);
+                    animator.PrepareIK();
+                    animator.SolveIK();
+                    break; // The current iterator was erased.
+                }
+            }
+            ImGui::TextUnformatted("Scripts may replace these inputs during LateUpdate.");
+            ImGui::TreePop();
         }
         if (ImGui::TreeNodeEx("Animations", ImGuiTreeNodeFlags_DefaultOpen))
         {

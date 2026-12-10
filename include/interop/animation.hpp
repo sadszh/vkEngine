@@ -7,6 +7,13 @@
 
 namespace vke_interop
 {
+    struct NativeSkeletonIKState
+    {
+        Vector3<float> target, poleDirection;
+        float weight, soften, twist;
+        int32_t type, reached;
+    };
+
     struct NativeAnimationEvent
     {
         uint64_t animation, eventID;
@@ -16,6 +23,14 @@ namespace vke_interop
     };
     using ReceiveAnimationEventFn = void(VKE_INTEROP_CDECL *)(void *, const NativeAnimationEvent *, const char *, uint32_t);
 
+    using AddSkeletonAnimatorIKFn = uint32_t(VKE_INTEROP_CDECL *)(uint32_t, const char *, uint32_t);
+    using RemoveSkeletonAnimatorIKFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, uint32_t);
+    using ClearSkeletonAnimatorIKFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t);
+    using GetSkeletonAnimatorIKCountFn = uint32_t(VKE_INTEROP_CDECL *)(uint32_t);
+    using GetSkeletonAnimatorIKFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, uint32_t, NativeSkeletonIKState *);
+    using SetSkeletonAnimatorTwoBoneIKFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, uint32_t, const Vector3<float> *, const Vector3<float> *, float, float, float);
+    using SetSkeletonAnimatorAimIKFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, uint32_t, const Vector3<float> *, const Vector3<float> *, float, float);
+    using GetSkeletonAnimatorJointModelPositionFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, uint32_t, Vector3<float> *);
     using GetSkeletonAnimatorAnimationCountFn = uint32_t(VKE_INTEROP_CDECL *)(uint32_t);
     using GetSkeletonAnimatorJointCountFn = uint32_t(VKE_INTEROP_CDECL *)(uint32_t);
     using FindSkeletonAnimatorJointFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, const char *, uint32_t);
@@ -46,6 +61,14 @@ namespace vke_interop
     using GetAnimationEventsEnabledFn = int32_t(VKE_INTEROP_CDECL *)(uint32_t, uint32_t);
     using DrainAnimationNotificationsFn = void(VKE_INTEROP_CDECL *)(void *, ReceiveAnimationEventFn);
 
+    uint32_t VKE_INTEROP_CDECL AddSkeletonAnimatorIK(uint32_t entity, const char *name, uint32_t length);
+    int32_t VKE_INTEROP_CDECL RemoveSkeletonAnimatorIK(uint32_t entity, uint32_t id);
+    int32_t VKE_INTEROP_CDECL ClearSkeletonAnimatorIK(uint32_t entity);
+    uint32_t VKE_INTEROP_CDECL GetSkeletonAnimatorIKCount(uint32_t entity);
+    int32_t VKE_INTEROP_CDECL GetSkeletonAnimatorIK(uint32_t entity, uint32_t id, NativeSkeletonIKState *state);
+    int32_t VKE_INTEROP_CDECL SetSkeletonAnimatorTwoBoneIK(uint32_t entity, uint32_t id, const Vector3<float> *target, const Vector3<float> *pole, float weight, float soften, float twist);
+    int32_t VKE_INTEROP_CDECL SetSkeletonAnimatorAimIK(uint32_t entity, uint32_t id, const Vector3<float> *target, const Vector3<float> *pole, float weight, float twist);
+    int32_t VKE_INTEROP_CDECL GetSkeletonAnimatorJointModelPosition(uint32_t entity, uint32_t joint, Vector3<float> *position);
     uint32_t VKE_INTEROP_CDECL GetSkeletonAnimatorAnimationCount(uint32_t entity);
     uint32_t VKE_INTEROP_CDECL GetSkeletonAnimatorJointCount(uint32_t entity);
     int32_t VKE_INTEROP_CDECL FindSkeletonAnimatorJoint(uint32_t entity, const char *name, uint32_t length);

@@ -10,7 +10,7 @@
 #include <utility>
 #include <render/material.hpp>
 #include <render/mesh.hpp>
-#include <animation.hpp>
+#include <animation/animation.hpp>
 #include <font.hpp>
 #include <audio/audio_clip.hpp>
 #include <navigation/navmesh.hpp>
@@ -217,12 +217,16 @@ namespace vke_common
     {
     public:
         std::vector<SkeletonSocketData> sockets;
+        std::vector<SkeletonIKDefinition> ik;
         SkeletonAsset() = default;
         SkeletonAsset(AssetHandle id, const nlohmann::json &json) : Asset(id, json)
         {
             if (json.contains("sockets"))
                 for (const auto &socket : json["sockets"])
                     sockets.emplace_back(socket);
+            if (json.contains("ik"))
+                for (const auto &entry : json["ik"])
+                    ik.emplace_back(entry);
         }
 
         void writeJSON(nlohmann::json &json) const
@@ -230,6 +234,9 @@ namespace vke_common
             json["sockets"] = nlohmann::json::array();
             for (const auto &socket : sockets)
                 json["sockets"].push_back(socket.ToJSON());
+            json["ik"] = nlohmann::json::array();
+            for (const auto &entry : ik)
+                json["ik"].push_back(entry.ToJSON());
         }
     };
     LEAF_ASSET_TYPE(SceneAsset, ASSET_SCENE, const SceneData);

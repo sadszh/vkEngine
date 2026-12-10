@@ -77,6 +77,14 @@ namespace vke_interop
         SetEngineStateFn SetEngineState;
         HasComponentFn HasComponent;
         GetSkeletonAnimatorAnimationCountFn GetSkeletonAnimatorAnimationCount;
+        AddSkeletonAnimatorIKFn AddSkeletonAnimatorIK;
+        RemoveSkeletonAnimatorIKFn RemoveSkeletonAnimatorIK;
+        ClearSkeletonAnimatorIKFn ClearSkeletonAnimatorIK;
+        GetSkeletonAnimatorIKCountFn GetSkeletonAnimatorIKCount;
+        GetSkeletonAnimatorIKFn GetSkeletonAnimatorIK;
+        SetSkeletonAnimatorTwoBoneIKFn SetSkeletonAnimatorTwoBoneIK;
+        SetSkeletonAnimatorAimIKFn SetSkeletonAnimatorAimIK;
+        GetSkeletonAnimatorJointModelPositionFn GetSkeletonAnimatorJointModelPosition;
         GetSkeletonAnimatorJointCountFn GetSkeletonAnimatorJointCount;
         FindSkeletonAnimatorJointFn FindSkeletonAnimatorJoint;
         SetSkeletonAnimatorJointWeightFn SetSkeletonAnimatorJointWeight;

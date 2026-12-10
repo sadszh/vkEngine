@@ -3,16 +3,35 @@
 #include <cmath>
 #include <utility>
 #include <ozz/animation/runtime/blending_job.h>
+#include <ozz/animation/runtime/ik_aim_job.h>
+#include <ozz/animation/runtime/ik_two_bone_job.h>
 #include <ozz/animation/runtime/local_to_model_job.h>
 #include <ozz/animation/runtime/skeleton_utils.h>
 #include <ozz/animation/runtime/track_sampling_job.h>
 #include <ozz/base/maths/quaternion.h>
+#include <ozz/base/maths/simd_quaternion.h>
 #include <ozz/base/maths/vec_float.h>
 #include <cstring>
 #include <iostream>
 
 namespace vke_component
 {
+    static ozz::math::SimdFloat4 toSimd(glm::vec3 value)
+    {
+        return ozz::math::simd_float4::Load(value.x, value.y, value.z, 0);
+    }
+
+    static void applyCorrection(ozz::vector<ozz::math::SoaTransform> &locals, int joint,
+                                const ozz::math::SimdQuaternion &correction)
+    {
+        auto &rotation = locals[joint / 4].rotation;
+        ozz::math::SimdFloat4 unpacked[4];
+        ozz::math::Transpose4x4(&rotation.x, unpacked);
+        const auto corrected = ozz::math::Normalize(ozz::math::SimdQuaternion{unpacked[joint % 4]} * correction);
+        unpacked[joint % 4] = corrected.xyzw;
+        ozz::math::Transpose4x4(unpacked, &rotation.x);
+    }
+
     static bool validJointWeight(float weight)
     {
         return std::isfinite(weight) && weight >= 0.0f && weight <= 1.0f;
@@ -119,6 +138,9 @@ namespace vke_component
           notifications(std::move(other.notifications)),
           renderID(other.renderID),
           shadowRenderID(std::exchange(other.shadowRenderID, 0)),
+          ikIDAllocator(other.ikIDAllocator),
+          ikStates(std::move(other.ikStates)),
+          solvedLocals(std::move(other.solvedLocals)),
           blendedLocals(std::move(other.blendedLocals)),
           models(std::move(other.models)),
           skinningMatrices(std::move(other.skinningMatrices)),
@@ -149,6 +171,9 @@ namespace vke_component
             shadowRenderID = std::exchange(other.shadowRenderID, 0);
             rootMotionDeltaPosition = other.rootMotionDeltaPosition;
             rootMotionDeltaRotation = other.rootMotionDeltaRotation;
+            ikIDAllocator = other.ikIDAllocator;
+            ikStates = std::move(other.ikStates);
+            solvedLocals = std::move(other.solvedLocals);
             blendedLocals = std::move(other.blendedLocals);
             models = std::move(other.models);
             skinningMatrices = std::move(other.skinningMatrices);
@@ -227,6 +252,8 @@ namespace vke_component
                 shadowRenderID = shadowPass->AddUnit(shadowRenderUnit.get(), true);
         }
         updatePose(0.0f);
+        PrepareIK();
+        SolveIK();
         bindRenderUpdateCallback();
     }
 
@@ -293,7 +320,12 @@ namespace vke_component
         return model * socket.offset;
     }
 
-    void SkeletonAnimator::Start() { updatePose(0.0f); }
+    void SkeletonAnimator::Start()
+    {
+        updatePose(0.0f);
+        PrepareIK();
+        SolveIK();
+    }
 
     void SkeletonAnimator::FixedUpdate(float deltaTime) { updatePose(deltaTime); }
 
@@ -694,6 +726,167 @@ namespace vke_component
         if (!ltm_job.Run())
             VKE_LOG_ERROR("LTM FAIL")
 
+        updateSkinningMatrices();
+    }
+
+    vke_common::Result<vke_ds::id32_t> SkeletonAnimator::AddIK(std::string_view name)
+    {
+        const auto binding = std::find_if(skeleton->ik.begin(), skeleton->ik.end(),
+                                          [&](const auto &entry)
+                                          { return entry.definition.name == name; });
+        if (binding == skeleton->ik.end())
+            return std::unexpected("IK definition not found: " + std::string(name));
+        const auto bindingIndex = static_cast<size_t>(binding - skeleton->ik.begin());
+        if (std::any_of(ikStates.begin(), ikStates.end(), [&](const auto &entry)
+                        { return entry.second.binding == bindingIndex; }))
+            return std::unexpected("IK constraint already added");
+        const auto id = ikIDAllocator.Alloc();
+        ikStates.emplace(id, IKState{{}, bindingIndex});
+        return id;
+    }
+
+    vke_common::Result<void> SkeletonAnimator::RemoveIK(vke_ds::id32_t id)
+    {
+        if (ikStates.erase(id) == 0)
+            return std::unexpected("unknown IK ID");
+        return {};
+    }
+
+    const SkeletonAnimator::IKState *SkeletonAnimator::GetIK(vke_ds::id32_t id) const
+    {
+        const auto found = ikStates.find(id);
+        return found != ikStates.end() ? &found->second : nullptr;
+    }
+
+    vke_common::Result<void> SkeletonAnimator::SetTwoBoneIK(vke_ds::id32_t id, glm::vec3 target, glm::vec3 poleDirection,
+                                                            float weight, float soften, float twist)
+    {
+        return setIK(id, vke_common::SkeletonIKType::TwoBone, target, poleDirection, weight, soften, twist);
+    }
+
+    vke_common::Result<void> SkeletonAnimator::SetAimIK(vke_ds::id32_t id, glm::vec3 target, glm::vec3 poleDirection,
+                                                        float weight, float twist)
+    {
+        return setIK(id, vke_common::SkeletonIKType::Aim, target, poleDirection, weight, 1.0f, twist);
+    }
+
+    vke_common::Result<void> SkeletonAnimator::setIK(vke_ds::id32_t id, vke_common::SkeletonIKType type,
+                                                     glm::vec3 target, glm::vec3 poleDirection, float weight, float soften, float twist)
+    {
+        const auto found = ikStates.find(id);
+        if (found == ikStates.end())
+            return std::unexpected("unknown IK ID");
+        auto &state = found->second;
+        if (skeleton->ik[state.binding].definition.type != type)
+            return std::unexpected("IK constraint type does not match the setter");
+        auto settings = state.settings;
+        settings.target = target;
+        settings.poleDirection = poleDirection;
+        settings.weight = weight;
+        settings.soften = soften;
+        settings.twist = twist;
+        if (!settings.Valid())
+            return std::unexpected("invalid IK target, pole direction or parameters");
+        state.settings = std::move(settings);
+        return {};
+    }
+
+    vke_common::Result<glm::mat4> SkeletonAnimator::GetJointModelTransform(size_t joint) const
+    {
+        if (joint >= models.size())
+            return std::unexpected("joint index out of range");
+        glm::mat4 matrix;
+        for (int i = 0; i < 4; ++i)
+            ozz::math::StorePtrU(models[joint].cols[i], &matrix[i][0]);
+        return matrix;
+    }
+
+    void SkeletonAnimator::updateIKModels(int from)
+    {
+        ozz::animation::LocalToModelJob job;
+        job.skeleton = &skeleton->skeleton;
+        job.input = make_span(solvedLocals);
+        job.output = make_span(models);
+        job.from = from;
+        if (!job.Run())
+            VKE_LOG_ERROR("IK local-to-model failed")
+    }
+
+    void SkeletonAnimator::PrepareIK()
+    {
+        ozz::animation::LocalToModelJob job;
+        job.skeleton = &skeleton->skeleton;
+        job.input = make_span(blendedLocals);
+        job.output = make_span(models);
+        if (!job.Run())
+            VKE_LOG_ERROR("IK local-to-model failed")
+    }
+
+    void SkeletonAnimator::SolveIK()
+    {
+        if (!ikStates.empty())
+            solvedLocals = blendedLocals;
+        for (auto &[id, state] : ikStates)
+        {
+            state.reached = false;
+            const auto &settings = state.settings;
+            if (settings.weight == 0)
+                continue;
+            const auto &binding = skeleton->ik[state.binding];
+            const auto &definition = binding.definition;
+            float position[4];
+            ozz::math::StorePtrU(models[binding.start].cols[3], position);
+            const glm::vec3 direction = settings.target - glm::vec3(position[0], position[1], position[2]);
+            const auto plane = glm::cross(direction, settings.poleDirection);
+            // A collinear pole cannot define the bend/up plane. Preserve the input pose.
+            if (glm::dot(direction, direction) < 1e-12f ||
+                glm::dot(plane, plane) <= 1e-10f * glm::dot(direction, direction) * glm::dot(settings.poleDirection, settings.poleDirection))
+                continue;
+
+            ozz::math::SimdQuaternion startCorrection, middleCorrection;
+            if (definition.type == vke_common::SkeletonIKType::TwoBone)
+            {
+                ozz::animation::IKTwoBoneJob job;
+                job.start_joint = &models[binding.start];
+                job.mid_joint = &models[binding.middle];
+                job.end_joint = &models[binding.end];
+                job.target = toSimd(settings.target);
+                job.pole_vector = toSimd(settings.poleDirection);
+                job.mid_axis = toSimd(definition.axis);
+                job.weight = settings.weight;
+                job.soften = settings.soften;
+                job.twist_angle = settings.twist;
+                job.start_joint_correction = &startCorrection;
+                job.mid_joint_correction = &middleCorrection;
+                job.reached = &state.reached;
+                if (!job.Run())
+                    continue;
+                applyCorrection(solvedLocals, binding.middle, middleCorrection);
+            }
+            else
+            {
+                ozz::animation::IKAimJob job;
+                job.joint = &models[binding.start];
+                job.target = toSimd(settings.target);
+                job.pole_vector = toSimd(settings.poleDirection);
+                job.forward = toSimd(definition.forward);
+                job.up = toSimd(definition.up);
+                job.offset = toSimd(definition.offset);
+                job.weight = settings.weight;
+                job.twist_angle = settings.twist;
+                job.joint_correction = &startCorrection;
+                job.reached = &state.reached;
+                if (!job.Run())
+                    continue;
+            }
+            applyCorrection(solvedLocals, binding.start, startCorrection);
+            updateIKModels(binding.start);
+        }
+        updateSkinningMatrices();
+    }
+
+    void SkeletonAnimator::updateSkinningMatrices()
+    {
         const vke_render::Mesh &mesh = *(renderUnit->mesh);
         for (int i = 0; i < skinningMatrices.size(); ++i)
         {

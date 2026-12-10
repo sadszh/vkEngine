@@ -2,8 +2,9 @@
 #define ANIMATION_H
 
 #include <common.hpp>
-#include <animation_events.hpp>
-#include <skeleton_socket.hpp>
+#include <animation/animation_events.hpp>
+#include <animation/skeleton_socket.hpp>
+#include <animation/skeleton_ik.hpp>
 #include <cmath>
 #include <string_view>
 #include <glm/gtc/quaternion.hpp>
@@ -20,6 +21,7 @@ namespace vke_common
         vke_common::AssetHandle handle;
         ozz::animation::Skeleton skeleton;
         std::vector<SkeletonSocket> sockets;
+        std::vector<SkeletonIKBinding> ik;
 
         int FindSocket(std::string_view name) const
         {

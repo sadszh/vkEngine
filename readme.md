@@ -145,7 +145,7 @@ Or launch the editor with your project's config:
   - [x] root motion
   - [x] animation events
   - [x] socket
-  - [ ] IK
+  - [x] IK
 - **Scripting**:
   - [x] CoreCLR integration
   - [x] script lifecycle
