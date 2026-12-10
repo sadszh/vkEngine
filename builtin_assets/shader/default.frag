@@ -11,6 +11,7 @@ layout(location = 0) out vec4 outBaseColor;     // GBuffer0
 layout(location = 1) out vec4 outNormal;   // GBuffer1
 layout(location = 2) out vec4 outMetalRough;    // GBuffer2
 layout(location = 3) out vec4 outMotion;
+layout(location = 4) out vec4 outEmissive;
 
 layout(set = 1, binding = 0) uniform sampler2D uBaseColorTex;
 
@@ -19,4 +20,5 @@ void main() {
     outNormal = vec4(normalize(vNormal) * 0.5 + 0.5, 0);
     outMetalRough = vec4(0.0);
     outMotion = EncodeGBufferMotion(vCurrentClip, vPreviousClip);
+    outEmissive = vec4(vec3(0.0), 1.0);
 }

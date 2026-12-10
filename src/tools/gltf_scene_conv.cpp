@@ -590,6 +590,7 @@ layout(location = 0) out vec4 outBaseColor;
 layout(location = 1) out vec4 outNormal;
 layout(location = 2) out vec4 outMetalRough;
 layout(location = 3) out vec4 outMotion;
+layout(location = 4) out vec4 outEmissive;
 )";
         if (baseTexture)
             source += "layout(set = 1, binding = " + std::to_string(baseBinding) +
@@ -644,6 +645,7 @@ layout(location = 3) out vec4 outMotion;
     outNormal = vec4(normal * 0.5 + 0.5, 0.0);
     outMetalRough = vec4(clamp(metallic, 0.0, 1.0), clamp(roughness, 0.04, 1.0), 0.0, 0.0);
     outMotion = EncodeGBufferMotion(vCurrentClip, vPreviousClip);
+    outEmissive = vec4(constants.emissiveAlpha.rgb, 1.0);
 }
 )";
         return source;

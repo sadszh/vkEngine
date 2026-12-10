@@ -2,6 +2,7 @@
 #define GBUFFER_PASS_H
 
 #include <render/gbuffer.hpp>
+#include <render/hdr_color.hpp>
 #include <render/camera.hpp>
 #include <render/renderinfo.hpp>
 #include <render/subpass.hpp>
@@ -12,8 +13,9 @@ namespace vke_render
     class GBufferPass : public RenderPassBase
     {
     public:
-        GBufferPass(RenderContext *ctx, VkDescriptorSet *globalDescriptorSets, const CameraInfo *cameraInfo)
-            : RenderPassBase(GBUFFER_PASS, ctx, globalDescriptorSets), cameraInfo(cameraInfo) {}
+        GBufferPass(RenderContext *ctx, VkDescriptorSet *globalDescriptorSets, const CameraInfo *cameraInfo,
+                    HDRColorManager *hdrColorManager)
+            : RenderPassBase(GBUFFER_PASS, ctx, globalDescriptorSets), cameraInfo(cameraInfo), hdrColorManager(hdrColorManager) {}
 
         void Init(int subpassID,
                   FrameGraph &frameGraph,
@@ -75,6 +77,8 @@ namespace vke_render
 
     private:
         const CameraInfo *cameraInfo;
+        HDRColorManager *hdrColorManager;
+        uint32_t hdrColorImageIndex;
         std::map<Material *, std::unique_ptr<RenderInfo>> renderInfoMap;
         GBuffer *gbuffer;
         vke_ds::id32_t gbufferTaskNodeID;

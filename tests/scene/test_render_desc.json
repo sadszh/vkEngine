@@ -28,7 +28,8 @@
     "pushConstantInfos": [
       { "name": "baseColor", "offset": 80, "component_cnt": 4, "component_type": "float", "data": [0.8, 0.08, 0.04, 1.0] },
       { "name": "metallic", "offset": 96, "component_cnt": 1, "component_type": "float", "data": [0.9] },
-      { "name": "roughness", "offset": 100, "component_cnt": 1, "component_type": "float", "data": [0.18] }
+      { "name": "roughness", "offset": 100, "component_cnt": 1, "component_type": "float", "data": [0.18] },
+      { "name": "emissive", "offset": 112, "component_cnt": 4, "component_type": "float", "data": [0.0, 0.0, 0.0, 0.0] }
     ]
   },
   {
@@ -42,7 +43,8 @@
     "pushConstantInfos": [
       { "name": "baseColor", "offset": 80, "component_cnt": 4, "component_type": "float", "data": [0.04, 0.2, 0.85, 1.0] },
       { "name": "metallic", "offset": 96, "component_cnt": 1, "component_type": "float", "data": [0.05] },
-      { "name": "roughness", "offset": 100, "component_cnt": 1, "component_type": "float", "data": [0.82] }
+      { "name": "roughness", "offset": 100, "component_cnt": 1, "component_type": "float", "data": [0.82] },
+      { "name": "emissive", "offset": 112, "component_cnt": 4, "component_type": "float", "data": [0.0, 0.0, 0.0, 0.0] }
     ]
   },
   {
@@ -56,7 +58,8 @@
     "pushConstantInfos": [
       { "name": "baseColor", "offset": 80, "component_cnt": 4, "component_type": "float", "data": [1.0, 0.55, 0.08, 1.0] },
       { "name": "metallic", "offset": 96, "component_cnt": 1, "component_type": "float", "data": [1.0] },
-      { "name": "roughness", "offset": 100, "component_cnt": 1, "component_type": "float", "data": [0.32] }
+      { "name": "roughness", "offset": 100, "component_cnt": 1, "component_type": "float", "data": [0.32] },
+      { "name": "emissive", "offset": 112, "component_cnt": 4, "component_type": "float", "data": [0.0, 0.0, 0.0, 0.0] }
     ]
   },
   {
@@ -70,7 +73,8 @@
     "pushConstantInfos": [
       { "name": "baseColor", "offset": 80, "component_cnt": 4, "component_type": "float", "data": [0.06, 0.65, 0.2, 1.0] },
       { "name": "metallic", "offset": 96, "component_cnt": 1, "component_type": "float", "data": [0.0] },
-      { "name": "roughness", "offset": 100, "component_cnt": 1, "component_type": "float", "data": [0.58] }
+      { "name": "roughness", "offset": 100, "component_cnt": 1, "component_type": "float", "data": [0.58] },
+      { "name": "emissive", "offset": 112, "component_cnt": 4, "component_type": "float", "data": [0.0, 0.0, 0.0, 0.0] }
     ]
   },
   {
@@ -112,6 +116,21 @@
     "pushConstantInfos": [
       { "name": "tint", "offset": 64, "component_cnt": 4, "component_type": "float", "data": [1.0, 1.0, 1.0, 0.95] },
       { "name": "surface", "offset": 80, "component_cnt": 4, "component_type": "float", "data": [0.0, 0.32, 1.0, 0.0] }
+    ]
+  },
+  {
+    "type": 4,
+    "id": 1030,
+    "name": "OrangeEmissiveMaterial",
+    "path": "",
+    "shader": 1024,
+    "textures": [],
+    "bindingInfos": [],
+    "pushConstantInfos": [
+      { "name": "baseColor", "offset": 80, "component_cnt": 4, "component_type": "float", "data": [0.3, 0.08, 0.01, 1.0] },
+      { "name": "metallic", "offset": 96, "component_cnt": 1, "component_type": "float", "data": [0.0] },
+      { "name": "roughness", "offset": 100, "component_cnt": 1, "component_type": "float", "data": [0.4] },
+      { "name": "emissive", "offset": 112, "component_cnt": 4, "component_type": "float", "data": [1.0, 0.25, 0.025, 20.0] }
     ]
   },
   {

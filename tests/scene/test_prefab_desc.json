@@ -35,7 +35,8 @@
         "component_cnt": 1,
         "component_type": "float",
         "data": [0.35]
-      }
+      },
+      { "name": "emissive", "offset": 112, "component_cnt": 4, "component_type": "float", "data": [0.0, 0.0, 0.0, 0.0] }
     ]
   },
   {
@@ -67,7 +68,8 @@
         "component_cnt": 1,
         "component_type": "float",
         "data": [0.8]
-      }
+      },
+      { "name": "emissive", "offset": 112, "component_cnt": 4, "component_type": "float", "data": [0.0, 0.0, 0.0, 0.0] }
     ]
   },
   {

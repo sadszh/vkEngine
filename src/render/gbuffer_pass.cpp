@@ -1,4 +1,6 @@
 #include <render/gbuffer_pass.hpp>
+#include <algorithm>
+#include <array>
 
 namespace vke_render
 {
@@ -17,6 +19,14 @@ namespace vke_render
                                                      std::bind(&GBufferPass::Render, this,
                                                                std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5));
         frameGraph.AddTransientReadyCallback(std::bind(&GBufferPass::onTransientResourcesReady, this, std::placeholders::_1, std::placeholders::_2));
+        hdrColorImageIndex = hdrColorManager->GetLatestImageIndex();
+        auto hdrColorNodeID = frameGraph.AllocResourceNode("gbufferEmissiveHDRColor", hdrColorManager->GetResourceID(hdrColorImageIndex));
+        frameGraph.AddTaskNodeResourceRef(gbufferTaskNodeID, 0, hdrColorNodeID,
+                                          VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
+                                          VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT,
+                                          VK_ATTACHMENT_LOAD_OP_CLEAR, VK_ATTACHMENT_STORE_OP_STORE,
+                                          VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
+        hdrColorManager->UpdateResourceNode(hdrColorImageIndex, hdrColorNodeID);
         for (int i = 0; i < GBUFFER_CNT; i++)
             frameGraph.AddTaskNodeResourceRef(gbufferTaskNodeID, 0, gbuffer->GetResourceNodeID(i),
                                               VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
@@ -51,8 +61,11 @@ namespace vke_render
         VkPipelineRenderingCreateInfo pipelineRenderingCreateInfo{};
         pipelineRenderingCreateInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_RENDERING_CREATE_INFO;
         pipelineRenderingCreateInfo.pNext = nullptr;
-        pipelineRenderingCreateInfo.colorAttachmentCount = GBUFFER_CNT;
-        pipelineRenderingCreateInfo.pColorAttachmentFormats = gbufferFormats;
+        std::array<VkFormat, GBUFFER_CNT + 1> colorFormats;
+        std::copy_n(gbufferFormats, GBUFFER_CNT, colorFormats.begin());
+        colorFormats[GBUFFER_CNT] = HDRColorManager::HDR_COLOR_FORMAT;
+        pipelineRenderingCreateInfo.colorAttachmentCount = static_cast<uint32_t>(colorFormats.size());
+        pipelineRenderingCreateInfo.pColorAttachmentFormats = colorFormats.data();
         pipelineRenderingCreateInfo.depthAttachmentFormat = context->depthFormat;
 
         VkPipelineDepthStencilStateCreateInfo depthStencil{};
@@ -77,7 +90,7 @@ namespace vke_render
     void GBufferPass::Render(TaskNode &node, FrameGraph &frameGraph, VkCommandBuffer commandBuffer, uint32_t currentFrame, uint32_t imageIndex)
     {
         preparePreviousModelBuffer(currentFrame);
-        VkRenderingAttachmentInfo colorAttachmentInfos[GBUFFER_CNT] = {};
+        VkRenderingAttachmentInfo colorAttachmentInfos[GBUFFER_CNT + 1] = {};
 
         for (int i = 0; i < GBUFFER_CNT; ++i)
         {
@@ -91,6 +104,14 @@ namespace vke_render
             colorAttachmentInfo.clearValue.color = {{0.0f, 0.0f, 0.0f, i == GBUFFER_MOTION ? 0.0f : 1.0f}};
             colorAttachmentInfo.resolveMode = VK_RESOLVE_MODE_NONE;
         }
+
+        auto &hdrAttachment = colorAttachmentInfos[GBUFFER_CNT];
+        hdrAttachment.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
+        hdrAttachment.imageView = hdrColorManager->GetImageView(hdrColorImageIndex, currentFrame);
+        hdrAttachment.imageLayout = VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+        hdrAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
+        hdrAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+        hdrAttachment.clearValue.color = {{0.0f, 0.0f, 0.0f, 1.0f}};
 
         VkRenderingAttachmentInfo depthAttachmentInfo{};
         depthAttachmentInfo.sType = VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO;
@@ -107,7 +128,7 @@ namespace vke_render
         renderingInfo.pNext = nullptr;
         renderingInfo.renderArea = {{0, 0}, {context->width, context->height}};
         renderingInfo.layerCount = 1;
-        renderingInfo.colorAttachmentCount = GBUFFER_CNT;
+        renderingInfo.colorAttachmentCount = GBUFFER_CNT + 1;
         renderingInfo.pColorAttachments = colorAttachmentInfos;
         renderingInfo.pDepthAttachment = &depthAttachmentInfo;
 

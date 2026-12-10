@@ -96,7 +96,7 @@ namespace vke_render
                 case GBUFFER_PASS:
                 {
                     std::unique_ptr<GBufferPass> gbufferPass = std::make_unique<GBufferPass>(ctx, instance->globalDescriptorSets[GLOBAL_DESCRIPTOR_SET_NO_LIGHT],
-                                                                                             &instance->renderCameraInfo);
+                                                                                             &instance->renderCameraInfo, instance->hdrColorManager.get());
                     gbufferPass->Init(i, *(instance->frameGraph), instance->blackboard, instance->currentResourceNodeID);
                     instance->subPassMap[GBUFFER_PASS] = instance->subPasses.size();
                     instance->subPasses.push_back(std::move(gbufferPass));

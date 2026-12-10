@@ -103,7 +103,11 @@ https://github.com/KhronosGroup/Vulkan-ValidationLayers/issues/7193#issuecomment
 
 `scene_depth.glsl` 使用点采样和当前相机的 `invProjection` 恢复正的视空间线性深度，背景返回 `0`。启用 TAA 时，该矩阵包含与当前深度一致的投影抖动。延迟光照、SSAO、decal、大气和 TAA 共用此读取约定；TAA 历史中的深度仍使用对数编码。
 
-GBuffer 材质 fragment shader 的输出 location 为：`0` 底色和遮蔽、`1` 视空间法线、`2` 金属度和粗糙度、`3` 运动信息。自定义材质及导入生成的 shader 必须符合此布局并重新编译。
+GBuffer 材质 fragment shader 的输出 location 为：`0` 底色和遮蔽、`1` 视空间法线、`2` 金属度和粗糙度、`3` 运动信息、`4` 线性 HDR 自发光颜色。自定义材质及导入生成的 shader 必须符合此布局并重新编译；无自发光的材质也必须在 location `4` 输出 RGB 零值，以正确覆盖被遮挡表面的自发光。
+
+GBuffer pass 将 `HDRColorManager` 管理的当前 HDR color 作为第五个颜色附件，清除为 `(0, 0, 0, 1)`，随深度测试覆盖写入自发光 RGB 和 alpha `1`。延迟光照通过 Frame Graph 接入该 HDR 资源节点，以 `LOAD` 保留颜色并声明颜色附件读写访问，使用 RGB 加法混合叠加直接光照和间接光照，保持 alpha。自发光不受材质 AO、SSAO 或表面光照阴影衰减；合成后的 HDR 颜色继续参与大气、透明物体和后处理，亮部可产生 Bloom。
+
+`test_render` 中的 `OrangeEmissiveMaterial` 使用 `emissive` 常量的 RGB 表示线性颜色、A 表示强度，默认强度为 `20`。
 
 ## TODO
 

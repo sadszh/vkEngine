@@ -10,6 +10,7 @@ layout(push_constant) uniform PushConstants {
     layout(offset = 80) vec4 baseColor;
     layout(offset = 96) float metallic;
     layout(offset = 100) float roughness;
+    layout(offset = 112) vec4 emissive; // Linear RGB color and intensity.
 };
 
 layout(location = 0) in vec3 inPosition;
