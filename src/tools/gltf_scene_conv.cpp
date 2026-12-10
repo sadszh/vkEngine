@@ -499,11 +499,13 @@ layout(location = 2) out mat3 vTBN;
         source += R"(
 void main() {
     vec4 viewPos = CameraInfo.view * constants.model * vec4(inPosition, 1.0);
-    mat3 normalMatrix = transpose(inverse(mat3(CameraInfo.view * constants.model)));
+    mat3 mvMat = mat3(CameraInfo.view * constants.model);
+    mat3 normalMatrix = transpose(inverse(mvMat));
     vec3 N = normalize(normalMatrix * inNormal);
-    vec3 T = normalize(normalMatrix * inTangent.xyz);
+    vec3 T = normalize(mvMat * inTangent.xyz);
     T = normalize(T - N * dot(N, T));
-    vec3 B = normalize(cross(N, T) * inTangent.w);
+    float handedness = inTangent.w * sign(determinant(mvMat));
+    vec3 B = normalize(cross(N, T)) * handedness;
     vTexCoord = inTexCoord;
     vTBN = mat3(T, B, N);
     gl_Position = CameraInfo.projection * viewPos;

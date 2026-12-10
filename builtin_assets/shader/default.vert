@@ -23,7 +23,7 @@ void main() {
     mat4 mvMat = CameraInfo.view * model;
     vec4 viewPos = mvMat * vec4(inPosition, 1.0);
 
-    vNormal = normalize(mat3(mvMat) * inNormal);
+    vNormal = normalize(transpose(inverse(mat3(mvMat))) * inNormal);
     vTexCoord = inTexCoord;
 
     gl_Position = CameraInfo.projection * viewPos;

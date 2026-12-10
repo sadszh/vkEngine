@@ -27,8 +27,10 @@ void main() {
 
     mat3 mvMat = mat3(CameraInfo.view * model);
     vec3 T = normalize(mvMat * inTangent.xyz);
-    vec3 N = normalize(mvMat * inNormal);
-    vec3 B = normalize(cross(N, T) * inTangent.w);
+    vec3 N = normalize(transpose(inverse(mvMat)) * inNormal);
+    T = normalize(T - N * dot(N, T));
+    float handedness = inTangent.w * sign(determinant(mvMat));
+    vec3 B = normalize(cross(N, T)) * handedness;
     vTBN = mat3(T, B, N);
 
     gl_Position = CameraInfo.projection * viewPos;

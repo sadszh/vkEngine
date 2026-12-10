@@ -34,12 +34,12 @@ void main() {
         + inWeights.w * JointBlock.joints[inJointIDs.w];
 
     vec4 skinnedPos = skinMat * vec4(inPosition, 1.0);
-    vec3 skinnedNormal = mat3(skinMat) * inNormal;
 
     mat4 mvMat = CameraInfo.view * model;
     vec4 viewPos = mvMat * skinnedPos;
     
-    vNormal = normalize(mat3(mvMat) * skinnedNormal);
+    mat3 linearTransform = mat3(mvMat) * mat3(skinMat);
+    vNormal = normalize(transpose(inverse(linearTransform)) * inNormal);
     vTexCoord = inTexCoord;
 
     gl_Position = CameraInfo.projection * viewPos;
