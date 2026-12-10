@@ -4,7 +4,7 @@
 #extension GL_GOOGLE_include_directive : enable
 #extension GL_EXT_scalar_block_layout : enable
 
-#include "camera.glsl"
+#include "scene_depth.glsl"
 #define ATMOSPHERE_NO_SKYVIEW_DESCRIPTORS
 #include "atmosphere.glsl"
 
@@ -17,7 +17,7 @@ layout(location = 0) in vec2 vTexCoord;
 layout(location = 0) out vec4 outColor;
 
 layout(set = 1, binding = 5) uniform sampler2D hdrColor;
-layout(set = 1, binding = 6) uniform sampler2D linearDepth;
+layout(set = 1, binding = 6) uniform sampler2D sceneDepth;
 
 void IntegrateAerialPerspective(vec3 eyePos, vec3 viewDir, vec3 lightDir, float sceneDistance,
                                 out vec3 transmittance, out vec3 inScattering)
@@ -71,7 +71,7 @@ void IntegrateAerialPerspective(vec3 eyePos, vec3 viewDir, vec3 lightDir, float 
 void main()
 {
     vec3 sceneColor = texture(hdrColor, vTexCoord).rgb;
-    float depth = texture(linearDepth, vTexCoord).r;
+    float depth = SampleLinearSceneDepth(sceneDepth, vTexCoord);
     if (depth <= 0.0 || depth >= CameraInfo.far)
     {
         outColor = vec4(sceneColor, 1.0);

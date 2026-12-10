@@ -8,10 +8,8 @@ namespace vke_editor
 {
     EditorRenderer *EditorRenderer::instance = nullptr;
 
-    static void CheckImGuiVkResult(VkResult result)
-    {
-        VKE_VK_CHECK(result, "ImGui Vulkan backend call failed!")
-    }
+    static void CheckImGuiVkResult(VkResult result){
+        VKE_VK_CHECK(result, "ImGui Vulkan backend call failed!")}
 
     EditorRenderer *EditorRenderer::Init(GLFWwindow *window,
                                          vke_render::RenderContext *ctx,
@@ -211,7 +209,7 @@ namespace vke_editor
 
             vke_render::VulkanResourceManager::CreateImage(
                 width, height, env->depthFormat,
-                VK_IMAGE_TILING_OPTIMAL, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, 1,
+                VK_IMAGE_TILING_OPTIMAL, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, 1,
                 VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT,
                 &sceneDepthImages[i], &sceneDepthImageVmaAllocations[i], nullptr);
             sceneDepthImageViews[i] = vke_render::VulkanResourceManager::CreateImageView(
@@ -334,7 +332,6 @@ namespace vke_editor
         ImGui_ImplVulkan_NewFrame();
         ImGui_ImplGlfw_NewFrame();
         ImGui::NewFrame();
-
     }
 
     void EditorRenderer::render(const glm::mat4 &viewProj, std::span<const glm::vec3> lines, std::span<const GizmoBatch> batches)

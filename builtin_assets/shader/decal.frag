@@ -1,11 +1,11 @@
 #version 450
 #extension GL_GOOGLE_include_directive : enable
-#include "camera.glsl"
+#include "scene_depth.glsl"
 
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 0) out vec4 outBaseColor;
 layout(location = 1) out vec4 outMetalRough;
-layout(set = 1, binding = 0) uniform sampler2D linearDepthTexture;
+layout(set = 1, binding = 0) uniform sampler2D sceneDepth;
 layout(set = 2, binding = 0) uniform sampler2D baseColorTexture;
 layout(set = 2, binding = 1) uniform sampler2D metalRoughTexture;
 layout(push_constant) uniform DecalConstants {
@@ -17,7 +17,7 @@ layout(push_constant) uniform DecalConstants {
 
 vec3 decalPosition(ivec2 pixel, float depth)
 {
-    vec2 uv = (vec2(pixel) + 0.5) / vec2(textureSize(linearDepthTexture, 0));
+    vec2 uv = (vec2(pixel) + 0.5) / vec2(textureSize(sceneDepth, 0));
     vec4 ray = CameraInfo.invProjection * vec4(uv * 2.0 - 1.0, 1.0, 1.0);
     vec3 viewRay = ray.xyz / ray.w;
     vec3 viewPos = viewRay * (depth / -viewRay.z);
@@ -26,11 +26,11 @@ vec3 decalPosition(ivec2 pixel, float depth)
 
 vec2 uvGradient(ivec2 pixel, ivec2 axis, float depth, vec3 position)
 {
-    ivec2 last = textureSize(linearDepthTexture, 0) - 1;
+    ivec2 last = textureSize(sceneDepth, 0) - 1;
     ivec2 before = clamp(pixel - axis, ivec2(0), last);
     ivec2 after = clamp(pixel + axis, ivec2(0), last);
-    float a = texelFetch(linearDepthTexture, before, 0).r;
-    float b = texelFetch(linearDepthTexture, after, 0).r;
+    float a = LoadLinearSceneDepth(sceneDepth, before);
+    float b = LoadLinearSceneDepth(sceneDepth, after);
     return abs(depth - a) < abs(depth - b)
         ? position.xy - decalPosition(before, a).xy
         : decalPosition(after, b).xy - position.xy;
@@ -39,7 +39,7 @@ vec2 uvGradient(ivec2 pixel, ivec2 axis, float depth, vec3 position)
 void main()
 {
     ivec2 pixel = ivec2(gl_FragCoord.xy);
-    float depth = texelFetch(linearDepthTexture, pixel, 0).r;
+    float depth = LoadLinearSceneDepth(sceneDepth, pixel);
     if (depth <= 0.0)
         discard;
     vec3 position = decalPosition(pixel, depth);

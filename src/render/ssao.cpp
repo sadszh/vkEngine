@@ -34,7 +34,7 @@ namespace vke_render
                                           VK_ATTACHMENT_LOAD_OP_LOAD, VK_ATTACHMENT_STORE_OP_DONT_CARE,
                                           VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 
-        frameGraph.AddTaskNodeResourceRef(ssaoTaskNodeID, gbuffer->GetResourceNodeID(3), 0,
+        frameGraph.AddTaskNodeResourceRef(ssaoTaskNodeID, currentResourceNodeID.at(blackboard.at("depthAttachment")), 0,
                                           VK_ACCESS_SHADER_READ_BIT,
                                           VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
                                           VK_ATTACHMENT_LOAD_OP_LOAD, VK_ATTACHMENT_STORE_OP_DONT_CARE,
@@ -58,7 +58,7 @@ namespace vke_render
                                           VK_ATTACHMENT_LOAD_OP_LOAD, VK_ATTACHMENT_STORE_OP_DONT_CARE,
                                           VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
 
-        frameGraph.AddTaskNodeResourceRef(ssaoBlurTaskNodeID, gbuffer->GetResourceNodeID(3), 0,
+        frameGraph.AddTaskNodeResourceRef(ssaoBlurTaskNodeID, currentResourceNodeID.at(blackboard.at("depthAttachment")), 0,
                                           VK_ACCESS_SHADER_READ_BIT,
                                           VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
                                           VK_ATTACHMENT_LOAD_OP_LOAD, VK_ATTACHMENT_STORE_OP_DONT_CARE,
@@ -181,7 +181,7 @@ namespace vke_render
 
         VkDescriptorImageInfo imageInfos[2] = {
             {gbuffer->sampler, gbuffer->imageViews[1][currentFrame], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
-            {gbuffer->sampler, gbuffer->imageViews[3][currentFrame], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL}};
+            getDepthDescriptor(currentFrame)};
 
         VkWriteDescriptorSet descriptorWrites[2];
         ConstructDescriptorSetWrite(descriptorWrites[0], ssaoDescriptorSets[currentFrame], 0,
@@ -198,7 +198,7 @@ namespace vke_render
         VkDescriptorImageInfo imageInfos[3] = {
             {sampler, rawImageViews[currentFrame], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
             {gbuffer->sampler, gbuffer->imageViews[1][currentFrame], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
-            {gbuffer->sampler, gbuffer->imageViews[3][currentFrame], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL}};
+            getDepthDescriptor(currentFrame)};
 
         VkWriteDescriptorSet descriptorWrites[3];
         ConstructDescriptorSetWrite(descriptorWrites[0], ssaoBlurDescriptorSets[currentFrame], 0,

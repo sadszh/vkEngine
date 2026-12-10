@@ -107,7 +107,7 @@ namespace vke_render
                                                   std::bind(&TAAPass::storeHistory, this, std::placeholders::_2,
                                                             std::placeholders::_3, std::placeholders::_4));
         for (auto input : {hdrColorManager->GetResourceNodeID(inputImageIndex),
-                           currentResourceNodeID.at(GBuffer::GetInstance()->GetResourceID(3)), currentResourceNodeID.at(GBuffer::GetInstance()->GetResourceID(GBUFFER_MOTION)), historyIn})
+                           currentResourceNodeID.at(blackboard.at("depthAttachment")), currentResourceNodeID.at(GBuffer::GetInstance()->GetResourceID(GBUFFER_MOTION)), historyIn})
             frameGraph.AddTaskNodeResourceRef(resolveTask, input, 0, VK_ACCESS_SHADER_READ_BIT,
                                               VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT, VK_ATTACHMENT_LOAD_OP_LOAD, VK_ATTACHMENT_STORE_OP_DONT_CARE, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         frameGraph.AddTaskNodeResourceRef(resolveTask, 0, colorOut, VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT,
@@ -139,7 +139,7 @@ namespace vke_render
     {
         VkDescriptorImageInfo images[] = {
             {hdrColorManager->sampler, hdrColorManager->GetImageView(inputImageIndex, currentFrame), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
-            {pointSampler, GBuffer::GetInstance()->imageViews[3][currentFrame], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
+            getDepthDescriptor(currentFrame),
             {pointSampler, GBuffer::GetInstance()->imageViews[GBUFFER_MOTION][currentFrame], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
             {pointSampler, historyView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL}};
         VkWriteDescriptorSet writes[4]{};

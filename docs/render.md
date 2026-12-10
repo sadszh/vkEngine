@@ -95,10 +95,15 @@ https://github.com/KhronosGroup/Vulkan-ValidationLayers/issues/7193#issuecomment
 |名称|格式|内容|备注|
 |-|-|-|-|
 |GBuffer0|R8G8B8A8_UNorm|BaseColor(rgb) + Occlusion(a)||
-|GBuffer1|A2B10G10R10_UNormPack32|WorldNormal(rgb10-bit) + MaterialFlags(a)||
+|GBuffer1|A2R10G10B10_UNormPack32|ViewNormal(rgb10-bit) + 预留标记(a)||
 |GBuffer2|R8G8B8A8_UNorm|Metallic(r) + Roughness(g)||
-|GBuffer3|R32_SFLOAT|线性深度|用作计算view space位置，另有单独的深度缓冲做深度测试|
-|GBuffer4|R16G16B16A16_SFLOAT|运动信息|xy 为历史 UV 与当前抖动 UV 的差，z 为 `log2(1 + previousClip.w)`，w 为有效标记|
+|GBuffer3|R16G16B16A16_SFLOAT|运动信息|xy 为历史 UV 与当前抖动 UV 的差，z 为 `log2(1 + previousClip.w)`，w 为有效标记|
+
+主深度附件同时用于深度测试和 shader 采样，创建时包含 `VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT`。深度采用 Vulkan 的 `[0, 1]` 范围、`LESS` 测试和清除值 `1`。读取方通过 Frame Graph 声明 shader 读取及相应布局转换。
+
+`scene_depth.glsl` 使用点采样和当前相机的 `invProjection` 恢复正的视空间线性深度，背景返回 `0`。启用 TAA 时，该矩阵包含与当前深度一致的投影抖动。延迟光照、SSAO、decal、大气和 TAA 共用此读取约定；TAA 历史中的深度仍使用对数编码。
+
+GBuffer 材质 fragment shader 的输出 location 为：`0` 底色和遮蔽、`1` 视空间法线、`2` 金属度和粗糙度、`3` 运动信息。自定义材质及导入生成的 shader 必须符合此布局并重新编译。
 
 ## TODO
 

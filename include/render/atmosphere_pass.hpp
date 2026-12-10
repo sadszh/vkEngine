@@ -1,7 +1,6 @@
 #ifndef ATMOSPHERE_PASS_H
 #define ATMOSPHERE_PASS_H
 
-#include <render/gbuffer.hpp>
 #include <render/hdr_color.hpp>
 #include <render/pipeline.hpp>
 #include <render/skybox.hpp>
@@ -27,7 +26,6 @@ namespace vke_render
     private:
         SkyboxManager *skyboxManager;
         HDRColorManager *hdrColorManager;
-        GBuffer *gbuffer;
         std::shared_ptr<ShaderModuleSet> shader;
         std::unique_ptr<GraphicsPipeline> pipeline;
         VkDescriptorSet descriptorSets[MAX_FRAMES_IN_FLIGHT];

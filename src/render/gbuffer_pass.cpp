@@ -12,7 +12,7 @@ namespace vke_render
 
         vke_ds::id32_t depthAttachmentResourceID = blackboard["depthAttachment"];
 
-        vke_ds::id32_t gbufferOutDepthResourceNodeID = frameGraph.AllocResourceNode("gbufferOutDepth", depthAttachmentResourceID);
+        vke_ds::id32_t depthAfterGBufferResourceNodeID = frameGraph.AllocResourceNode("depthAfterGBuffer", depthAttachmentResourceID);
         gbufferTaskNodeID = frameGraph.AllocTaskNode("gbuffer pass", RENDER_TASK,
                                                      std::bind(&GBufferPass::Render, this,
                                                                std::placeholders::_1, std::placeholders::_2, std::placeholders::_3, std::placeholders::_4, std::placeholders::_5));
@@ -24,13 +24,13 @@ namespace vke_render
                                               VK_ATTACHMENT_LOAD_OP_CLEAR, VK_ATTACHMENT_STORE_OP_STORE,
                                               VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
 
-        frameGraph.AddTaskNodeResourceRef(gbufferTaskNodeID, currentResourceNodeID[depthAttachmentResourceID], gbufferOutDepthResourceNodeID,
+        frameGraph.AddTaskNodeResourceRef(gbufferTaskNodeID, currentResourceNodeID[depthAttachmentResourceID], depthAfterGBufferResourceNodeID,
                                           VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT,
                                           VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT,
                                           VK_ATTACHMENT_LOAD_OP_CLEAR, VK_ATTACHMENT_STORE_OP_STORE,
                                           VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL);
 
-        currentResourceNodeID[depthAttachmentResourceID] = gbufferOutDepthResourceNodeID;
+        currentResourceNodeID[depthAttachmentResourceID] = depthAfterGBufferResourceNodeID;
         for (uint32_t i = 0; i < GBUFFER_CNT; ++i)
             currentResourceNodeID[gbuffer->GetResourceID(i)] = gbuffer->GetResourceNodeID(i);
     }

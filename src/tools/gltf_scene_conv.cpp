@@ -489,10 +489,11 @@ layout(location = 0) in vec3 inPosition;
 layout(location = 1) in vec3 inNormal;
 layout(location = 2) in vec4 inTangent;
 layout(location = 3) in vec2 inTexCoord;
-layout(location = 0) out vec3 vViewPos;
 layout(location = 1) out vec2 vTexCoord;
 layout(location = 2) out mat3 vTBN;
 )";
+        if (transparent)
+            source += "layout(location = 0) out vec3 vViewPos;\n";
         if (!transparent)
             source += "layout(location = 5) out vec4 vCurrentClip;\nlayout(location = 6) out vec4 vPreviousClip;\n";
         source += R"(
@@ -503,11 +504,12 @@ void main() {
     vec3 T = normalize(normalMatrix * inTangent.xyz);
     T = normalize(T - N * dot(N, T));
     vec3 B = normalize(cross(N, T) * inTangent.w);
-    vViewPos = viewPos.xyz;
     vTexCoord = inTexCoord;
     vTBN = mat3(T, B, N);
     gl_Position = CameraInfo.projection * viewPos;
 )";
+        if (transparent)
+            source += "    vViewPos = viewPos.xyz;\n";
         if (!transparent)
             source += "    vCurrentClip = gl_Position;\n    vPreviousClip = PreviousGBufferClip(vec4(inPosition, 1.0), constants.previousModelIndex);\n";
         source += "}\n";
@@ -580,7 +582,6 @@ layout(push_constant) uniform PushConstants {
     layout(offset = 96) vec4 materialFactors;
     layout(offset = 112) vec4 emissiveAlpha;
 } constants;
-layout(location = 0) in vec3 vViewPos;
 layout(location = 1) in vec2 vTexCoord;
 layout(location = 2) in mat3 vTBN;
 layout(location = 5) in vec4 vCurrentClip;
@@ -588,8 +589,7 @@ layout(location = 6) in vec4 vPreviousClip;
 layout(location = 0) out vec4 outBaseColor;
 layout(location = 1) out vec4 outNormal;
 layout(location = 2) out vec4 outMetalRough;
-layout(location = 3) out float outLinearDepth;
-layout(location = 4) out vec4 outMotion;
+layout(location = 3) out vec4 outMotion;
 )";
         if (baseTexture)
             source += "layout(set = 1, binding = " + std::to_string(baseBinding) +
@@ -643,7 +643,6 @@ layout(location = 4) out vec4 outMotion;
             source += R"(    outBaseColor = vec4(baseColor.rgb, occlusion);
     outNormal = vec4(normal * 0.5 + 0.5, 0.0);
     outMetalRough = vec4(clamp(metallic, 0.0, 1.0), clamp(roughness, 0.04, 1.0), 0.0, 0.0);
-    outLinearDepth = -vViewPos.z;
     outMotion = EncodeGBufferMotion(vCurrentClip, vPreviousClip);
 }
 )";

@@ -7,11 +7,11 @@
 
 namespace vke_render
 {
-    const uint32_t GBUFFER_SURFACE_CNT = 4;
+    const uint32_t GBUFFER_SURFACE_CNT = 3;
     const uint32_t GBUFFER_MOTION = GBUFFER_SURFACE_CNT;
     const uint32_t GBUFFER_CNT = GBUFFER_SURFACE_CNT + 1;
     const VkFormat gbufferFormats[GBUFFER_CNT] = {VK_FORMAT_R8G8B8A8_UNORM, VK_FORMAT_A2R10G10B10_UNORM_PACK32,
-                                                  VK_FORMAT_R8G8B8A8_UNORM, VK_FORMAT_R32_SFLOAT, VK_FORMAT_R16G16B16A16_SFLOAT};
+                                                  VK_FORMAT_R8G8B8A8_UNORM, VK_FORMAT_R16G16B16A16_SFLOAT};
 
     class GBuffer
     {

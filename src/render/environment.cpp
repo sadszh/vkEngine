@@ -534,7 +534,7 @@ namespace vke_render
         return findSupportedFormat(
             {VK_FORMAT_D32_SFLOAT, VK_FORMAT_D32_SFLOAT_S8_UINT, VK_FORMAT_D24_UNORM_S8_UINT},
             VK_IMAGE_TILING_OPTIMAL,
-            VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT);
+            VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT);
     }
 
     void RenderEnvironment::createSwapChain()
@@ -596,7 +596,7 @@ namespace vke_render
 
         for (int i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
             VulkanResourceManager::CreateImage(extent.width, extent.height, depthFormat,
-                                               VK_IMAGE_TILING_OPTIMAL, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT, 1,
+                                               VK_IMAGE_TILING_OPTIMAL, VK_IMAGE_USAGE_DEPTH_STENCIL_ATTACHMENT_BIT | VK_IMAGE_USAGE_SAMPLED_BIT, 1,
                                                VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT, &depthImages[i], &depthImageVmaAllocations[i], nullptr);
 
         VkCommandBuffer tmpCmdBuffer = BeginSingleTimeCommands(commandPool);

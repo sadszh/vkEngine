@@ -74,7 +74,7 @@ namespace vke_render
                                          VK_ATTACHMENT_LOAD_OP_LOAD, VK_ATTACHMENT_STORE_OP_STORE, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL);
             current[resource] = output;
         }
-        graph.AddTaskNodeResourceRef(task, current.at(gbuffer->GetResourceID(3)), 0,
+        graph.AddTaskNodeResourceRef(task, current.at(blackboard.at("depthAttachment")), 0,
                                      VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
                                      VK_ATTACHMENT_LOAD_OP_LOAD, VK_ATTACHMENT_STORE_OP_DONT_CARE, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         graph.AddTransientReadyCallback(std::bind(&DecalPass::onTransientResourcesReady, this,
@@ -136,10 +136,7 @@ namespace vke_render
 
     void DecalPass::updateDepthDescriptor(uint32_t frame)
     {
-        // GBuffer image views are populated by their resource-ready callback.
-        if (gbuffer->imageViews[3][frame] == VK_NULL_HANDLE)
-            return;
-        VkDescriptorImageInfo image{gbuffer->sampler, gbuffer->imageViews[3][frame], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+        VkDescriptorImageInfo image = getDepthDescriptor(frame);
         VkWriteDescriptorSet write{};
         ConstructDescriptorSetWrite(write, depthDescriptorSets[frame], 0, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &image);
         vkUpdateDescriptorSets(globalLogicalDevice, 1, &write, 0, nullptr);

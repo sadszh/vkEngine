@@ -1,7 +1,7 @@
 #version 450
 #extension GL_ARB_separate_shader_objects : enable
 #extension GL_GOOGLE_include_directive : enable
-#include "camera.glsl"
+#include "scene_depth.glsl"
 #include "light.glsl"
 #include "shadow_sampling.glsl"
 
@@ -17,7 +17,7 @@ layout(push_constant) uniform Constants {
 layout(set = 1, binding = 0) uniform sampler2D gBaseColor;   // BaseColor + Occlusion
 layout(set = 1, binding = 1) uniform sampler2D gNormal;  // Normal
 layout(set = 1, binding = 2) uniform sampler2D gMetalRough;   // Metallic + Roughness
-layout(set = 1, binding = 3) uniform sampler2D gLinearDepth;
+layout(set = 1, binding = 3) uniform sampler2D sceneDepth;
 layout(set = 1, binding = 4) uniform samplerCube skyIrradianceLUT;
 layout(set = 1, binding = 5) uniform samplerCube skySpecularLUT;
 layout(set = 1, binding = 6) uniform sampler2D brdfLUT;
@@ -62,16 +62,16 @@ vec3 ReconstructViewPos(vec2 uv, float depth)
 
 vec3 ReconstructSurfaceNormal(vec3 viewPos)
 {
-    ivec2 size = textureSize(gLinearDepth, 0);
+    ivec2 size = textureSize(sceneDepth, 0);
     ivec2 pixel = ivec2(gl_FragCoord.xy);
     ivec2 left = max(pixel - ivec2(1, 0), ivec2(0));
     ivec2 right = min(pixel + ivec2(1, 0), size - 1);
     ivec2 up = max(pixel - ivec2(0, 1), ivec2(0));
     ivec2 down = min(pixel + ivec2(0, 1), size - 1);
-    vec3 leftPos = ReconstructViewPos((vec2(left) + 0.5) / vec2(size), texelFetch(gLinearDepth, left, 0).r);
-    vec3 rightPos = ReconstructViewPos((vec2(right) + 0.5) / vec2(size), texelFetch(gLinearDepth, right, 0).r);
-    vec3 upPos = ReconstructViewPos((vec2(up) + 0.5) / vec2(size), texelFetch(gLinearDepth, up, 0).r);
-    vec3 downPos = ReconstructViewPos((vec2(down) + 0.5) / vec2(size), texelFetch(gLinearDepth, down, 0).r);
+    vec3 leftPos = ReconstructViewPos((vec2(left) + 0.5) / vec2(size), LoadLinearSceneDepth(sceneDepth, left));
+    vec3 rightPos = ReconstructViewPos((vec2(right) + 0.5) / vec2(size), LoadLinearSceneDepth(sceneDepth, right));
+    vec3 upPos = ReconstructViewPos((vec2(up) + 0.5) / vec2(size), LoadLinearSceneDepth(sceneDepth, up));
+    vec3 downPos = ReconstructViewPos((vec2(down) + 0.5) / vec2(size), LoadLinearSceneDepth(sceneDepth, down));
     // Choose the closer depth to avoid crossing silhouettes; use inward differences at viewport edges.
     vec3 dx = pixel.x > 0 && (pixel.x == size.x - 1 || abs(leftPos.z - viewPos.z) < abs(rightPos.z - viewPos.z))
         ? viewPos - leftPos : rightPos - viewPos;
@@ -98,7 +98,12 @@ void main()
     vec4 baseColorTex = texture(gBaseColor, vTexCoord);
     vec4 normalTex    = texture(gNormal, vTexCoord);
     vec4 metalRough   = texture(gMetalRough, vTexCoord);
-    float depth = texture(gLinearDepth, vTexCoord).r;
+    float depth = SampleLinearSceneDepth(sceneDepth, vTexCoord);
+    if (depth == 0.0)
+    {
+        outColor = vec4(0.0, 0.0, 0.0, 1.0);
+        return;
+    }
 
     vec3 albedo = baseColorTex.rgb;
     float occlusion = baseColorTex.a;

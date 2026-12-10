@@ -8,7 +8,6 @@ namespace vke_render
         : RenderPassBase(ATMOSPHERE_PASS, ctx, globalDescriptorSets),
           skyboxManager(skyboxManager),
           hdrColorManager(hdrColorManager),
-          gbuffer(GBuffer::GetInstance()),
           taskNodeID(0)
     {
     }
@@ -19,7 +18,6 @@ namespace vke_render
                               ResourceNodeIDMap &currentResourceNodeID)
     {
         RenderPassBase::Init(subpassID, frameGraph, blackboard, currentResourceNodeID);
-        VKE_FATAL_IF(gbuffer == nullptr, "Atmosphere pass requires the gbuffer pass to be initialized first")
         auto shaderResult = vke_common::AssetManager::LoadVertFragShaderUnique(vke_common::BUILTIN_VFSHADER_ATMOSPHERE_ID);
         VKE_FATAL_IF(!shaderResult, "{}", shaderResult.error())
         shader = std::move(*shaderResult);
@@ -51,7 +49,7 @@ namespace vke_render
             VK_ATTACHMENT_LOAD_OP_LOAD, VK_ATTACHMENT_STORE_OP_DONT_CARE,
             VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
         frameGraph.AddTaskNodeResourceRef(
-            taskNodeID, gbuffer->GetResourceNodeID(3), 0,
+            taskNodeID, currentResourceNodeID.at(blackboard.at("depthAttachment")), 0,
             VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
             VK_ATTACHMENT_LOAD_OP_LOAD, VK_ATTACHMENT_STORE_OP_DONT_CARE,
             VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
@@ -146,7 +144,7 @@ namespace vke_render
     {
         VkDescriptorImageInfo imageInfos[2] = {
             {hdrColorManager->sampler, hdrColorManager->GetImageView(inputHDRColorImageIndex, currentFrame), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL},
-            {gbuffer->sampler, gbuffer->imageViews[3][currentFrame], VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL}};
+            getDepthDescriptor(currentFrame)};
         VkWriteDescriptorSet writes[2];
         ConstructDescriptorSetWrite(writes[0], descriptorSets[currentFrame], 5, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &imageInfos[0]);
         ConstructDescriptorSetWrite(writes[1], descriptorSets[currentFrame], 6, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &imageInfos[1]);

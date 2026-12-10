@@ -42,6 +42,11 @@ namespace vke_render
                                               VK_ATTACHMENT_LOAD_OP_LOAD, VK_ATTACHMENT_STORE_OP_DONT_CARE,
                                               VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL);
 
+        frameGraph.AddTaskNodeResourceRef(lightingTaskNodeID, currentResourceNodeID.at(blackboard.at("depthAttachment")), 0,
+                                          VK_ACCESS_SHADER_READ_BIT, VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT,
+                                          VK_ATTACHMENT_LOAD_OP_LOAD, VK_ATTACHMENT_STORE_OP_DONT_CARE,
+                                          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL);
+
         auto shadowMapIt = blackboard.find("directionalShadowMap0");
         if (shadowMapIt != blackboard.end())
             frameGraph.AddTaskNodeResourceRef(lightingTaskNodeID, currentResourceNodeID[shadowMapIt->second], 0,
@@ -103,7 +108,8 @@ namespace vke_render
 
     void DeferredLightingPass::updateDescriptorSet(uint32_t currentFrame)
     {
-        const uint32_t extraTextureCnt = 4;
+        const uint32_t extraTextureCnt = 5;
+        const uint32_t environmentBinding = GBUFFER_SURFACE_CNT + 1;
         VkWriteDescriptorSet descriptorWrites[GBUFFER_SURFACE_CNT + extraTextureCnt];
         VkDescriptorImageInfo imageInfos[GBUFFER_SURFACE_CNT + extraTextureCnt];
 
@@ -113,22 +119,27 @@ namespace vke_render
             vke_render::ConstructDescriptorSetWrite(descriptorWrites[i], lightingDescriptorSets[currentFrame], i, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[i]));
         }
 
+        imageInfos[GBUFFER_SURFACE_CNT] = getDepthDescriptor(currentFrame);
+        ConstructDescriptorSetWrite(descriptorWrites[GBUFFER_SURFACE_CNT], lightingDescriptorSets[currentFrame],
+                                    GBUFFER_SURFACE_CNT, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER,
+                                    &imageInfos[GBUFFER_SURFACE_CNT]);
+
         CubeMap *skyIrradianceLUT = skyboxManager->GetSkyIrradianceLUT(currentFrame);
         CubeMap *skySpecularLUT = skyboxManager->GetSkySpecularLUT(currentFrame);
 
-        imageInfos[GBUFFER_SURFACE_CNT] = {skyIrradianceLUT->sampler, skyIrradianceLUT->imageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-        vke_render::ConstructDescriptorSetWrite(descriptorWrites[GBUFFER_SURFACE_CNT], lightingDescriptorSets[currentFrame], GBUFFER_SURFACE_CNT, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[GBUFFER_SURFACE_CNT]));
+        imageInfos[environmentBinding] = {skyIrradianceLUT->sampler, skyIrradianceLUT->imageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+        vke_render::ConstructDescriptorSetWrite(descriptorWrites[environmentBinding], lightingDescriptorSets[currentFrame], environmentBinding, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[environmentBinding]));
 
-        imageInfos[GBUFFER_SURFACE_CNT + 1] = {skySpecularLUT->sampler, skySpecularLUT->imageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-        vke_render::ConstructDescriptorSetWrite(descriptorWrites[GBUFFER_SURFACE_CNT + 1], lightingDescriptorSets[currentFrame], GBUFFER_SURFACE_CNT + 1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[GBUFFER_SURFACE_CNT + 1]));
+        imageInfos[environmentBinding + 1] = {skySpecularLUT->sampler, skySpecularLUT->imageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+        vke_render::ConstructDescriptorSetWrite(descriptorWrites[environmentBinding + 1], lightingDescriptorSets[currentFrame], environmentBinding + 1, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[environmentBinding + 1]));
 
-        imageInfos[GBUFFER_SURFACE_CNT + 2] = {brdfLUT->textureSampler, brdfLUT->textureImageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-        vke_render::ConstructDescriptorSetWrite(descriptorWrites[GBUFFER_SURFACE_CNT + 2], lightingDescriptorSets[currentFrame], GBUFFER_SURFACE_CNT + 2, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[GBUFFER_SURFACE_CNT + 2]));
+        imageInfos[environmentBinding + 2] = {brdfLUT->textureSampler, brdfLUT->textureImageView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+        vke_render::ConstructDescriptorSetWrite(descriptorWrites[environmentBinding + 2], lightingDescriptorSets[currentFrame], environmentBinding + 2, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[environmentBinding + 2]));
 
         VkSampler ambientOcclusionSampler = ssaoSampler != VK_NULL_HANDLE ? ssaoSampler : defaultOcclusionTexture->textureSampler;
         VkImageView ambientOcclusionView = ssaoImageViewGetter ? ssaoImageViewGetter(currentFrame) : defaultOcclusionTexture->textureImageView;
-        imageInfos[GBUFFER_SURFACE_CNT + 3] = {ambientOcclusionSampler, ambientOcclusionView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
-        vke_render::ConstructDescriptorSetWrite(descriptorWrites[GBUFFER_SURFACE_CNT + 3], lightingDescriptorSets[currentFrame], GBUFFER_SURFACE_CNT + 3, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[GBUFFER_SURFACE_CNT + 3]));
+        imageInfos[environmentBinding + 3] = {ambientOcclusionSampler, ambientOcclusionView, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL};
+        vke_render::ConstructDescriptorSetWrite(descriptorWrites[environmentBinding + 3], lightingDescriptorSets[currentFrame], environmentBinding + 3, VK_DESCRIPTOR_TYPE_COMBINED_IMAGE_SAMPLER, &(imageInfos[environmentBinding + 3]));
 
         vkUpdateDescriptorSets(globalLogicalDevice, GBUFFER_SURFACE_CNT + extraTextureCnt, descriptorWrites, 0, nullptr);
     }

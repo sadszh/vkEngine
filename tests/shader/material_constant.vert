@@ -18,14 +18,12 @@ layout(location = 2) in vec4 inTangent;
 layout(location = 3) in vec2 inTexCoord;
 
 layout(location = 0) out vec3 vNormal;
-layout(location = 1) out vec3 vViewPos;
 layout(location = 5) out vec4 vCurrentClip;
 layout(location = 6) out vec4 vPreviousClip;
 
 void main() {
     mat4 mvMat = CameraInfo.view * model;
     vec4 viewPos = mvMat * vec4(inPosition, 1.0);
-    vViewPos = viewPos.xyz;
     vNormal = normalize(mat3(mvMat) * inNormal);
     gl_Position = CameraInfo.projection * viewPos;
     vCurrentClip = gl_Position;

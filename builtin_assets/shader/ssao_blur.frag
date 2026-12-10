@@ -2,14 +2,14 @@
 #extension GL_ARB_separate_shader_objects : enable
 #extension GL_GOOGLE_include_directive : enable
 
-#include "camera.glsl"
+#include "scene_depth.glsl"
 
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 0) out float outOcclusion;
 
 layout(set = 1, binding = 0) uniform sampler2D ssaoRaw;
 layout(set = 1, binding = 1) uniform sampler2D gNormal;
-layout(set = 1, binding = 2) uniform sampler2D gLinearDepth;
+layout(set = 1, binding = 2) uniform sampler2D sceneDepth;
 
 layout(push_constant) uniform SSAOConstants {
     float radius;
@@ -35,7 +35,7 @@ float NormalWeight(vec3 centerNormal, vec3 sampleNormal)
 
 void main()
 {
-    float centerDepth = texture(gLinearDepth, vTexCoord).r;
+    float centerDepth = SampleLinearSceneDepth(sceneDepth, vTexCoord);
     if (centerDepth <= 0.0 || centerDepth >= CameraInfo.far)
     {
         outOcclusion = 1.0;
@@ -52,7 +52,7 @@ void main()
         for (int x = -2; x <= 2; ++x)
         {
             vec2 sampleUV = clamp(vTexCoord + vec2(x, y) * texelSize, vec2(0.0), vec2(1.0));
-            float sampleDepth = texture(gLinearDepth, sampleUV).r;
+            float sampleDepth = SampleLinearSceneDepth(sceneDepth, sampleUV);
             vec3 sampleNormal = normalize(texture(gNormal, sampleUV).rgb * 2.0 - 1.0);
             float spatial = exp(-dot(vec2(x, y), vec2(x, y)) * 0.075);
             float weight = spatial * DepthWeight(centerDepth, sampleDepth) * NormalWeight(centerNormal, sampleNormal);

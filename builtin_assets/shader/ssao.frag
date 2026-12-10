@@ -2,13 +2,13 @@
 #extension GL_ARB_separate_shader_objects : enable
 #extension GL_GOOGLE_include_directive : enable
 
-#include "camera.glsl"
+#include "scene_depth.glsl"
 
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 0) out float outOcclusion;
 
 layout(set = 1, binding = 0) uniform sampler2D gNormal;
-layout(set = 1, binding = 1) uniform sampler2D gLinearDepth;
+layout(set = 1, binding = 1) uniform sampler2D sceneDepth;
 
 layout(push_constant) uniform SSAOConstants {
     float radius;
@@ -74,7 +74,7 @@ mat3 BuildTBN(vec3 normal, vec3 randomVec)
 
 void main()
 {
-    float depth = texture(gLinearDepth, vTexCoord).r;
+    float depth = SampleLinearSceneDepth(sceneDepth, vTexCoord);
     if (depth <= 0.0 || depth >= CameraInfo.far)
     {
         outOcclusion = 1.0;
@@ -97,7 +97,7 @@ void main()
         if (any(lessThan(sampleUV, vec2(0.0))) || any(greaterThan(sampleUV, vec2(1.0))))
             continue;
 
-        float sampleDepth = texture(gLinearDepth, sampleUV).r;
+        float sampleDepth = SampleLinearSceneDepth(sceneDepth, sampleUV);
         if (sampleDepth <= 0.0 || sampleDepth >= CameraInfo.far)
             continue;
 

@@ -1,11 +1,11 @@
 #version 450
 #extension GL_GOOGLE_include_directive : enable
-#include "camera.glsl"
+#include "scene_depth.glsl"
 
 layout(location = 0) in vec2 vTexCoord;
 layout(location = 0) out vec4 outColor;
 layout(set = 1, binding = 1) uniform sampler2D currentColor;
-layout(set = 1, binding = 2) uniform sampler2D linearDepth;
+layout(set = 1, binding = 2) uniform sampler2D sceneDepth;
 layout(set = 1, binding = 3) uniform sampler2D motionTexture;
 layout(set = 1, binding = 4) uniform sampler2D historyColor;
 layout(push_constant) uniform TAAConstants {
@@ -31,7 +31,7 @@ void main()
     vec2 currentUV = vTexCoord + constants.jitterUV;
     ivec2 pixel = clamp(ivec2(currentUV * vec2(size)), ivec2(0), size - 1);
     vec3 current = texture(currentColor, currentUV).rgb;
-    float depth = texelFetch(linearDepth, pixel, 0).r;
+    float depth = LoadLinearSceneDepth(sceneDepth, pixel);
 
     // Dilate foreground motion at silhouette edges.
     ivec2 motionPixel = pixel;
@@ -47,7 +47,7 @@ void main()
             maximum = max(maximum, c);
             mean += c;
             secondMoment += c * c;
-            float d = texelFetch(linearDepth, p, 0).r;
+            float d = LoadLinearSceneDepth(sceneDepth, p);
             if (d > 0.0 && d < nearestDepth)
             {
                 nearestDepth = d;
