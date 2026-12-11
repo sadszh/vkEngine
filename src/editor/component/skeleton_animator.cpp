@@ -140,6 +140,8 @@ namespace vke_editor
                         animator.PrepareIK();
                         animator.SolveIK();
                     }
+                    else
+                        VKE_LOG_ERROR("Cannot update IK constraint: {}", result.error())
                 }
                 const bool remove = ImGui::Button("Remove constraint");
                 ImGui::PopID();

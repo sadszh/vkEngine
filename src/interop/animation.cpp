@@ -241,72 +241,78 @@ namespace vke_interop
     {
         vke_component::SkeletonAnimator *animator = getSkeletonAnimator(entity);
         if (animator != nullptr)
-            animator->SetAnimationSpeed(index, speed);
+            if (auto result = animator->SetAnimationSpeed(index, speed); !result)
+                VKE_LOG_ERROR("Cannot set animation speed: {}", result.error())
     }
 
     float VKE_INTEROP_CDECL GetSkeletonAnimatorAnimationSpeed(uint32_t entity, uint32_t index)
     {
         vke_component::SkeletonAnimator *animator = getSkeletonAnimator(entity);
-        return animator == nullptr ? 0.0f : animator->GetAnimationSpeed(index);
+        return animator == nullptr ? 0.0f : animator->GetAnimationSpeed(index).value_or(0.0f);
     }
 
     void VKE_INTEROP_CDECL SetSkeletonAnimatorAnimationTimeRatio(uint32_t entity, uint32_t index, float ratio)
     {
         vke_component::SkeletonAnimator *animator = getSkeletonAnimator(entity);
         if (animator != nullptr)
-            animator->SetAnimationTimeRatio(index, ratio);
+            if (auto result = animator->SetAnimationTimeRatio(index, ratio); !result)
+                VKE_LOG_ERROR("Cannot set animation time ratio: {}", result.error())
     }
 
     float VKE_INTEROP_CDECL GetSkeletonAnimatorAnimationTimeRatio(uint32_t entity, uint32_t index)
     {
         vke_component::SkeletonAnimator *animator = getSkeletonAnimator(entity);
-        return animator == nullptr ? 0.0f : animator->GetAnimationTimeRatio(index);
+        return animator == nullptr ? 0.0f : animator->GetAnimationTimeRatio(index).value_or(0.0f);
     }
 
     void VKE_INTEROP_CDECL SetSkeletonAnimatorAnimationLoop(uint32_t entity, uint32_t index, int32_t loop)
     {
         vke_component::SkeletonAnimator *animator = getSkeletonAnimator(entity);
         if (animator != nullptr)
-            animator->SetAnimationLoop(index, loop != 0);
+            if (auto result = animator->SetAnimationLoop(index, loop != 0); !result)
+                VKE_LOG_ERROR("Cannot set animation loop: {}", result.error())
     }
 
     int32_t VKE_INTEROP_CDECL GetSkeletonAnimatorAnimationLoop(uint32_t entity, uint32_t index)
     {
         vke_component::SkeletonAnimator *animator = getSkeletonAnimator(entity);
-        return animator != nullptr && animator->GetAnimationLoop(index) ? 1 : 0;
+        return animator != nullptr && animator->GetAnimationLoop(index).value_or(false) ? 1 : 0;
     }
 
     void VKE_INTEROP_CDECL SetSkeletonAnimatorAnimationPlaying(uint32_t entity, uint32_t index, int32_t playing)
     {
         vke_component::SkeletonAnimator *animator = getSkeletonAnimator(entity);
         if (animator != nullptr)
-            animator->SetAnimationPlaying(index, playing != 0);
+            if (auto result = animator->SetAnimationPlaying(index, playing != 0); !result)
+                VKE_LOG_ERROR("Cannot set animation playing: {}", result.error())
     }
 
     int32_t VKE_INTEROP_CDECL GetSkeletonAnimatorAnimationPlaying(uint32_t entity, uint32_t index)
     {
         vke_component::SkeletonAnimator *animator = getSkeletonAnimator(entity);
-        return animator != nullptr && animator->GetAnimationPlaying(index) ? 1 : 0;
+        return animator != nullptr && animator->GetAnimationPlaying(index).value_or(false) ? 1 : 0;
     }
 
     void VKE_INTEROP_CDECL SetSkeletonAnimatorAnimationWeight(uint32_t entity, uint32_t index, float weight)
     {
         vke_component::SkeletonAnimator *animator = getSkeletonAnimator(entity);
         if (animator != nullptr)
-            animator->SetAnimationWeight(index, weight);
+            if (auto result = animator->SetAnimationWeight(index, weight); !result)
+                VKE_LOG_ERROR("Cannot set animation weight: {}", result.error())
     }
 
     float VKE_INTEROP_CDECL GetSkeletonAnimatorAnimationWeight(uint32_t entity, uint32_t index)
     {
         vke_component::SkeletonAnimator *animator = getSkeletonAnimator(entity);
-        return animator == nullptr ? 0.0f : animator->GetAnimationWeight(index);
+        return animator == nullptr ? 0.0f : animator->GetAnimationWeight(index).value_or(0.0f);
     }
 
     void VKE_INTEROP_CDECL SetSkeletonAnimatorBlendWeights(uint32_t entity, const float *weights, uint32_t count)
     {
         vke_component::SkeletonAnimator *animator = getSkeletonAnimator(entity);
         if (animator != nullptr)
-            animator->SetBlendWeights(weights, count);
+            if (auto result = animator->SetBlendWeights(weights, count); !result)
+                VKE_LOG_ERROR("Cannot set animation blend weights: {}", result.error())
     }
 
     void VKE_INTEROP_CDECL GetSkeletonAnimatorRootMotionDeltaPosition(uint32_t entity, Vector3<float> *position)

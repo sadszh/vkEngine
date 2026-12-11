@@ -32,6 +32,14 @@ namespace vke_component
         ozz::math::Transpose4x4(unpacked, &rotation.x);
     }
 
+    static float normalizeTimeRatio(float ratio, bool loop)
+    {
+        if (!loop)
+            return glm::clamp(ratio, 0.0f, 1.0f);
+        const float wrapped = ratio - glm::floor(ratio);
+        return wrapped == 1.0f ? 0.0f : wrapped;
+    }
+
     static bool validJointWeight(float weight)
     {
         return std::isfinite(weight) && weight >= 0.0f && weight <= 1.0f;
@@ -220,7 +228,8 @@ namespace vke_component
         layoutInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO;
         layoutInfo.bindingCount = 1;
         layoutInfo.pBindings = &layoutBinding;
-        vkCreateDescriptorSetLayout(vke_render::globalLogicalDevice, &layoutInfo, nullptr, &(descriptorSetInfo.layout));
+        VKE_VK_CHECK(vkCreateDescriptorSetLayout(vke_render::globalLogicalDevice, &layoutInfo, nullptr, &descriptorSetInfo.layout),
+                     "Failed to create skeleton descriptor set layout")
 
         descriptorSets.resize(vke_render::MAX_FRAMES_IN_FLIGHT);
         for (int i = 0; i < vke_render::MAX_FRAMES_IN_FLIGHT; ++i)
@@ -342,6 +351,8 @@ namespace vke_component
         bool loop,
         bool playing)
     {
+        if (!std::isfinite(weight) || !std::isfinite(speed) || !std::isfinite(ratio))
+            return std::unexpected("animation weight, speed and time ratio must be finite");
         if (anim == nullptr)
             return std::unexpected("animation: asset is empty");
         if (auto result = anim->ValidateSkeleton(skeleton->skeleton); !result)
@@ -355,75 +366,102 @@ namespace vke_component
         return static_cast<uint32_t>(animations.size());
     }
 
-    void SkeletonAnimator::SetAnimationSpeed(size_t index, float speed)
-    {
-        if (index < animations.size())
-            animations[index].playbackSpeed = speed;
-    }
-
-    float SkeletonAnimator::GetAnimationSpeed(size_t index) const
-    {
-        return index < animations.size() ? animations[index].playbackSpeed : 0.0f;
-    }
-
-    void SkeletonAnimator::SetAnimationTimeRatio(size_t index, float ratio)
+    vke_common::Result<void> SkeletonAnimator::SetAnimationSpeed(size_t index, float speed)
     {
         if (index >= animations.size())
-            return;
-
-        AnimationState &state = animations[index];
-        state.timeRatio = state.loop ? ratio - glm::floor(ratio) : glm::clamp(ratio, 0.0f, 1.0f);
+            return std::unexpected("animation index out of range");
+        if (!std::isfinite(speed))
+            return std::unexpected("animation speed must be finite");
+        animations[index].playbackSpeed = speed;
+        return {};
     }
 
-    float SkeletonAnimator::GetAnimationTimeRatio(size_t index) const
-    {
-        return index < animations.size() ? animations[index].timeRatio : 0.0f;
-    }
-
-    void SkeletonAnimator::SetAnimationLoop(size_t index, bool loop)
+    vke_common::Result<float> SkeletonAnimator::GetAnimationSpeed(size_t index) const
     {
         if (index >= animations.size())
-            return;
-
-        animations[index].loop = loop;
-        SetAnimationTimeRatio(index, animations[index].timeRatio);
+            return std::unexpected("animation index out of range");
+        return animations[index].playbackSpeed;
     }
 
-    bool SkeletonAnimator::GetAnimationLoop(size_t index) const
+    vke_common::Result<void> SkeletonAnimator::SetAnimationTimeRatio(size_t index, float ratio)
     {
-        return index < animations.size() && animations[index].loop;
+        if (index >= animations.size())
+            return std::unexpected("animation index out of range");
+        if (!std::isfinite(ratio))
+            return std::unexpected("animation ratio must be finite");
+        auto &state = animations[index];
+        state.timeRatio = normalizeTimeRatio(ratio, state.loop);
+        return {};
     }
 
-    void SkeletonAnimator::SetAnimationPlaying(size_t index, bool playing)
+    vke_common::Result<float> SkeletonAnimator::GetAnimationTimeRatio(size_t index) const
     {
-        if (index < animations.size())
-            animations[index].playing = playing;
+        if (index >= animations.size())
+            return std::unexpected("animation index out of range");
+        return animations[index].timeRatio;
     }
 
-    bool SkeletonAnimator::GetAnimationPlaying(size_t index) const
+    vke_common::Result<void> SkeletonAnimator::SetAnimationLoop(size_t index, bool loop)
     {
-        return index < animations.size() && animations[index].playing;
+        if (index >= animations.size())
+            return std::unexpected("animation index out of range");
+        auto &state = animations[index];
+        state.loop = loop;
+        state.timeRatio = normalizeTimeRatio(state.timeRatio, loop);
+        return {};
     }
 
-    void SkeletonAnimator::SetBlendWeights(const float *weights, size_t count)
+    vke_common::Result<bool> SkeletonAnimator::GetAnimationLoop(size_t index) const
     {
-        if (weights == nullptr)
-            return;
+        if (index >= animations.size())
+            return std::unexpected("animation index out of range");
+        return animations[index].loop;
+    }
 
-        const size_t n = std::min(count, animations.size());
-        for (size_t i = 0; i < n; ++i)
+    vke_common::Result<void> SkeletonAnimator::SetAnimationPlaying(size_t index, bool playing)
+    {
+        if (index >= animations.size())
+            return std::unexpected("animation index out of range");
+        animations[index].playing = playing;
+        return {};
+    }
+
+    vke_common::Result<bool> SkeletonAnimator::GetAnimationPlaying(size_t index) const
+    {
+        if (index >= animations.size())
+            return std::unexpected("animation index out of range");
+        return animations[index].playing;
+    }
+
+    vke_common::Result<void> SkeletonAnimator::SetAnimationWeight(size_t index, float weight)
+    {
+        if (index >= animations.size())
+            return std::unexpected("animation index out of range");
+        if (!std::isfinite(weight))
+            return std::unexpected("animation weight must be finite");
+        animations[index].weight = weight;
+        return {};
+    }
+
+    vke_common::Result<float> SkeletonAnimator::GetAnimationWeight(size_t index) const
+    {
+        if (index >= animations.size())
+            return std::unexpected("animation index out of range");
+        return animations[index].weight;
+    }
+
+    vke_common::Result<void> SkeletonAnimator::SetBlendWeights(const float *weights, size_t count)
+    {
+        if (count > animations.size())
+            return std::unexpected("weight count exceeds animation count");
+        if (!weights && count != 0)
+            return std::unexpected("animation weights are null");
+        for (size_t i = 0; i < count; ++i)
+            if (!std::isfinite(weights[i]))
+                return std::unexpected("animation weights must be finite");
+        for (size_t i = 0; i < count; ++i)
             animations[i].weight = weights[i];
-    }
-
-    void SkeletonAnimator::SetAnimationWeight(size_t index, float weight)
-    {
-        if (index < animations.size())
-            animations[index].weight = weight;
-    }
-
-    float SkeletonAnimator::GetAnimationWeight(size_t index) const
-    {
-        return index < animations.size() ? animations[index].weight : 0.0f;
+        return {};
     }
 
     void SkeletonAnimator::addAnimation(std::shared_ptr<vke_anim::Animation> anim, float weight, float speed,
@@ -435,12 +473,12 @@ namespace vke_component
         state.weight = weight;
         state.playbackSpeed = speed;
         state.loop = loop;
+        state.timeRatio = normalizeTimeRatio(ratio, loop);
         state.playing = playing;
         state.jointWeights = packJointWeights(jointWeights);
         state.locals.resize(skeleton->skeleton.num_soa_joints());
         state.context->Resize(skeleton->skeleton.num_joints());
         animations.push_back(std::move(state));
-        SetAnimationTimeRatio(animations.size() - 1, ratio);
     }
 
     uint32_t SkeletonAnimator::GetJointCount() const

@@ -33,6 +33,7 @@
 #include <string>
 #include <system_error>
 #include <vector>
+#include <tuple>
 
 // ---------------------------------------------------------------------------
 // Command-line arguments
@@ -99,50 +100,85 @@ static void usage()
 // ---------------------------------------------------------------------------
 // GLTF scene validation
 // ---------------------------------------------------------------------------
-static bool checkAttribute(const char *name,
-                           const tinygltf::Model &model,
-                           const tinygltf::Primitive &prim,
-                           int type, int ctype)
+// The caller validates the accessor index and supported element type first.
+static vke_common::Result<void> validateAccessorRange(const tinygltf::Model &model,
+                                                      const tinygltf::Accessor &accessor)
 {
-    auto it = prim.attributes.find(name);
-    if (it == prim.attributes.end())
-        return true;
-    VKE_LOG_INFO("CHECK ATTR {}", name)
-    const tinygltf::Accessor &accessor = model.accessors[it->second];
-    return accessor.type == type && accessor.componentType == ctype;
+    if (accessor.sparse.isSparse)
+        return std::unexpected("Sparse accessors are unsupported");
+    if (accessor.bufferView < 0 || accessor.bufferView >= model.bufferViews.size())
+        return std::unexpected("Accessor has an invalid buffer view");
+    const auto &view = model.bufferViews[accessor.bufferView];
+    if (view.buffer < 0 || view.buffer >= model.buffers.size())
+        return std::unexpected("Buffer view has an invalid buffer index");
+    const auto &buffer = model.buffers[view.buffer];
+    const size_t elementSize = tinygltf::GetNumComponentsInType(accessor.type) *
+                               tinygltf::GetComponentSizeInBytes(accessor.componentType);
+    const size_t stride = view.byteStride == 0 ? elementSize : view.byteStride;
+    if (view.byteOffset > buffer.data.size() || view.byteLength > buffer.data.size() - view.byteOffset ||
+        accessor.byteOffset > view.byteLength || stride < elementSize)
+        return std::unexpected("Accessor buffer range is invalid");
+    const size_t available = view.byteLength - accessor.byteOffset;
+    if (accessor.count && (available < elementSize || accessor.count - 1 > (available - elementSize) / stride))
+        return std::unexpected("Accessor exceeds its buffer view");
+    return {};
 }
 
-static bool checkSkin(const tinygltf::Model &model, int meshID)
+static vke_common::Result<void> checkAttribute(const char *name,
+                                               const tinygltf::Model &model,
+                                               const tinygltf::Primitive &prim,
+                                               int type, int ctype)
 {
-    auto &mesh = model.meshes[meshID];
-    VKE_LOG_INFO("CHECK SKIN {} NAME {} PRIM_CNT {}", meshID, mesh.name, mesh.primitives.size())
-    for (auto &prim : mesh.primitives)
+    const auto it = prim.attributes.find(name);
+    if (it == prim.attributes.end())
+        return {};
+    const auto &accessor = model.accessors[it->second];
+    if (accessor.type != type || accessor.componentType != ctype)
+        return std::unexpected(std::string(name) + ": unsupported attribute type");
+    if (auto valid = validateAccessorRange(model, accessor); !valid)
+        return std::unexpected(std::string(name) + ": " + valid.error());
+    return {};
+}
+
+static vke_common::Result<void> checkSkin(const tinygltf::Model &model, int meshID)
+{
+    const auto &mesh = model.meshes[meshID];
+    for (const auto &prim : mesh.primitives)
     {
-        if (prim.attributes.size() == 0)
-            return false;
-        int cnt = model.accessors[prim.attributes.begin()->second].count;
-        for (auto &[name, idx] : prim.attributes)
-            if (model.accessors[idx].count != cnt)
-                return false;
+        if (prim.attributes.empty())
+            return std::unexpected("Skinned mesh primitive has no attributes");
+        size_t count = 0;
+        for (const auto &[name, index] : prim.attributes)
+        {
+            if (index < 0 || index >= model.accessors.size())
+                return std::unexpected(name + ": invalid accessor index");
+            const auto &accessor = model.accessors[index];
+            if (accessor.count == 0 || (count != 0 && accessor.count != count))
+                return std::unexpected(name + ": attribute counts must be nonzero and equal");
+            count = accessor.count;
+        }
+        for (const auto &[name, type, componentType] : {
+                 std::tuple{"NORMAL", TINYGLTF_TYPE_VEC3, TINYGLTF_PARAMETER_TYPE_FLOAT},
+                 std::tuple{"POSITION", TINYGLTF_TYPE_VEC3, TINYGLTF_PARAMETER_TYPE_FLOAT},
+                 std::tuple{"TANGENT", TINYGLTF_TYPE_VEC4, TINYGLTF_PARAMETER_TYPE_FLOAT},
+                 std::tuple{"TEXCOORD_0", TINYGLTF_TYPE_VEC2, TINYGLTF_PARAMETER_TYPE_FLOAT},
+                 std::tuple{"JOINTS_0", TINYGLTF_TYPE_VEC4, TINYGLTF_PARAMETER_TYPE_UNSIGNED_BYTE},
+                 std::tuple{"WEIGHTS_0", TINYGLTF_TYPE_VEC4, TINYGLTF_PARAMETER_TYPE_FLOAT}})
+            if (auto valid = checkAttribute(name, model, prim, type, componentType); !valid)
+                return valid;
 
-        if (!checkAttribute("NORMAL", model, prim, TINYGLTF_TYPE_VEC3, TINYGLTF_PARAMETER_TYPE_FLOAT) ||
-            !checkAttribute("POSITION", model, prim, TINYGLTF_TYPE_VEC3, TINYGLTF_PARAMETER_TYPE_FLOAT) ||
-            !checkAttribute("TANGENT", model, prim, TINYGLTF_TYPE_VEC4, TINYGLTF_PARAMETER_TYPE_FLOAT) ||
-            !checkAttribute("TEXCOORD_0", model, prim, TINYGLTF_TYPE_VEC2, TINYGLTF_PARAMETER_TYPE_FLOAT) ||
-            !checkAttribute("JOINTS_0", model, prim, TINYGLTF_TYPE_VEC4, TINYGLTF_PARAMETER_TYPE_UNSIGNED_BYTE) ||
-            !checkAttribute("WEIGHTS_0", model, prim, TINYGLTF_TYPE_VEC4, TINYGLTF_PARAMETER_TYPE_FLOAT))
-            return false;
-
-        if (prim.indices == -1)
-            return false;
-        const tinygltf::Accessor &accessor = model.accessors[prim.indices];
-        if (accessor.type != TINYGLTF_TYPE_SCALAR)
-            return false;
-        if (accessor.componentType != TINYGLTF_PARAMETER_TYPE_UNSIGNED_SHORT &&
-            accessor.componentType != TINYGLTF_PARAMETER_TYPE_UNSIGNED_INT)
-            return false;
+        if (prim.indices < 0 || prim.indices >= model.accessors.size())
+            return std::unexpected("Skinned mesh primitive has an invalid index accessor");
+        const auto &accessor = model.accessors[prim.indices];
+        if (accessor.type != TINYGLTF_TYPE_SCALAR ||
+            (accessor.componentType != TINYGLTF_PARAMETER_TYPE_UNSIGNED_SHORT &&
+             accessor.componentType != TINYGLTF_PARAMETER_TYPE_UNSIGNED_INT) ||
+            accessor.count == 0)
+            return std::unexpected("Indices require a nonempty unsigned short or unsigned int scalar accessor");
+        if (auto valid = validateAccessorRange(model, accessor); !valid)
+            return std::unexpected("Indices: " + valid.error());
     }
-    return true;
+    return {};
 }
 
 static vke_common::Result<int> findSkinNode(const tinygltf::Model &model, const tinygltf::Scene &scene)
@@ -180,16 +216,18 @@ static vke_common::Result<int> findSkinNode(const tinygltf::Model &model, const 
             return std::unexpected("Every skin joint must belong to the selected scene.");
     if (skin.skeleton >= 0 && (skin.skeleton >= visited.size() || !visited[skin.skeleton]))
         return std::unexpected("Skin skeleton root must belong to the selected scene.");
-    if (!checkSkin(model, node.mesh))
-        return std::unexpected("Unsupported skinned mesh attributes or indices.");
+    if (auto valid = checkSkin(model, node.mesh); !valid)
+        return std::unexpected("Skinned mesh: " + valid.error());
     if (skin.inverseBindMatrices >= 0)
     {
         if (skin.inverseBindMatrices >= model.accessors.size())
             return std::unexpected("Invalid inverse bind matrix accessor.");
         const auto &accessor = model.accessors[skin.inverseBindMatrices];
         if (accessor.type != TINYGLTF_TYPE_MAT4 || accessor.componentType != TINYGLTF_COMPONENT_TYPE_FLOAT ||
-            accessor.count < skin.joints.size() || accessor.sparse.isSparse || accessor.bufferView < 0)
-            return std::unexpected("Inverse bind matrices require a non-sparse float MAT4 accessor with at least one matrix per skin joint.");
+            accessor.count < skin.joints.size())
+            return std::unexpected("Inverse bind matrices require a float MAT4 accessor with at least one matrix per skin joint.");
+        if (auto valid = validateAccessorRange(model, accessor); !valid)
+            return std::unexpected("Inverse bind matrices: " + valid.error());
     }
     return skinNode;
 }
@@ -197,6 +235,7 @@ static vke_common::Result<int> findSkinNode(const tinygltf::Model &model, const 
 // ---------------------------------------------------------------------------
 // GLTF buffer helpers
 // ---------------------------------------------------------------------------
+// Accessor storage and types have been validated by findSkinNode.
 template <typename IT, typename OT, size_t OSTRIDE>
 static void copyGLTFBuffer(const tinygltf::Model &model,
                            uint32_t accessorIdx,
@@ -217,9 +256,12 @@ static void copyGLTFBuffer(const tinygltf::Model &model,
     for (size_t i = 0; i < count; ++i)
     {
         for (uint32_t j = 0; j < componentCnt; ++j)
-            *(((OT *)obufferp) + j) = *(((IT *)bufferp) + j);
-        obufferp += OSTRIDE;
-        bufferp += stride;
+        {
+            IT value;
+            std::memcpy(&value, bufferp + i * stride + j * sizeof(IT), sizeof(value));
+            const OT converted = static_cast<OT>(value);
+            std::memcpy(obufferp + i * OSTRIDE + j * sizeof(OT), &converted, sizeof(converted));
+        }
     }
 }
 
@@ -486,29 +528,25 @@ static vke_common::Result<std::vector<float>> readFloatAccessor(const tinygltf::
     if (accessorIndex < 0 || accessorIndex >= model.accessors.size())
         return std::unexpected("Animation accessor index is invalid");
     const auto &accessor = model.accessors[accessorIndex];
-    if (accessor.sparse.isSparse)
-        return std::unexpected("Sparse animation accessors are unsupported");
     if (accessor.componentType != TINYGLTF_COMPONENT_TYPE_FLOAT || accessor.type != expectedType)
         return std::unexpected("Animation accessor has an unexpected type");
-    if (accessor.bufferView < 0 || accessor.bufferView >= model.bufferViews.size())
-        return std::unexpected("Animation accessor has an invalid buffer view");
+    if (auto valid = validateAccessorRange(model, accessor); !valid)
+        return std::unexpected("Animation: " + valid.error());
     const auto &view = model.bufferViews[accessor.bufferView];
-    if (view.buffer < 0 || view.buffer >= model.buffers.size())
-        return std::unexpected("Animation buffer index is invalid");
     const auto &buffer = model.buffers[view.buffer];
     const size_t components = tinygltf::GetNumComponentsInType(expectedType);
     const size_t elementSize = components * sizeof(float);
     const size_t stride = view.byteStride == 0 ? elementSize : view.byteStride;
-    if (view.byteOffset > buffer.data.size() || view.byteLength > buffer.data.size() - view.byteOffset ||
-        accessor.byteOffset > view.byteLength || stride < elementSize)
-        return std::unexpected("Animation buffer range is invalid");
-    const size_t available = view.byteLength - accessor.byteOffset;
-    if (accessor.count && (available < elementSize || accessor.count - 1 > (available - elementSize) / stride))
-        return std::unexpected("Animation accessor exceeds its buffer view");
     std::vector<float> out(accessor.count * components);
     for (size_t i = 0; i < accessor.count; ++i)
+    {
         std::memcpy(out.data() + i * components,
                     buffer.data.data() + view.byteOffset + accessor.byteOffset + i * stride, elementSize);
+        for (size_t c = 0; c < components; ++c)
+            if (!std::isfinite(out[i * components + c]))
+                return std::unexpected("Animation accessor " + std::to_string(accessorIndex) +
+                                       " contains a nonfinite value at element " + std::to_string(i));
+    }
     return out;
 }
 

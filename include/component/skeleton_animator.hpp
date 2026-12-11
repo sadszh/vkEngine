@@ -75,6 +75,8 @@ namespace vke_component
         vke_common::Result<void> ValidateAssets() const
         {
             using vke_common::AssetManager;
+            if (!std::isfinite(weight) || !std::isfinite(playbackSpeed) || !std::isfinite(timeRatio))
+                return std::unexpected("animation weight, speed and time ratio must be finite");
             if (!animation.Get())
                 if (auto result = AssetManager::ValidateAnimation(animation.Handle()); !result)
                     return std::unexpected("animation: " + result.error());
@@ -386,27 +388,27 @@ namespace vke_component
 
         uint32_t GetAnimationCount() const;
 
-        void SetAnimationSpeed(size_t index, float speed);
+        vke_common::Result<void> SetAnimationSpeed(size_t index, float speed);
 
-        float GetAnimationSpeed(size_t index) const;
+        vke_common::Result<float> GetAnimationSpeed(size_t index) const;
 
-        void SetAnimationTimeRatio(size_t index, float ratio);
+        vke_common::Result<void> SetAnimationTimeRatio(size_t index, float ratio);
 
-        float GetAnimationTimeRatio(size_t index) const;
+        vke_common::Result<float> GetAnimationTimeRatio(size_t index) const;
 
-        void SetAnimationLoop(size_t index, bool loop);
+        vke_common::Result<void> SetAnimationLoop(size_t index, bool loop);
 
-        bool GetAnimationLoop(size_t index) const;
+        vke_common::Result<bool> GetAnimationLoop(size_t index) const;
 
-        void SetAnimationPlaying(size_t index, bool playing);
+        vke_common::Result<void> SetAnimationPlaying(size_t index, bool playing);
 
-        bool GetAnimationPlaying(size_t index) const;
+        vke_common::Result<bool> GetAnimationPlaying(size_t index) const;
 
-        void SetBlendWeights(const float *weights, size_t count);
+        vke_common::Result<void> SetBlendWeights(const float *weights, size_t count);
 
-        void SetAnimationWeight(size_t index, float weight);
+        vke_common::Result<void> SetAnimationWeight(size_t index, float weight);
 
-        float GetAnimationWeight(size_t index) const;
+        vke_common::Result<float> GetAnimationWeight(size_t index) const;
 
         uint32_t GetJointCount() const;
         int FindJoint(std::string_view name) const;
@@ -417,7 +419,6 @@ namespace vke_component
         vke_common::Result<float> GetJointWeight(size_t index, size_t joint) const;
 
     private:
-        // Both scene loading and AddAnimation validate compatibility before this point.
         void addAnimation(std::shared_ptr<vke_anim::Animation> anim, float weight, float speed,
                           float ratio, bool loop, bool playing, std::span<const float> jointWeights);
 
