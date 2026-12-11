@@ -163,26 +163,15 @@ namespace vke_editor
             return importState.type != vke_common::ASSET_FONT || IsFontConfigurationValid();
         }
 
-        bool GetRelativeAssetPath(const char *input, std::filesystem::path &relativePath, std::string &error)
+        vke_common::Result<std::filesystem::path> GetRelativeAssetPath(const char *input)
         {
-            try
-            {
-                auto sourcePath = vke_common::PathFromUTF8(input);
-                if (sourcePath.is_relative())
-                    sourcePath = vke_common::Paths::Project(sourcePath);
-                if (!std::filesystem::is_regular_file(sourcePath))
-                {
-                    error = "The selected path is not a regular file.";
-                    return false;
-                }
-                relativePath = vke_common::Paths::ProjectRelative(sourcePath);
-                return true;
-            }
-            catch (const std::exception &exception)
-            {
-                error = exception.what();
-                return false;
-            }
+            auto relative = vke_common::Paths::ProjectRelative(vke_common::PathFromUTF8(input));
+            if (!relative)
+                return relative;
+            std::error_code error;
+            if (!std::filesystem::is_regular_file(vke_common::Paths::Project(*relative), error))
+                return std::unexpected(error ? error.message() : "The selected path is not a regular file.");
+            return relative;
         }
 
         void HandleBrowseResult(const char *key, char *buffer, size_t bufferSize)
@@ -302,12 +291,15 @@ namespace vke_editor
                 importState.error.clear();
                 if (!importState.pendingAsset)
                 {
-                    std::filesystem::path relativePath;
-                    std::filesystem::path relativeFragmentPath;
-                    bool pathsValid = GetRelativeAssetPath(importState.path, relativePath, importState.error);
-                    if (pathsValid && importState.type == vke_common::ASSET_VF_SHADER)
-                        pathsValid = GetRelativeAssetPath(importState.fragmentPath, relativeFragmentPath, importState.error);
-                    if (pathsValid)
+                    auto relativePath = GetRelativeAssetPath(importState.path);
+                    vke_common::Result<std::filesystem::path> relativeFragmentPath;
+                    if (relativePath && importState.type == vke_common::ASSET_VF_SHADER)
+                        relativeFragmentPath = GetRelativeAssetPath(importState.fragmentPath);
+                    if (!relativePath)
+                        importState.error = relativePath.error();
+                    else if (!relativeFragmentPath)
+                        importState.error = relativeFragmentPath.error();
+                    else
                     {
                         switch (importState.type)
                         {
@@ -315,7 +307,7 @@ namespace vke_editor
                         {
                             vke_common::MeshAsset asset;
                             asset.name = importState.name;
-                            asset.path = relativePath;
+                            asset.path = *relativePath;
                             importState.pendingAsset = assetDB->CreateMeshAsset(std::move(asset));
                             break;
                         }
@@ -323,8 +315,8 @@ namespace vke_editor
                         {
                             vke_common::VFShaderAsset asset;
                             asset.name = importState.name;
-                            asset.path = relativePath;
-                            asset.fragPath = relativeFragmentPath;
+                            asset.path = *relativePath;
+                            asset.fragPath = *relativeFragmentPath;
                             importState.pendingAsset = assetDB->CreateVFShaderAsset(std::move(asset));
                             break;
                         }
@@ -332,7 +324,7 @@ namespace vke_editor
                         {
                             vke_common::ComputeShaderAsset asset;
                             asset.name = importState.name;
-                            asset.path = relativePath;
+                            asset.path = *relativePath;
                             importState.pendingAsset = assetDB->CreateComputeShaderAsset(std::move(asset));
                             break;
                         }
@@ -340,7 +332,7 @@ namespace vke_editor
                         {
                             vke_common::SkeletonAsset asset;
                             asset.name = importState.name;
-                            asset.path = relativePath;
+                            asset.path = *relativePath;
                             importState.pendingAsset = assetDB->CreateSkeletonAsset(std::move(asset));
                             break;
                         }
@@ -348,7 +340,7 @@ namespace vke_editor
                         {
                             vke_common::AudioClipAsset asset;
                             asset.name = importState.name;
-                            asset.path = relativePath;
+                            asset.path = *relativePath;
                             importState.pendingAsset = assetDB->CreateAudioClipAsset(std::move(asset));
                             break;
                         }
@@ -356,7 +348,7 @@ namespace vke_editor
                         {
                             vke_common::TextureAsset asset;
                             asset.name = importState.name;
-                            asset.path = relativePath;
+                            asset.path = *relativePath;
                             asset.usage = VK_IMAGE_USAGE_SAMPLED_BIT;
                             asset.minFilter = textureFilterValues[importState.textureMinFilter];
                             asset.magFilter = textureFilterValues[importState.textureMagFilter];
@@ -387,7 +379,7 @@ namespace vke_editor
                         {
                             vke_common::AnimationAsset asset;
                             asset.name = importState.name;
-                            asset.path = relativePath;
+                            asset.path = *relativePath;
                             asset.hasRootMotion = importState.animationHasRootMotion;
                             asset.isAdditive = importState.animationIsAdditive;
                             importState.pendingAsset = assetDB->CreateAnimationAsset(std::move(asset));
@@ -397,7 +389,7 @@ namespace vke_editor
                         {
                             vke_common::FontAsset asset;
                             asset.name = importState.name;
-                            asset.path = relativePath;
+                            asset.path = *relativePath;
                             asset.pixelSize = static_cast<uint32_t>(importState.fontPixelSize);
                             asset.characterCount = static_cast<uint32_t>(importState.fontCharacterCount);
                             asset.firstCodepoint = static_cast<uint32_t>(importState.fontFirstCodepoint);

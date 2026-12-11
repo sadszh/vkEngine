@@ -69,17 +69,21 @@ namespace vke_component
         return vke_navmesh::NavMeshManager::GetInstance()->GetAgentMesh(navMeshId, agentConfig->handle);
     }
 
-    bool NavMeshAgent::SetDestination(const glm::vec3 &goal, const glm::vec3 &halfExtents, const dtQueryFilter &queryFilter)
+    vke_common::Result<void> NavMeshAgent::SetDestination(const glm::vec3 &goal, const glm::vec3 &halfExtents, const dtQueryFilter &queryFilter)
     {
         const auto *mesh = getMesh();
-        if (!mesh || !vke_navmesh::NavMeshState::ValidQueryBounds(goal, halfExtents) || !mesh->SamplePosition(goal, halfExtents, queryFilter))
-            return false;
+        if (!mesh)
+            return std::unexpected("Navigation mesh is unavailable");
+        if (!vke_navmesh::NavMeshState::ValidQueryBounds(goal, halfExtents))
+            return std::unexpected("Invalid navigation query bounds");
+        if (auto sampled = mesh->SamplePosition(goal, halfExtents, queryFilter); !sampled)
+            return std::unexpected(sampled.error());
         destination = goal;
         extent = halfExtents;
         filter = queryFilter;
         crossing = 0;
         state = NavAgentMoveState::Planning;
-        return true;
+        return {};
     }
 
     void NavMeshAgent::Stop()

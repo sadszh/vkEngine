@@ -4,7 +4,7 @@
 #include <logger.hpp>
 #include <filesystem>
 #include <paths.hpp>
-#include <expected>
+#include <result.hpp>
 #include <string>
 
 #define VKE_EXIT(code) std::exit(code);
@@ -30,8 +30,6 @@ namespace vke_common
 {
     using AssetHandle = uint64_t;
 
-    template <typename T, typename E = std::string>
-    using Result = std::expected<T, E>;
 
 }
 

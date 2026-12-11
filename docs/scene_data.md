@@ -173,7 +173,7 @@ Instantiate 返回成功或错误信息。数据实体到运行时实体的映�
 
 ExportAllEntities 导出运行时的扁平场景快照。保留预制体引用与覆盖结构的编辑保存，需要编辑器持有源场景文档或实例来源信息。
 
-导出时，C++ 通过 `ScriptManager::GetEntityScriptsData` 获取 C# 实例的当前导出字段，并保存为二进制 ScriptStateData。编辑器在导出和 `SceneData::ToJSON` 均成功后打开文件并写入 JSON；导出或转换失败时记录错误并保留原文件。编辑器脚本字段编辑与写回尚未实现。
+导出时，C++ 通过 `ScriptManager::GetEntityScriptsData` 获取 C# 实例的当前导出字段，并保存为二进制 ScriptStateData。编辑器在导出和 `SceneData::ToJSON` 均成功后调用 `SaveJSON`。该函数返回 `Result<void>`，先创建同目录的 `.tmp` 文件，写入并关闭成功后替换目标文件；打开、写入、关闭或替换失败时返回错误并保留原文件。已有 `.tmp` 文件不会被覆盖；本次创建的临时文件在失败时尝试清理，清理失败也包含在错误信息中。编辑器记录保存错误。编辑器脚本字段编辑与写回尚未实现。
 
 ## 文件格式与使用
 

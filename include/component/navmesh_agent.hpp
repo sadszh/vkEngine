@@ -108,7 +108,7 @@ namespace vke_component
             value.avoidanceEnabled = avoidanceEnabled;
         }
 
-        bool SetDestination(const glm::vec3 &goal, const glm::vec3 &halfExtents, const dtQueryFilter &queryFilter);
+        vke_common::Result<void> SetDestination(const glm::vec3 &goal, const glm::vec3 &halfExtents, const dtQueryFilter &queryFilter);
         void Stop();
         NavAgentMoveState GetMoveState() const { return state; }
         bool GetPositionSuggestion(bool pathCorner, glm::vec3 &out) const;

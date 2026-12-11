@@ -57,30 +57,6 @@ namespace vke_common
         for (auto &kv : sceneCache)
             ret.push_back(kv.second.ToJSON());
 
-        const std::string data = ret.dump(4);
-        auto temporary = pth;
-        temporary += ".tmp";
-        std::ofstream ofs(temporary, std::ios::out | std::ios::binary | std::ios::noreplace);
-        if (!ofs)
-            return std::unexpected(PathToUTF8(temporary) + ": cannot create temporary asset database");
-        ofs << data;
-        ofs.close();
-        std::string error;
-        if (ofs.fail())
-            error = PathToUTF8(temporary) + ": failed to write asset database";
-        else
-        {
-            std::error_code replaceError;
-            std::filesystem::rename(temporary, pth, replaceError);
-            if (!replaceError)
-                return {};
-            error = PathToUTF8(pth) + ": replace asset database: " + replaceError.message();
-        }
-
-        std::error_code cleanupError;
-        std::filesystem::remove(temporary, cleanupError);
-        if (cleanupError)
-            error += "; remove temporary file: " + cleanupError.message();
-        return std::unexpected(std::move(error));
+        return SaveJSON(pth, ret);
     }
 }

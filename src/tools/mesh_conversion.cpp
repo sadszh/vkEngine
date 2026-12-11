@@ -5,20 +5,22 @@
 
 namespace vke_tools
 {
-    void WriteMeshWithLods(std::ostream &output, const std::vector<vke_render::MeshInfo> &infos,
-                           std::span<const std::byte> vertices, std::span<const std::byte> indices, uint32_t lodLevels)
+    vke_common::Result<void> WriteMeshWithLods(std::ostream &output, const std::vector<vke_render::MeshInfo> &infos,
+                                               std::span<const std::byte> vertices, std::span<const std::byte> indices, uint32_t lodLevels)
     {
         using namespace vke_render;
+        if (lodLevels < 1 || lodLevels > 4)
+            return std::unexpected("LOD levels must be between 1 and 4");
         std::vector<MeshInfo> baseInfos = infos;
         std::vector<uint32_t> combinedIndices;
         for (auto &info : baseInfos)
         {
-            VKE_FATAL_IF(info.vertexCnt == 0 || info.indexCnt == 0 || info.indexCnt % 3 != 0 ||
-                             info.vertexSize != info.vertexCnt * sizeof(Vertex) ||
-                             info.vertexOffset > vertices.size() || info.vertexSize > vertices.size() - info.vertexOffset ||
-                             info.indexOffset > indices.size() || info.indexSize > indices.size() - info.indexOffset ||
-                             (info.indexSize != info.indexCnt * 2 && info.indexSize != info.indexCnt * 4),
-                         "LOD generation requires indexed static triangles")
+            if (info.vertexCnt == 0 || info.indexCnt == 0 || info.indexCnt % 3 != 0 ||
+                info.vertexSize != info.vertexCnt * sizeof(Vertex) ||
+                info.vertexOffset > vertices.size() || info.vertexSize > vertices.size() - info.vertexOffset ||
+                info.indexOffset > indices.size() || info.indexSize > indices.size() - info.indexOffset ||
+                (info.indexSize != info.indexCnt * 2 && info.indexSize != info.indexCnt * 4))
+                return std::unexpected("LOD generation requires indexed static triangles");
             const size_t start = combinedIndices.size();
             const size_t stride = info.getIndexUnitSize();
             combinedIndices.resize(start + info.indexCnt);
@@ -26,7 +28,8 @@ namespace vke_tools
             {
                 uint32_t index = 0;
                 std::memcpy(&index, indices.data() + info.indexOffset + i * stride, stride);
-                VKE_FATAL_IF(index >= info.vertexCnt, "Mesh index exceeds primitive vertices")
+                if (index >= info.vertexCnt)
+                    return std::unexpected("Mesh index exceeds primitive vertices");
                 combinedIndices[start + i] = index;
             }
             info.indexOffset = start * sizeof(uint32_t);
@@ -81,6 +84,9 @@ namespace vke_tools
         std::memcpy(vertexBuffer.data, vertices.data(), vertices.size());
         std::memcpy(indexBuffer.data, combinedIndices.data(), indexBuffer.size);
         Mesh::MeshDataToBinary(output, baseInfos, vertexBuffer, indexBuffer, lods);
+        if (!output)
+            return std::unexpected("Cannot write mesh data");
         VKE_LOG_INFO("Mesh LODs: {} (including LOD0)", lods.size() + 1)
+        return {};
     }
 }

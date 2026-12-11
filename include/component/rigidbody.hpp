@@ -219,15 +219,15 @@ namespace vke_component
                    glm::translate(glm::mat4(1.0f), -transform.GetGlobalPosition()) * transform.model;
         }
 
-        bool SetShape(const JPH::ShapeRefC &shape)
+        vke_common::Result<void> SetShape(const JPH::ShapeRefC &shape)
         {
             auto settings = GetSettings();
             if (settings.GetShape() == shape.GetPtr())
-                return true;
+                return {};
 
             const bool hasVolume = vke_physics::IsMovingBodyShape(*shape);
             if (settings.mMotionType != JPH::EMotionType::Static && !hasVolume)
-                return false;
+                return std::unexpected("Shape is incompatible with this rigid body");
 
             const auto entity = static_cast<entt::entity>(settings.mUserData);
             vke_physics::PhysicsManager::SuspendBodyJoints(entity);
@@ -238,7 +238,7 @@ namespace vke_component
                 applyMassProperties(settings);
             }
             vke_physics::PhysicsManager::RefreshBodyJoints(entity);
-            return true;
+            return {};
         }
 
         bool HasMassOverride() const { return hasMassOverride; }
@@ -265,12 +265,12 @@ namespace vke_component
             vke_physics::PhysicsManager::GetBodyInterface().SetMotionQuality(bodyID, quality);
         }
 
-        bool SetShapeAsset(std::shared_ptr<vke_physics::PhyscisShape> shape)
+        vke_common::Result<void> SetShapeAsset(std::shared_ptr<vke_physics::PhyscisShape> shape)
         {
-            if (!SetShape(shape->shapeRef))
-                return false;
+            if (auto result = SetShape(shape->shapeRef); !result)
+                return result;
             shapeAsset = std::move(shape);
-            return true;
+            return {};
         }
 
         void Unload()

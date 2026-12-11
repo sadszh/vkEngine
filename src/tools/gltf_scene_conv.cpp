@@ -93,7 +93,7 @@ namespace
 
         std::string assetPath(const fs::path &path) const
         {
-            return vke_common::PathToUTF8(vke_common::Paths::ProjectRelative(path));
+            return vke_common::PathToUTF8(path.lexically_relative(vke_common::Paths::ProjectRoot()));
         }
 
         bool Run();
@@ -850,10 +850,14 @@ bool Converter::ExportPrimitive(int meshIndex, int primitiveIndex, PrimitiveAsse
     std::vector<vke_render::MeshInfo> infos{
         vke_render::MeshInfo(0, vertices.size() * sizeof(vke_render::Vertex), vertices.size(),
                              0, indices.size() * sizeof(uint32_t), indices.size())};
-    vke_tools::WriteMeshWithLods(meshOutput, infos,
-                                 std::as_bytes(std::span(vertices)), std::as_bytes(std::span(indices)), lodLevels);
-    if (!meshOutput.good())
+    auto written = vke_tools::WriteMeshWithLods(meshOutput, infos,
+                                                std::as_bytes(std::span(vertices)), std::as_bytes(std::span(indices)), lodLevels);
+    meshOutput.close();
+    if (!written || !meshOutput)
+    {
+        LogError(written ? "Cannot close mesh file" : written.error());
         return false;
+    }
 
     out.mesh = ids.mesh++;
     if (!meshOnly)
@@ -1353,7 +1357,11 @@ int wmain(int argc, wchar_t **argv)
             return EXIT_FAILURE;
         }
     }
-    vke_common::Paths::Init(projectRoot / "project.json");
+    if (auto initialized = vke_common::Paths::Init(projectRoot / "project.json"); !initialized)
+    {
+        LogError(initialized.error());
+        return EXIT_FAILURE;
+    }
     if (converter.meshOnly && converter.bakeSkins)
     {
         LogError("--bake-skins requires scene export");
@@ -1361,7 +1369,13 @@ int wmain(int argc, wchar_t **argv)
     }
     try
     {
-        (void)vke_common::Paths::ProjectRelative(converter.outputDir);
+        auto relativeOutput = vke_common::Paths::ProjectRelative(converter.outputDir);
+        if (!relativeOutput)
+        {
+            LogError(relativeOutput.error());
+            return EXIT_FAILURE;
+        }
+        converter.outputDir = vke_common::Paths::Project(*relativeOutput);
         converter.baseName = vke_common::PathToUTF8(converter.inputPath.stem());
         return converter.Run() ? EXIT_SUCCESS : EXIT_FAILURE;
     }

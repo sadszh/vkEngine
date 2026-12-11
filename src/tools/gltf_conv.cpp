@@ -12,8 +12,8 @@
 #include <cstring>
 
 bool checkScene(const tinygltf::Model &model, const tinygltf::Scene &scene);
-void processMeshNode(const tinygltf::Model &model, const tinygltf::Node &node, const std::string &opth, uint32_t lodLevels);
-void processMaterial(const tinygltf::Model &model, const tinygltf::Node &node, nlohmann::json &assetLUT, nlohmann::json &textureIndices, const std::filesystem::path &odir);
+vke_common::Result<void> processMeshNode(const tinygltf::Model &model, const tinygltf::Node &node, const std::string &opth, uint32_t lodLevels);
+vke_common::Result<void> processMaterial(const tinygltf::Model &model, const tinygltf::Node &node, nlohmann::json &assetLUT, nlohmann::json &textureIndices, const std::filesystem::path &odir);
 
 uint32_t maxMeshID = 2047;
 uint32_t maxTextureID = 2047;
@@ -21,21 +21,27 @@ uint32_t maxMaterialID = 2047;
 
 std::string gltfName;
 
-nlohmann::json loadJSON(const std::filesystem::path &pth)
+vke_common::Result<nlohmann::json> loadJSON(const std::filesystem::path &pth)
 {
     nlohmann::json ret;
     std::ifstream ifs(pth, std::ios::in);
-    ifs >> ret;
+    if (!ifs)
+        return std::unexpected("Cannot open JSON: " + pth.string());
+    ret = nlohmann::json::parse(ifs, nullptr, false);
+    if (ret.is_discarded() || ifs.bad())
+        return std::unexpected("Cannot read JSON: " + pth.string());
     ifs.close();
     return ret;
 }
 
-void saveJSON(const std::filesystem::path &pth, const nlohmann::json &json)
+vke_common::Result<void> saveJSON(const std::filesystem::path &pth, const nlohmann::json &json)
 {
     std::ofstream ofs(pth, std::ios::out);
     ofs << json;
     ofs.close();
-    VKE_FATAL_IF(!ofs, "Cannot write JSON: {}", vke_common::PathToUTF8(pth))
+    if (!ofs)
+        return std::unexpected("Cannot write JSON: " + pth.string());
+    return {};
 }
 
 int main(int argc, char **argv)
@@ -86,21 +92,36 @@ int main(int argc, char **argv)
     tinygltf::TinyGLTF loader;
     std::string err;
     std::string warn;
-    loader.LoadBinaryFromFile(&model, &err, &warn, pth.string().c_str());
+    if (!loader.LoadBinaryFromFile(&model, &err, &warn, pth.string().c_str()) || model.scenes.empty())
+    {
+        VKE_LOG_ERROR("Cannot load GLTF: {}", err)
+        return EXIT_FAILURE;
+    }
 
     VKE_FATAL_IF(!checkScene(model, model.scenes[0]), "Invalid gltf format!")
     VKE_LOG_INFO("GLTF CHECK OK")
 
     const tinygltf::Node &node = model.nodes[model.scenes[0].nodes[0]]; // TODO load scene
-    processMeshNode(model, node, opth.string(), lodLevels);
+    if (auto result = processMeshNode(model, node, opth.string(), lodLevels); !result)
+    {
+        VKE_LOG_ERROR("{}", result.error())
+        return EXIT_FAILURE;
+    }
     if (meshOnly)
         return 0;
 
     std::filesystem::path scenePth(scenePaths[0]);
     std::filesystem::path assetPth(scenePaths[1]);
 
-    nlohmann::json scene = loadJSON(scenePth);
-    nlohmann::json assetLUT = loadJSON(assetPth);
+    auto loadedScene = loadJSON(scenePth);
+    auto loadedAssets = loadJSON(assetPth);
+    if (!loadedScene || !loadedAssets)
+    {
+        VKE_LOG_ERROR("{}", !loadedScene ? loadedScene.error() : loadedAssets.error())
+        return EXIT_FAILURE;
+    }
+    auto scene = std::move(*loadedScene);
+    auto assetLUT = std::move(*loadedAssets);
 
     for (auto &asset : assetLUT)
     {
@@ -126,7 +147,11 @@ int main(int argc, char **argv)
     uint32_t maxID = scene["maxid"];
     auto textureIndices = nlohmann::json::array();
 
-    processMaterial(model, node, assetLUT, textureIndices, odir);
+    if (auto result = processMaterial(model, node, assetLUT, textureIndices, odir); !result)
+    {
+        VKE_LOG_ERROR("{}", result.error())
+        return EXIT_FAILURE;
+    }
 
     nlohmann::json gameObject = {
         {"id", maxID},
@@ -145,8 +170,16 @@ int main(int argc, char **argv)
     scene["maxid"] = maxID + 1;
     scene["objects"].push_back(gameObject);
 
-    saveJSON(assetPth, assetLUT);
-    saveJSON(scenePth, scene);
+    if (auto result = saveJSON(assetPth, assetLUT); !result)
+    {
+        VKE_LOG_ERROR("{}", result.error())
+        return EXIT_FAILURE;
+    }
+    if (auto result = saveJSON(scenePth, scene); !result)
+    {
+        VKE_LOG_ERROR("{}", result.error())
+        return EXIT_FAILURE;
+    }
     return 0;
 }
 
@@ -278,7 +311,7 @@ bool checkScene(const tinygltf::Model &model, const tinygltf::Scene &scene)
     return true;
 }
 
-void processMaterial(const tinygltf::Model &model, const tinygltf::Node &node, nlohmann::json &assetLUT, nlohmann::json &textureIndices, const std::filesystem::path &odir)
+vke_common::Result<void> processMaterial(const tinygltf::Model &model, const tinygltf::Node &node, nlohmann::json &assetLUT, nlohmann::json &textureIndices, const std::filesystem::path &odir)
 {
     std::unordered_set<int> materialSet;
     using vke_tools::TexturePurpose;
@@ -313,9 +346,11 @@ void processMaterial(const tinygltf::Model &model, const tinygltf::Node &node, n
         const auto oTexPath = odir / (gltfName + "_texture_" + std::to_string(texID) + "_" +
                                       std::to_string(static_cast<int>(purpose)) + ".texture");
         auto source = vke_tools::DecodeTextureSource(image.image, image.width, image.height, image.component, image.bits);
-        VKE_FATAL_IF(!source, "{}", source.error())
+        if (!source)
+            return std::unexpected(source.error());
         auto metadata = vke_tools::WriteTexture(std::move(*source), oTexPath, {purpose});
-        VKE_FATAL_IF(!metadata, "{}", metadata.error())
+        if (!metadata)
+            return std::unexpected(metadata.error());
         auto record = nlohmann::json::object();
         record.update({{"type", 0}, {"id", ++maxTextureID}, {"name", gltfName + "_Tex_" + std::to_string(maxTextureID)}, {"path", vke_common::PathToUTF8(oTexPath)}});
         assetLUT.push_back(std::move(record));
@@ -347,6 +382,7 @@ void processMaterial(const tinygltf::Model &model, const tinygltf::Node &node, n
                                   textureMap[{metallicRoughnessTexture.index, TexturePurpose::Data}],
                                   textureMap[{normalTexture.index, TexturePurpose::Normal}]});
     }
+    return {};
 }
 
 template <typename T, size_t OSTRIDE>
@@ -388,7 +424,7 @@ void copyAttribute(const tinygltf::Model &model,
         copyGLTFBuffer<float, sizeof(vke_render::Vertex)>(model, it->second, obuffer, offset);
 }
 
-void processMeshNode(const tinygltf::Model &model, const tinygltf::Node &node, const std::string &opth, uint32_t lodLevels)
+vke_common::Result<void> processMeshNode(const tinygltf::Model &model, const tinygltf::Node &node, const std::string &opth, uint32_t lodLevels)
 {
     auto &mesh = model.meshes[node.mesh];
     size_t vertexSumSize = 0, indexSumSize = 0;
@@ -454,5 +490,11 @@ void processMeshNode(const tinygltf::Model &model, const tinygltf::Node &node, c
         VKE_LOG_INFO("VO {} VS {} IO {} IS {} IC {}", info.vertexOffset, info.vertexSize, info.indexOffset, info.indexSize, info.indexCnt)
 
     std::ofstream outFile(opth, std::ios::binary);
-    vke_tools::WriteMeshWithLods(outFile, meshInfos, {vertices.data, vertices.size}, {indices.data, indices.size}, lodLevels);
+    auto result = vke_tools::WriteMeshWithLods(outFile, meshInfos, {vertices.data, vertices.size}, {indices.data, indices.size}, lodLevels);
+    outFile.close();
+    if (!result)
+        return result;
+    if (!outFile)
+        return std::unexpected("Cannot close mesh file: " + opth);
+    return {};
 }

@@ -44,6 +44,11 @@ namespace vke_render
 
         DirectionalLight *GetSun();
         uint32_t GetLightCnt(LightType type) const { return lightCnts[(int)type]; }
+        bool CanAdd(LightType type, size_t additional = 1) const
+        {
+            const auto index = static_cast<size_t>(type);
+            return additional <= MAX_LIGHT_CNTS[index] - lightCnts[index];
+        }
         void ClearLights();
         void Reset() { ClearLights(); }
 

@@ -17,9 +17,9 @@ namespace vke_tools
         return static_cast<uint32_t>(value[0] - Char('0'));
     }
 
-    void WriteMeshWithLods(std::ostream &output, const std::vector<vke_render::MeshInfo> &infos,
-                           std::span<const std::byte> vertices, std::span<const std::byte> indices,
-                           uint32_t lodLevels = DEFAULT_MESH_LOD_LEVELS);
+    vke_common::Result<void> WriteMeshWithLods(std::ostream &output, const std::vector<vke_render::MeshInfo> &infos,
+                                               std::span<const std::byte> vertices, std::span<const std::byte> indices,
+                                               uint32_t lodLevels = DEFAULT_MESH_LOD_LEVELS);
 }
 
 #endif

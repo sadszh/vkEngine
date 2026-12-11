@@ -533,8 +533,7 @@ namespace vke_component
         job.track = &animation.rootMotionPosition;
         job.ratio = ratio;
         job.result = &result;
-        if (!job.Run())
-            VKE_LOG_ERROR("ROOT MOTION POSITION SAMPLING FAIL")
+        VKE_FATAL_IF(!job.Run(), "ROOT MOTION POSITION SAMPLING FAIL")
         return result;
     }
 
@@ -545,8 +544,7 @@ namespace vke_component
         job.track = &animation.rootMotionRotation;
         job.ratio = ratio;
         job.result = &result;
-        if (!job.Run())
-            VKE_LOG_ERROR("ROOT MOTION ROTATION SAMPLING FAIL")
+        VKE_FATAL_IF(!job.Run(), "ROOT MOTION ROTATION SAMPLING FAIL")
         return result;
     }
 
@@ -658,11 +656,7 @@ namespace vke_component
                 sampling_job.context = state.context.get();
                 sampling_job.ratio = state.timeRatio;
                 sampling_job.output = make_span(state.locals);
-                if (!sampling_job.Run())
-                {
-                    VKE_LOG_ERROR("SAMPLING FAIL")
-                    continue;
-                }
+                VKE_FATAL_IF(!sampling_job.Run(), "Animation sampling job failed")
             }
 
             {
@@ -716,15 +710,13 @@ namespace vke_component
         blending_job.additive_layers = make_span(additiveLayers);
         blending_job.rest_pose = skeleton->skeleton.joint_rest_poses();
         blending_job.output = make_span(blendedLocals);
-        if (!blending_job.Run())
-            VKE_LOG_ERROR("BLENDING FAIL")
+        VKE_FATAL_IF(!blending_job.Run(), "Animation blending job failed")
 
         ozz::animation::LocalToModelJob ltm_job;
         ltm_job.skeleton = &(skeleton->skeleton);
         ltm_job.input = make_span(blendedLocals);
         ltm_job.output = make_span(models);
-        if (!ltm_job.Run())
-            VKE_LOG_ERROR("LTM FAIL")
+        VKE_FATAL_IF(!ltm_job.Run(), "Animation local-to-model job failed")
 
         updateSkinningMatrices();
     }
@@ -808,8 +800,7 @@ namespace vke_component
         job.input = make_span(solvedLocals);
         job.output = make_span(models);
         job.from = from;
-        if (!job.Run())
-            VKE_LOG_ERROR("IK local-to-model failed")
+        VKE_FATAL_IF(!job.Run(), "IK local-to-model job failed")
     }
 
     void SkeletonAnimator::PrepareIK()
@@ -818,8 +809,7 @@ namespace vke_component
         job.skeleton = &skeleton->skeleton;
         job.input = make_span(blendedLocals);
         job.output = make_span(models);
-        if (!job.Run())
-            VKE_LOG_ERROR("IK local-to-model failed")
+        VKE_FATAL_IF(!job.Run(), "IK local-to-model job failed")
     }
 
     void SkeletonAnimator::SolveIK()
@@ -859,8 +849,7 @@ namespace vke_component
                 job.start_joint_correction = &startCorrection;
                 job.mid_joint_correction = &middleCorrection;
                 job.reached = &state.reached;
-                if (!job.Run())
-                    continue;
+                VKE_FATAL_IF(!job.Run(), "IK solver job failed")
                 applyCorrection(solvedLocals, binding.middle, middleCorrection);
             }
             else
@@ -876,8 +865,7 @@ namespace vke_component
                 job.twist_angle = settings.twist;
                 job.joint_correction = &startCorrection;
                 job.reached = &state.reached;
-                if (!job.Run())
-                    continue;
+                VKE_FATAL_IF(!job.Run(), "IK solver job failed")
             }
             applyCorrection(solvedLocals, binding.start, startCorrection);
             updateIKModels(binding.start);

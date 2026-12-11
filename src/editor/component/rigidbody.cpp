@@ -40,10 +40,10 @@ namespace vke_editor
 
         if (auto shape = drawPhysicsShapeAssetPicker(body.shapeAsset))
         {
-            if (body.SetShapeAsset(shape))
+            if (auto result = body.SetShapeAsset(shape); result)
                 settings.SetShape(shape->shapeRef.GetPtr());
             else
-                VKE_LOG_ERROR("Shape is incompatible with this rigid body")
+                VKE_LOG_ERROR("Cannot set shape: {}", result.error())
         }
 
         float restitution = settings.mRestitution;
@@ -93,8 +93,8 @@ namespace vke_editor
                 if (auto result = RebuildRigidBodyMotionType(body, newMotionType); !result)
                     vke_common::Logger::Warn("Cannot change rigid body motion type: {}", result.error());
             }
-            else
-                vke_physics::PhysicsManager::SetMotionType(body.bodyID, newMotionType, JPH::EActivation::Activate);
+            else if (auto result = vke_physics::PhysicsManager::SetMotionType(body.bodyID, newMotionType, JPH::EActivation::Activate); !result)
+                VKE_LOG_ERROR("Cannot change motion type: {}", result.error())
             settings = body.GetSettings();
         }
         ImGui::EndDisabled();

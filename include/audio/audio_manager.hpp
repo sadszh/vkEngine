@@ -3,7 +3,6 @@
 
 struct ma_engine;
 
-
 namespace vke_audio
 {
     class AudioManager
@@ -12,7 +11,7 @@ namespace vke_audio
         static AudioManager *instance;
         ma_engine *engine;
 
-        AudioManager();
+        AudioManager() : engine(nullptr) {}
         ~AudioManager();
         AudioManager(const AudioManager &) = delete;
         AudioManager &operator=(const AudioManager &) = delete;

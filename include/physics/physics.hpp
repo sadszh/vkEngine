@@ -324,7 +324,7 @@ namespace vke_physics
             return instance->physicsSystem;
         }
 
-        static bool SetMotionType(JPH::BodyID bodyID, JPH::EMotionType motionType, JPH::EActivation activation);
+        static vke_common::Result<void> SetMotionType(JPH::BodyID bodyID, JPH::EMotionType motionType, JPH::EActivation activation);
 
         static JPH::TempAllocator &GetTempAllocator()
         {

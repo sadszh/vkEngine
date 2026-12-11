@@ -161,6 +161,15 @@ namespace vke_common
             if (auto loaded = data.LoadAssets(); !loaded)
                 return loaded;
         }
+        if constexpr (std::is_same_v<Component, vke_component::DirectionalLight>)
+            if (!vke_render::Renderer::GetInstance()->lightManager->CanAdd(vke_render::LightType::DIRECTIONAL_LIGHT))
+                return std::unexpected("Directional light capacity exceeded");
+        if constexpr (std::is_same_v<Component, vke_component::PointLight>)
+            if (!vke_render::Renderer::GetInstance()->lightManager->CanAdd(vke_render::LightType::POINT_LIGHT))
+                return std::unexpected("Point light capacity exceeded");
+        if constexpr (std::is_same_v<Component, vke_component::SpotLight>)
+            if (!vke_render::Renderer::GetInstance()->lightManager->CanAdd(vke_render::LightType::SPOT_LIGHT))
+                return std::unexpected("Spot light capacity exceeded");
         addPreparedComponent<Component>(entity, data);
         if constexpr (std::is_same_v<Component, vke_component::SocketAttachment>)
             if (auto valid = registry.get<Component>(entity).BindSocket(registry, entity, data); !valid)

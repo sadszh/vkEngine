@@ -239,9 +239,9 @@ static void copyAttribute(const tinygltf::Model &model,
 // ---------------------------------------------------------------------------
 // Skinned-mesh processing
 // ---------------------------------------------------------------------------
-static void processSkinNode(const tinygltf::Model &model, const tinygltf::Node &node,
-                            const std::string &opth,
-                            const std::vector<int> &nodeToJoint)
+static vke_common::Result<void> processSkinNode(const tinygltf::Model &model, const tinygltf::Node &node,
+                                                const std::string &opth,
+                                                const std::vector<int> &nodeToJoint)
 {
     auto &mesh = model.meshes[node.mesh];
     size_t vertexSumSize = 0, indexSumSize = 0;
@@ -328,12 +328,16 @@ static void processSkinNode(const tinygltf::Model &model, const tinygltf::Node &
         joints.push_back(nodeToJoint[jointID]);
 
     vke_render::Mesh::MeshDataToBinary(outFile, meshInfos, vertices, indices, ibmBuffer, joints);
+    outFile.close();
+    if (!outFile)
+        return std::unexpected("Cannot write mesh: " + opth);
+    return {};
 }
 
 // ---------------------------------------------------------------------------
 // OZZ skeleton helpers
 // ---------------------------------------------------------------------------
-static bool convertNodeToJoint(
+static vke_common::Result<void> convertNodeToJoint(
     const tinygltf::Model &model,
     int nodeID,
     ozz::animation::offline::RawSkeleton::Joint *joint,
@@ -355,8 +359,7 @@ static bool convertNodeToJoint(
                 static_cast<float>(node.matrix[column * 4 + 3]));
         if (!ozz::math::ToAffine(matrix, &joint->transform))
         {
-            VKE_LOG_ERROR("Node {} matrix cannot be represented as a joint TRS transform.", node.name)
-            return false;
+            return std::unexpected("Node " + node.name + " matrix cannot be represented as a joint TRS transform");
         }
     }
     else
@@ -379,27 +382,26 @@ static bool convertNodeToJoint(
         ozz::animation::offline::RawSkeleton::Joint &childjoint =
             joint->children[i];
 
-        if (!convertNodeToJoint(model, node.children[i], &childjoint, nodeToJoint, jointCount))
-            return false;
+        if (auto converted = convertNodeToJoint(model, node.children[i], &childjoint, nodeToJoint, jointCount); !converted)
+            return converted;
     }
 
-    return true;
+    return {};
 }
 
-static ozz::unique_ptr<ozz::animation::Skeleton> buildOzzSkeleton(
+static vke_common::Result<ozz::unique_ptr<ozz::animation::Skeleton>> buildOzzSkeleton(
     const tinygltf::Model &model, const tinygltf::Scene &scene, std::vector<int> &nodeToJoint)
 {
     ozz::animation::offline::RawSkeleton rawSkeleton;
     rawSkeleton.roots.resize(scene.nodes.size());
     int jointCount = 0;
     for (size_t i = 0; i < scene.nodes.size(); ++i)
-        if (!convertNodeToJoint(model, scene.nodes[i], &rawSkeleton.roots[i], nodeToJoint, jointCount))
-            return nullptr;
+        if (auto converted = convertNodeToJoint(model, scene.nodes[i], &rawSkeleton.roots[i], nodeToJoint, jointCount); !converted)
+            return std::unexpected(converted.error());
 
     if (!rawSkeleton.Validate())
     {
-        VKE_LOG_ERROR("Output skeleton failed validation. This is likely an implementation issue.")
-        return nullptr;
+        return std::unexpected("Output skeleton failed validation");
     }
 
     ozz::animation::offline::SkeletonBuilder builder;
@@ -407,21 +409,38 @@ static ozz::unique_ptr<ozz::animation::Skeleton> buildOzzSkeleton(
 
     if (!skeleton)
     {
-        VKE_LOG_ERROR("Failed to build runtime skeleton.")
-        return nullptr;
+        return std::unexpected("Failed to build runtime skeleton");
     }
 
     return skeleton;
 }
 
-static void saveOzzSkeleton(const std::filesystem::path &output,
-                            const ozz::animation::Skeleton &skeleton)
+static vke_common::Result<void> writeArchive(const std::filesystem::path &output, ozz::io::MemoryStream &stream)
 {
-    ozz::io::File file(output.string().c_str(), "wb");
-    VKE_FATAL_IF(!file.opened(), "Failed to open output skeleton file {}", output.string())
+    std::ofstream file(output, std::ios::binary);
+    if (!file)
+        return std::unexpected("Cannot open archive output: " + output.string());
+    stream.Seek(0, ozz::io::Stream::kSet);
+    char buffer[65536];
+    while (const auto size = stream.Read(buffer, sizeof(buffer)))
+    {
+        file.write(buffer, size);
+        if (!file)
+            return std::unexpected("Cannot write archive: " + output.string());
+    }
+    file.close();
+    if (!file)
+        return std::unexpected("Cannot close archive: " + output.string());
+    return {};
+}
+
+static vke_common::Result<void> saveOzzSkeleton(const std::filesystem::path &output,
+                                                const ozz::animation::Skeleton &skeleton)
+{
+    ozz::io::MemoryStream file;
     ozz::io::OArchive archive(&file);
     archive << skeleton;
-    VKE_LOG_INFO("Wrote skeleton {}", output.string())
+    return writeArchive(output, file);
 }
 
 // ---------------------------------------------------------------------------
@@ -461,39 +480,35 @@ static std::filesystem::path outputPathForAnimation(
     return outputDirectory / fileName;
 }
 
-static const unsigned char *accessorData(const tinygltf::Model &model,
-                                         int accessorIndex, size_t &stride)
+static vke_common::Result<std::vector<float>> readFloatAccessor(const tinygltf::Model &model,
+                                                                int accessorIndex, int expectedType)
 {
-    const tinygltf::Accessor &accessor = model.accessors[accessorIndex];
-    VKE_FATAL_IF(accessor.sparse.isSparse, "Sparse animation accessors are not supported yet.")
-    VKE_FATAL_IF(accessor.bufferView < 0, "Animation accessor has no buffer view.")
-
-    const tinygltf::BufferView &view = model.bufferViews[accessor.bufferView];
-    const tinygltf::Buffer &buffer = model.buffers[view.buffer];
-    const int componentCount = tinygltf::GetNumComponentsInType(accessor.type);
-    const int componentSize = tinygltf::GetComponentSizeInBytes(accessor.componentType);
-    stride = view.byteStride == 0 ? componentCount * componentSize : view.byteStride;
-    return buffer.data.data() + view.byteOffset + accessor.byteOffset;
-}
-
-static std::vector<float> readFloatAccessor(const tinygltf::Model &model,
-                                            int accessorIndex, int expectedType)
-{
-    const tinygltf::Accessor &accessor = model.accessors[accessorIndex];
-    VKE_FATAL_IF(accessor.componentType != TINYGLTF_COMPONENT_TYPE_FLOAT, "Animation accessor must contain floats.")
-    VKE_FATAL_IF(accessor.type != expectedType, "Animation accessor has unexpected component count.")
-
-    const int componentCount = tinygltf::GetNumComponentsInType(accessor.type);
-    size_t stride = 0;
-    const unsigned char *data = accessorData(model, accessorIndex, stride);
-
-    std::vector<float> out(accessor.count * componentCount);
+    if (accessorIndex < 0 || accessorIndex >= model.accessors.size())
+        return std::unexpected("Animation accessor index is invalid");
+    const auto &accessor = model.accessors[accessorIndex];
+    if (accessor.sparse.isSparse)
+        return std::unexpected("Sparse animation accessors are unsupported");
+    if (accessor.componentType != TINYGLTF_COMPONENT_TYPE_FLOAT || accessor.type != expectedType)
+        return std::unexpected("Animation accessor has an unexpected type");
+    if (accessor.bufferView < 0 || accessor.bufferView >= model.bufferViews.size())
+        return std::unexpected("Animation accessor has an invalid buffer view");
+    const auto &view = model.bufferViews[accessor.bufferView];
+    if (view.buffer < 0 || view.buffer >= model.buffers.size())
+        return std::unexpected("Animation buffer index is invalid");
+    const auto &buffer = model.buffers[view.buffer];
+    const size_t components = tinygltf::GetNumComponentsInType(expectedType);
+    const size_t elementSize = components * sizeof(float);
+    const size_t stride = view.byteStride == 0 ? elementSize : view.byteStride;
+    if (view.byteOffset > buffer.data.size() || view.byteLength > buffer.data.size() - view.byteOffset ||
+        accessor.byteOffset > view.byteLength || stride < elementSize)
+        return std::unexpected("Animation buffer range is invalid");
+    const size_t available = view.byteLength - accessor.byteOffset;
+    if (accessor.count && (available < elementSize || accessor.count - 1 > (available - elementSize) / stride))
+        return std::unexpected("Animation accessor exceeds its buffer view");
+    std::vector<float> out(accessor.count * components);
     for (size_t i = 0; i < accessor.count; ++i)
-    {
-        const float *src = reinterpret_cast<const float *>(data + i * stride);
-        for (int c = 0; c < componentCount; ++c)
-            out[i * componentCount + c] = src[c];
-    }
+        std::memcpy(out.data() + i * components,
+                    buffer.data.data() + view.byteOffset + accessor.byteOffset + i * stride, elementSize);
     return out;
 }
 
@@ -503,7 +518,10 @@ static vke_common::Result<std::vector<float>> readAnimationValues(
     if (sampler.interpolation != "LINEAR" && sampler.interpolation != "STEP")
         return std::unexpected("Animation interpolation " + sampler.interpolation +
                                " is unsupported. Bake the channel to LINEAR before importing.");
-    auto values = readFloatAccessor(model, sampler.output, type);
+    auto loaded = readFloatAccessor(model, sampler.output, type);
+    if (!loaded)
+        return loaded;
+    auto &values = *loaded;
     if (sampler.interpolation == "STEP")
     {
         // Collapse exporter noise to a constant track: 1e-5 absolute tolerance
@@ -533,7 +551,7 @@ static vke_common::Result<std::vector<float>> readAnimationValues(
             }
         }
     }
-    return values;
+    return loaded;
 }
 
 static vke_common::Result<ozz::animation::offline::RawAnimation> buildRawAnimation(
@@ -558,8 +576,13 @@ static vke_common::Result<ozz::animation::offline::RawAnimation> buildRawAnimati
             continue;
         }
 
+        if (channel.sampler < 0 || channel.sampler >= gltfAnimation.samplers.size())
+            return std::unexpected("Animation sampler index is invalid");
         const tinygltf::AnimationSampler &sampler = gltfAnimation.samplers[channel.sampler];
-        const std::vector<float> times = readFloatAccessor(model, sampler.input, TINYGLTF_TYPE_SCALAR);
+        auto loadedTimes = readFloatAccessor(model, sampler.input, TINYGLTF_TYPE_SCALAR);
+        if (!loadedTimes)
+            return std::unexpected(loadedTimes.error());
+        const auto &times = *loadedTimes;
         if (!times.empty())
             raw.duration = std::max(raw.duration, times.back());
         ozz::animation::offline::RawAnimation::JointTrack &track = raw.tracks[joint];
@@ -815,10 +838,10 @@ static vke_common::Result<void> saveAnimation(
 
     ozz::animation::offline::AnimationBuilder animationBuilder;
     ozz::unique_ptr<ozz::animation::Animation> animation = animationBuilder(*animationInput);
-    VKE_FATAL_IF(!animation, "Failed to build runtime animation.")
+    if (!animation)
+        return std::unexpected("Failed to build runtime animation");
 
-    ozz::io::File file(output.string().c_str(), "wb");
-    VKE_FATAL_IF(!file.opened(), "Failed to open output animation file {}", output.string())
+    ozz::io::MemoryStream file;
     ozz::io::OArchive archive(&file);
     archive << *animation;
 
@@ -827,11 +850,12 @@ static vke_common::Result<void> saveAnimation(
         ozz::animation::offline::TrackBuilder trackBuilder;
         ozz::unique_ptr<ozz::animation::Float3Track> motionPosition = trackBuilder(rawMotionPosition);
         ozz::unique_ptr<ozz::animation::QuaternionTrack> motionRotation = trackBuilder(rawMotionRotation);
-        VKE_FATAL_IF(!motionPosition || !motionRotation, "Failed to build root motion tracks.")
+        if (!motionPosition || !motionRotation)
+            return std::unexpected("Failed to build root motion tracks");
         archive << *motionPosition;
         archive << *motionRotation;
     }
-    return {};
+    return writeArchive(output, file);
 }
 
 // ---------------------------------------------------------------------------
@@ -874,8 +898,9 @@ int main(int argc, char **argv)
 
     // Build the skeleton to establish the mesh's joint mapping.
     std::vector<int> nodeToJoint(model.nodes.size(), -1);
-    ozz::unique_ptr<ozz::animation::Skeleton> skeleton = buildOzzSkeleton(model, scene, nodeToJoint);
-    VKE_FATAL_IF(!skeleton, "Failed to build skeleton.")
+    auto builtSkeleton = buildOzzSkeleton(model, scene, nodeToJoint);
+    VKE_FATAL_IF(!builtSkeleton, "{}", builtSkeleton.error())
+    auto &skeleton = *builtSkeleton;
     int rootJnt = -1;
     if (args.anim && args.rootMotion)
     {
@@ -895,10 +920,18 @@ int main(int argc, char **argv)
         return 1;
     }
     if (!args.meshOnly)
-        saveOzzSkeleton(skeletonPath, *skeleton);
+        if (auto saved = saveOzzSkeleton(skeletonPath, *skeleton); !saved)
+        {
+            VKE_LOG_ERROR("{}", saved.error())
+            return EXIT_FAILURE;
+        }
 
     // Process skinned mesh
-    processSkinNode(model, node, meshPath.string(), nodeToJoint);
+    if (auto saved = processSkinNode(model, node, meshPath.string(), nodeToJoint); !saved)
+    {
+        VKE_LOG_ERROR("{}", saved.error())
+        return EXIT_FAILURE;
+    }
     VKE_LOG_INFO("Wrote mesh {}", meshPath.string())
 
     // Extract animations (optional)

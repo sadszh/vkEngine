@@ -75,15 +75,15 @@ namespace vke_physics
         physicsSystem.GetBodyInterface().ActivateBodies(bodies.data(), static_cast<int>(end - bodies.begin()));
     }
 
-    bool PhysicsManager::SetMotionType(JPH::BodyID bodyID, JPH::EMotionType motionType, JPH::EActivation activation)
+    vke_common::Result<void> PhysicsManager::SetMotionType(JPH::BodyID bodyID, JPH::EMotionType motionType, JPH::EActivation activation)
     {
         if (motionType > JPH::EMotionType::Dynamic)
-            return false;
+            return std::unexpected("Invalid motion type");
         entt::entity entity;
         {
             JPH::BodyLockRead lock(instance->physicsSystem.GetBodyLockInterface(), bodyID);
             if (!lock.Succeeded())
-                return false;
+                return std::unexpected("Physics body is unavailable");
             const auto &body = lock.GetBody();
             if (body.GetMotionType() == motionType)
             {
@@ -92,17 +92,17 @@ namespace vke_physics
                     lock.ReleaseLock();
                     GetBodyInterface().ActivateBody(bodyID);
                 }
-                return true;
+                return {};
             }
             if (motionType != JPH::EMotionType::Static &&
                 ((!body.IsSensor() && body.IsStatic()) || body.GetShape()->MustBeStatic()))
-                return false;
+                return std::unexpected("Shape or body does not support the requested motion type");
             entity = static_cast<entt::entity>(body.GetUserData());
         }
         SuspendBodyJoints(entity);
         GetBodyInterface().SetMotionType(bodyID, motionType, activation);
         RefreshBodyJoints(entity);
-        return true;
+        return {};
     }
 
     void PhysicsManager::Reset()

@@ -206,7 +206,7 @@ namespace vke_interop
         auto *body = vke_common::SceneManager::GetInstance()->registry.try_get<vke_component::RigidBody>(static_cast<entt::entity>(entity));
         if (!body || body->bodyID != ToBodyID(bodyID))
             return 0;
-        return body->SetShape(**reference);
+        return body->SetShape(**reference) ? 1 : 0;
     }
 
     uint32_t VKE_INTEROP_CDECL GetRigidBodyBodyID(uint32_t entity)

@@ -90,6 +90,7 @@ namespace vke_common
     Result<void> ReadFile(const std::filesystem::path &filename, std::vector<char> &buffer);
 
     [[nodiscard]] Result<nlohmann::json> LoadJSON(const std::filesystem::path &pth);
+    [[nodiscard]] Result<void> SaveJSON(const std::filesystem::path &pth, const nlohmann::json &json);
     [[nodiscard]] Result<void> ValidateAssetJSON(const nlohmann::json &json);
     [[nodiscard]] Result<void> ValidateAssetListJSON(const nlohmann::json &json);
 

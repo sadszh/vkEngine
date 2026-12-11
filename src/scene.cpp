@@ -185,6 +185,15 @@ namespace vke_common
         if (!ScriptManager::GetInstance() && std::any_of(scriptView.begin(), scriptView.end(), [&](const auto entity)
                                                          { return !data.registry.get<SceneData::ScriptDataList>(entity).empty(); }))
             return std::unexpected("ScriptManager is not initialized");
+        if (!vke_render::Renderer::GetInstance()->lightManager->CanAdd(vke_render::LightType::DIRECTIONAL_LIGHT,
+                                                                       data.registry.view<const vke_component::DirectionalLightData>().size()))
+            return std::unexpected("Directional light capacity exceeded");
+        if (!vke_render::Renderer::GetInstance()->lightManager->CanAdd(vke_render::LightType::POINT_LIGHT,
+                                                                       data.registry.view<const vke_component::PointLightData>().size()))
+            return std::unexpected("Point light capacity exceeded");
+        if (!vke_render::Renderer::GetInstance()->lightManager->CanAdd(vke_render::LightType::SPOT_LIGHT,
+                                                                       data.registry.view<const vke_component::SpotLightData>().size()))
+            return std::unexpected("Spot light capacity exceeded");
         const auto dataToRuntime = instance->instantiateSceneData(data, options);
         instance->loadScripts(dataToRuntime, data);
         if (IsRunning())

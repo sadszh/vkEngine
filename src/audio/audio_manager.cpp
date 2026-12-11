@@ -4,32 +4,12 @@
 #include <scene.hpp>
 #include <component/audio_source.hpp>
 #include <component/audio_listener.hpp>
-#include <logger.hpp>
+#include <common.hpp>
+#include <memory>
 
 namespace vke_audio
 {
     AudioManager *AudioManager::instance = nullptr;
-
-    AudioManager::AudioManager()
-        : engine(nullptr)
-    {
-        ma_engine_config config = ma_engine_config_init();
-        config.channels = 2;
-        config.sampleRate = 48000;
-
-        engine = new ma_engine;
-        ma_result result = ma_engine_init(&config, engine);
-        if (result != MA_SUCCESS)
-        {
-            VKE_LOG_ERROR("AudioManager: failed to initialize ma_engine (error code {})", (int)result);
-            delete engine;
-            engine = nullptr;
-        }
-        else
-        {
-            VKE_LOG_INFO("AudioManager initialized (channels=2, sampleRate=48000)");
-        }
-    }
 
     AudioManager::~AudioManager()
     {
@@ -43,8 +23,16 @@ namespace vke_audio
 
     AudioManager *AudioManager::Init()
     {
-        if (instance == nullptr)
-            instance = new AudioManager();
+        if (instance)
+            return instance;
+        auto engine = std::make_unique<ma_engine>();
+        ma_engine_config config = ma_engine_config_init();
+        config.channels = 2;
+        config.sampleRate = 48000;
+        const auto result = ma_engine_init(&config, engine.get());
+        VKE_FATAL_IF(result != MA_SUCCESS, "Cannot initialize audio engine: {}", static_cast<int>(result))
+        instance = new AudioManager();
+        instance->engine = engine.release();
         return instance;
     }
 

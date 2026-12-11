@@ -7,8 +7,8 @@
 #include <iostream>
 #include <fstream>
 
-static void processNode(aiNode *node, const aiScene *scene,
-                        std::vector<vke_render::Vertex> &vertices, std::vector<uint32_t> &indices, std::vector<vke_render::MeshInfo> &infos);
+static vke_common::Result<void> processNode(aiNode *node, const aiScene *scene,
+                                            std::vector<vke_render::Vertex> &vertices, std::vector<uint32_t> &indices, std::vector<vke_render::MeshInfo> &infos);
 
 int main(int argc, char **argv)
 {
@@ -49,22 +49,34 @@ int main(int argc, char **argv)
     std::vector<uint32_t> indices;
     std::vector<vke_render::MeshInfo> infos;
 
-    processNode(scene->mRootNode, scene, vertices, indices, infos);
+    if (auto result = processNode(scene->mRootNode, scene, vertices, indices, infos); !result)
+    {
+        VKE_LOG_ERROR("{}", result.error())
+        return EXIT_FAILURE;
+    }
 
     VKE_LOG_INFO("VCNT {} ICNT {} INFOCNT {}", vertices.size(), indices.size(), infos.size())
     for (auto &info : infos)
         VKE_LOG_INFO("VO {} VS {} IO {} IS {} IC {}", info.vertexOffset, info.vertexSize, info.indexOffset, info.indexSize, info.indexCnt)
 
     std::ofstream outFile(opth, std::ios::binary);
-    vke_tools::WriteMeshWithLods(outFile, infos, std::as_bytes(std::span(vertices)), std::as_bytes(std::span(indices)), lodLevels);
+    auto result = vke_tools::WriteMeshWithLods(outFile, infos, std::as_bytes(std::span(vertices)), std::as_bytes(std::span(indices)), lodLevels);
+    outFile.close();
+    if (!result || !outFile)
+    {
+        VKE_LOG_ERROR("{}", result ? "Cannot close mesh file" : result.error())
+        return EXIT_FAILURE;
+    }
 
     return 0;
 }
 
-static void processMesh(aiMesh *mesh, const aiScene *scene,
-                        std::vector<vke_render::Vertex> &vertices, std::vector<uint32_t> &indices,
-                        std::vector<vke_render::MeshInfo> &infos)
+static vke_common::Result<void> processMesh(aiMesh *mesh, const aiScene *scene,
+                                            std::vector<vke_render::Vertex> &vertices, std::vector<uint32_t> &indices,
+                                            std::vector<vke_render::MeshInfo> &infos)
 {
+    if (!mesh->HasPositions() || !mesh->HasNormals() || !mesh->HasTangentsAndBitangents())
+        return std::unexpected("OBJ mesh requires positions, normals and tangents; provide UVs for tangent generation");
     vke_render::MeshInfo info;
     info.vertexOffset = vertices.size() * sizeof(vke_render::Vertex);
     info.vertexCnt = mesh->mNumVertices;
@@ -98,15 +110,19 @@ static void processMesh(aiMesh *mesh, const aiScene *scene,
     info.indexCnt = info.indexSize / sizeof(uint32_t);
 
     infos.push_back(info);
+    return {};
 }
 
-static void processNode(aiNode *node, const aiScene *scene,
-                        std::vector<vke_render::Vertex> &vertices, std::vector<uint32_t> &indices,
-                        std::vector<vke_render::MeshInfo> &infos)
+static vke_common::Result<void> processNode(aiNode *node, const aiScene *scene,
+                                            std::vector<vke_render::Vertex> &vertices, std::vector<uint32_t> &indices,
+                                            std::vector<vke_render::MeshInfo> &infos)
 {
     for (int i = 0; i < node->mNumMeshes; i++)
-        processMesh(scene->mMeshes[node->mMeshes[i]], scene, vertices, indices, infos);
+        if (auto result = processMesh(scene->mMeshes[node->mMeshes[i]], scene, vertices, indices, infos); !result)
+            return result;
 
     for (unsigned int i = 0; i < node->mNumChildren; i++)
-        processNode(node->mChildren[i], scene, vertices, indices, infos);
+        if (auto result = processNode(node->mChildren[i], scene, vertices, indices, infos); !result)
+            return result;
+    return {};
 }

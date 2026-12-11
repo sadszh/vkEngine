@@ -13,18 +13,14 @@ namespace vke_common
     extern const std::vector<vke_render::Vertex> planeVertices;
     extern const std::vector<uint32_t> planeIndices;
 
-    Result<AssetManager *> AssetManager::Init(std::unique_ptr<AssetDBBase> &&db)
+    AssetManager *AssetManager::Init(std::unique_ptr<AssetDBBase> &&db)
     {
         auto *manager = new AssetManager();
         manager->assetDB = std::move(db);
         auto result = manager->assetDB->Init();
-        if (result)
-            result = manager->initBuiltinAssets();
-        if (!result)
-        {
-            delete manager;
-            return std::unexpected(result.error());
-        }
+        VKE_FATAL_IF(!result, "Cannot initialize asset database: {}", result.error())
+        result = manager->initBuiltinAssets();
+        VKE_FATAL_IF(!result, "Cannot initialize builtin assets: {}", result.error())
         instance = manager;
         return manager;
     }

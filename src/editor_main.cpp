@@ -1,10 +1,18 @@
 #include <editor/editor.hpp>
+#include <system_error>
 
-GLFWwindow *initWindow(int width, int height)
+vke_common::Result<GLFWwindow *> initWindow(int width, int height)
 {
-    glfwInit();
+    if (!glfwInit())
+        return std::unexpected("Cannot initialize GLFW");
     glfwWindowHint(GLFW_CLIENT_API, GLFW_NO_API);
-    return glfwCreateWindow(width, height, "Vulkan editor", nullptr, nullptr);
+    auto *window = glfwCreateWindow(width, height, "Vulkan editor", nullptr, nullptr);
+    if (!window)
+    {
+        glfwTerminate();
+        return std::unexpected("Cannot create GLFW window");
+    }
+    return window;
 }
 
 std::vector<vke_render::PassType> defaultPasses{
@@ -29,21 +37,26 @@ int wmain(int argc, wchar_t **argv)
     vke_common::Logger::Init(vke_common::LoggerOutput::Console);
     VKE_FATAL_IF(argc != 2, "Usage: editor.exe <path/to/editorconfig.json>")
 
-    const auto configPath = std::filesystem::absolute(std::filesystem::path(argv[1]));
+    std::error_code pathError;
+    const auto configPath = std::filesystem::absolute(std::filesystem::path(argv[1]), pathError);
+    VKE_FATAL_IF(pathError, "Cannot resolve config path: {}", pathError.message())
     auto loadedConfig = vke_common::LoadJSON(configPath);
     VKE_FATAL_IF(!loadedConfig, "{}", loadedConfig.error())
     const auto &configJSON = *loadedConfig;
     auto validConfig = vke_editor::EditorConfig::ValidateJSON(configJSON);
     VKE_FATAL_IF(!validConfig, "{}: {}", vke_common::PathToUTF8(configPath), validConfig.error())
-    vke_common::Paths::Init(configPath,
-                            vke_common::PathFromUTF8(configJSON.value("projectRoot", ".")),
-                            vke_common::PathFromUTF8(configJSON.value("engineRoot", "")));
+    auto initializedPaths = vke_common::Paths::Init(configPath,
+                                                    vke_common::PathFromUTF8(configJSON.value("projectRoot", ".")),
+                                                    vke_common::PathFromUTF8(configJSON.value("engineRoot", "")));
+    VKE_FATAL_IF(!initializedPaths, "{}", initializedPaths.error())
     auto initializedConfig = vke_editor::EditorConfig::Init(configJSON);
     VKE_FATAL_IF(!initializedConfig, "{}", initializedConfig.error())
     auto *editorConfig = *initializedConfig;
 
     vke_common::Logger::SetOutput(vke_common::LoggerOutput::EngineUI);
-    GLFWwindow *window = initWindow(editorConfig->windowWidth, editorConfig->windowHeight);
+    auto initializedWindow = initWindow(editorConfig->windowWidth, editorConfig->windowHeight);
+    VKE_FATAL_IF(!initializedWindow, "{}", initializedWindow.error())
+    GLFWwindow *window = *initializedWindow;
     vke_editor::Editor *editor = vke_editor::Editor::Init(
         window, *editorConfig,
         editorConfig->windowWidth, editorConfig->windowHeight,

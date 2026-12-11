@@ -51,7 +51,7 @@ namespace vke_common
             return instance;
         }
 
-        static Result<AssetManager *> Init(std::unique_ptr<AssetDBBase> &&db);
+        static AssetManager *Init(std::unique_ptr<AssetDBBase> &&db);
 
         static void Dispose()
         {
