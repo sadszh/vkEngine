@@ -66,9 +66,14 @@ namespace vke_editor
             for (int suffix = 2;; ++suffix)
             {
                 std::error_code error;
-                if (!usedPaths.contains(vke_common::PathToUTF8(relative)) &&
-                    !std::filesystem::exists(vke_common::Paths::Project(relative), error))
-                    return relative;
+                if (!usedPaths.contains(vke_common::PathToUTF8(relative)))
+                {
+                    const bool exists = std::filesystem::exists(vke_common::Paths::Project(relative), error);
+                    if (error)
+                        return std::unexpected(vke_common::PathToUTF8(relative) + ": cannot check navmesh path: " + error.message());
+                    if (!exists)
+                        return relative;
+                }
                 relative = directory / vke_common::PathFromUTF8(stem + " " + std::to_string(suffix) + ".navmesh");
             }
         }
@@ -102,7 +107,10 @@ namespace vke_editor
                 database->RemoveNavMeshTilesAsset(id);
                 std::error_code removeError;
                 std::filesystem::remove(fullPath, removeError);
-                return std::unexpected(synced.error());
+                std::string message = synced.error();
+                if (removeError)
+                    message += "; remove navmesh file " + vke_common::PathToUTF8(fullPath) + ": " + removeError.message();
+                return std::unexpected(std::move(message));
             }
             return id;
         }

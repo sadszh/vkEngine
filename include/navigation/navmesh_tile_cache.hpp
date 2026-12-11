@@ -34,6 +34,6 @@ namespace vke_navmesh
         NavMeshCacheProcess process;
         std::unique_ptr<dtTileCache, decltype(&dtFreeTileCache)> cache{dtAllocTileCache(), dtFreeTileCache};
 
-        bool Init(const NavMeshBuildSettings &settings, float height, float radius, float climb, int maxTiles);
+        vke_common::Result<void> Init(const NavMeshBuildSettings &settings, float height, float radius, float climb, int maxTiles);
     };
 }

@@ -61,35 +61,46 @@ namespace vke_component
         {
             if (started)
                 return;
-            started = true;
             if (data.enabled)
-                insert();
+            {
+                auto result = insert();
+                VKE_FATAL_IF(!result, "Cannot start NavMeshObstacle: {}", result.error())
+            }
+            started = true;
         }
         bool IsEnabled() const { return data.enabled; }
-        void SetEnabled(bool enabled)
+        vke_common::Result<void> SetEnabled(bool enabled)
         {
             if (data.enabled == enabled)
-                return;
+                return {};
+            if (started)
+            {
+                auto result = enabled ? insert() : remove();
+                if (!result)
+                    return result;
+            }
             data.enabled = enabled;
-            if (!started)
-                return;
-            if (enabled)
-                insert();
-            else
-                remove();
+            return {};
         }
         void Unload()
         {
-            remove();
+            auto result = remove();
+            VKE_FATAL_IF(!result, "Cannot unload NavMeshObstacle: {}", result.error())
             started = false;
         }
         void OnTransformed(const vke_common::Transform &transform)
         {
             if (started)
-                remove();
+            {
+                auto result = remove();
+                VKE_FATAL_IF(!result, "Cannot remove transformed NavMeshObstacle: {}", result.error())
+            }
             updateBounds(transform);
             if (started && data.enabled)
-                insert();
+            {
+                auto result = insert();
+                VKE_FATAL_IF(!result, "Cannot insert transformed NavMeshObstacle: {}", result.error())
+            }
         }
         void FillData(NavMeshObstacleData &value) const { value = data; }
 
@@ -124,23 +135,24 @@ namespace vke_component
             }
         }
 
-        void insert()
+        vke_common::Result<void> insert()
         {
             auto result = vke_navmesh::NavMeshManager::GetInstance()->AddObstacle(data.navMeshId, bounds);
-            if (result)
-                handle = *result;
-            else
-                VKE_LOG_ERROR("NavMeshObstacle: {}", result.error());
+            if (!result)
+                return std::unexpected(result.error());
+            handle = *result;
+            return {};
         }
 
-        void remove()
+        vke_common::Result<void> remove()
         {
             if (!handle)
-                return;
+                return {};
             auto result = vke_navmesh::NavMeshManager::GetInstance()->RemoveObstacle(data.navMeshId, handle);
             if (!result)
-                VKE_LOG_ERROR("NavMeshObstacle: {}", result.error());
+                return result;
             handle = 0;
+            return {};
         }
     };
 }

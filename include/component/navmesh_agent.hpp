@@ -108,7 +108,7 @@ namespace vke_component
             value.avoidanceEnabled = avoidanceEnabled;
         }
 
-        vke_common::Result<void> SetDestination(const glm::vec3 &goal, const glm::vec3 &halfExtents, const dtQueryFilter &queryFilter);
+        vke_common::Result<bool> SetDestination(const glm::vec3 &goal, const glm::vec3 &halfExtents, const dtQueryFilter &queryFilter);
         void Stop();
         NavAgentMoveState GetMoveState() const { return state; }
         bool GetPositionSuggestion(bool pathCorner, glm::vec3 &out) const;
@@ -135,7 +135,7 @@ namespace vke_component
         friend class vke_navmesh::NavMeshState;
         void suggest(dtNavMeshQuery &query, dtObstacleAvoidanceQuery *avoidance, float dt);
         const vke_navmesh::NavMeshState *getMesh() const;
-        bool plan(const vke_navmesh::NavMeshState &mesh);
+        vke_common::Result<bool> plan(const vke_navmesh::NavMeshState &mesh);
         void prepare(const vke_navmesh::NavMeshState &mesh, float dt);
     };
 }

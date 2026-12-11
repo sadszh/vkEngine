@@ -7,7 +7,7 @@ namespace vke_navmesh
 {
     enum class PathStatus : int32_t
     {
-        Failed,
+        NoPath,
         Complete,
         Partial
     };
@@ -19,7 +19,7 @@ namespace vke_navmesh
     };
     struct NavPath
     {
-        PathStatus status = PathStatus::Failed;
+        PathStatus status = PathStatus::NoPath;
         std::vector<glm::vec3> points;
         std::vector<NavLinkTraversal> traversals;
     };

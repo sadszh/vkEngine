@@ -154,7 +154,8 @@ int main()
     require(disconnected.status == PathStatus::Partial && disconnected.traversals.empty(), "Disabled link must survive obstacle rebuilding");
     check(manager->SetLinkEnabled(7, 701, true));
     require(find({4, 0, 0}, {17, 0, 0}).status == PathStatus::Complete, "Link must reconnect");
-    require(take(manager->Raycast(7, {4, 0, 0}, {17, 0, 0}, extent)).blocked, "Raycast must stop at the gap");
+    NavRaycast hit;
+    require(take(manager->Raycast(7, {4, 0, 0}, {17, 0, 0}, extent, hit)) && hit.blocked, "Raycast must stop at the gap");
     const char *path = "tests/navigation/test_navi.navmesh";
     check(WriteNavMeshFile(path, tiles));
     {

@@ -126,11 +126,12 @@ namespace vke_navmesh
                 {
                     entry.tileCache = std::make_unique<NavMeshTileCache>();
                     entry.tileCache->process.linksByTile = &entry.linksByTile;
-                    if (!entry.tileCache->Init(settings, header->walkableHeight, header->walkableRadius,
-                                               header->walkableClimb, 4096))
+                    if (auto initialized = entry.tileCache->Init(settings, header->walkableHeight, header->walkableRadius,
+                                                                 header->walkableClimb, 4096);
+                        !initialized)
                     {
                         rollback();
-                        return fail("cannot initialize navigation tile cache");
+                        return fail(initialized.error().c_str());
                     }
                 }
                 else
@@ -166,10 +167,11 @@ namespace vke_navmesh
             refreshed = entry.attachObstacles();
         if (!refreshed)
         {
-            entry.detachObstacles();
+            auto detached = entry.detachObstacles();
+            VKE_FATAL_IF(!detached, "Cannot roll back navigation registration ({}): {}", refreshed.error(), detached.error())
             rollback();
-            if (auto restored = entry.attachObstacles(); !restored)
-                VKE_LOG_ERROR("Cannot restore navigation obstacles: {}", restored.error());
+            auto restored = entry.attachObstacles();
+            VKE_FATAL_IF(!restored, "Cannot restore navigation obstacles ({}): {}", refreshed.error(), restored.error())
             return fail(refreshed.error().c_str());
         }
         entry.resources.emplace(resource, std::move(registration));
@@ -184,8 +186,8 @@ namespace vke_navmesh
         auto found = it->second.resources.find(resource);
         if (found == it->second.resources.end() || --found->second.users != 0)
             return;
-        if (auto detached = it->second.detachObstacles(); !detached)
-            VKE_LOG_ERROR("Cannot detach navigation obstacles: {}", detached.error());
+        auto detached = it->second.detachObstacles();
+        VKE_FATAL_IF(!detached, "Cannot detach navigation obstacles during unregister: {}", detached.error())
         ++it->second.revision;
         it->second.removeTiles(found->second);
         it->second.resources.erase(found);
@@ -200,8 +202,11 @@ namespace vke_navmesh
                 it->second.mesh.reset();
             }
         }
-        else if (auto attached = it->second.attachObstacles(); !attached)
-            VKE_LOG_ERROR("Cannot attach navigation obstacles: {}", attached.error());
+        else
+        {
+            auto attached = it->second.attachObstacles();
+            VKE_FATAL_IF(!attached, "Cannot attach navigation obstacles during unregister: {}", attached.error())
+        }
     }
 
     void NavMeshManager::RegisterAgent(uint32_t id, entt::entity entity)
@@ -241,7 +246,8 @@ namespace vke_navmesh
         auto &record = entry.obstacles.emplace(handle, NavMeshState::Obstacle{obstacle}).first->second;
         if (auto attached = entry.attachObstacle(record); !attached)
         {
-            RemoveObstacle(id, handle);
+            auto removed = RemoveObstacle(id, handle);
+            VKE_FATAL_IF(!removed, "Cannot roll back navigation obstacle ({}): {}", attached.error(), removed.error())
             return std::unexpected(attached.error());
         }
         return handle;
@@ -256,17 +262,18 @@ namespace vke_navmesh
         auto found = entry.obstacles.find(handle);
         if (found == entry.obstacles.end())
             return std::unexpected("unknown obstacle handle");
-        Result<void> result;
         if (found->second.ref)
         {
             if (dtStatusFailed(entry.tileCache->cache->removeObstacle(found->second.ref)))
                 return std::unexpected("cannot remove tile cache obstacle");
-            result = entry.flushObstacles();
+            // Detour has consumed the removal; failed rebuilding cannot preserve the old mesh.
+            auto rebuilt = entry.flushObstacles();
+            VKE_FATAL_IF(!rebuilt, "Cannot rebuild navigation after obstacle removal: {}", rebuilt.error())
         }
         entry.obstacles.erase(found);
         if (entry.unused())
             meshes.erase(mesh);
-        return result;
+        return {};
     }
 
     Result<void> NavMeshManager::SetLinkEnabled(uint32_t id, uint32_t linkId, bool enabled)
@@ -311,12 +318,12 @@ namespace vke_navmesh
         return &it->second;
     }
 
-    Result<glm::vec3> NavMeshManager::SamplePosition(uint32_t id, const glm::vec3 &position, const glm::vec3 &extent, const dtQueryFilter &filter)
+    Result<bool> NavMeshManager::SamplePosition(uint32_t id, const glm::vec3 &position, const glm::vec3 &extent, glm::vec3 &projected, const dtQueryFilter &filter)
     {
         auto state = getMeshForQuery(id, position, extent);
         if (!state)
             return std::unexpected(state.error());
-        return (*state)->SamplePosition(position, extent, filter);
+        return (*state)->SamplePosition(position, extent, projected, filter);
     }
 
     Result<NavPath> NavMeshManager::FindPath(uint32_t id, const glm::vec3 &start, const glm::vec3 &end, const glm::vec3 &extent, const dtQueryFilter &filter)
@@ -329,13 +336,13 @@ namespace vke_navmesh
         return (*state)->FindPath(start, end, extent, filter);
     }
 
-    Result<NavRaycast> NavMeshManager::Raycast(uint32_t id, const glm::vec3 &start, const glm::vec3 &end, const glm::vec3 &extent, const dtQueryFilter &filter)
+    Result<bool> NavMeshManager::Raycast(uint32_t id, const glm::vec3 &start, const glm::vec3 &end, const glm::vec3 &extent, NavRaycast &hit, const dtQueryFilter &filter)
     {
         auto state = getMeshForQuery(id, start, extent);
         if (!state)
             return std::unexpected(state.error());
         if (!dtVisfinite(glm::value_ptr(end)))
             return std::unexpected("non-finite destination");
-        return (*state)->Raycast(start, end, extent, filter);
+        return (*state)->Raycast(start, end, extent, hit, filter);
     }
 }

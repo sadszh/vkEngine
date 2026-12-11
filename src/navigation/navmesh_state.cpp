@@ -57,14 +57,8 @@ namespace vke_navmesh
         if (!avoidance)
         {
             avoidance.reset(dtAllocObstacleAvoidanceQuery());
-            if (avoidance && !avoidance->init(DT_CROWDAGENT_MAX_NEIGHBOURS, 8))
-                avoidance.reset();
-            if (!avoidance)
-            {
-                for (auto *member : followers)
-                    member->suggest(*query, nullptr, dt);
-                return;
-            }
+            VKE_FATAL_IF(!avoidance || !avoidance->init(DT_CROWDAGENT_MAX_NEIGHBOURS, 8),
+                         "Cannot initialize navigation obstacle avoidance")
         }
 
         const float range = followers.front()->agentConfig->radius * 8;
@@ -238,18 +232,22 @@ namespace vke_navmesh
     Result<dtPolyRef> NavMeshState::nearestPoly(const glm::vec3 &position, const glm::vec3 &extent, glm::vec3 &projected, const dtQueryFilter &filter) const
     {
         dtPolyRef ref = 0;
-        if (dtStatusFailed(query->findNearestPoly(glm::value_ptr(position), glm::value_ptr(extent), &filter, &ref, glm::value_ptr(projected))) || !ref)
-            return std::unexpected("no navigable polygon within query extent");
+        const auto status = query->findNearestPoly(glm::value_ptr(position), glm::value_ptr(extent), &filter, &ref, glm::value_ptr(projected));
+        if (dtStatusFailed(status))
+            return std::unexpected("nearest polygon query failed: Detour status " + std::to_string(status));
         return ref;
     }
 
-    Result<glm::vec3> NavMeshState::SamplePosition(const glm::vec3 &position, const glm::vec3 &extent, const dtQueryFilter &filter) const
+    Result<bool> NavMeshState::SamplePosition(const glm::vec3 &position, const glm::vec3 &extent, glm::vec3 &projected, const dtQueryFilter &filter) const
     {
         glm::vec3 result;
         auto ref = nearestPoly(position, extent, result, filter);
         if (!ref)
             return std::unexpected(ref.error());
-        return result;
+        if (!*ref)
+            return false;
+        projected = result;
+        return true;
     }
 
     Result<NavCorridorResult> NavMeshState::FindCorridor(const glm::vec3 &start, const glm::vec3 &end,
@@ -260,15 +258,17 @@ namespace vke_navmesh
         auto b = nearestPoly(end, extent, to, filter);
         if (!a || !b)
             return std::unexpected(!a ? a.error() : b.error());
+        if (!*a || !*b)
+            return NavCorridorResult{0, false};
         int count = 0;
         const auto status = query->findPath(*a, *b, glm::value_ptr(from), glm::value_ptr(to), &filter,
                                             path.data(), &count, static_cast<int>(path.size()));
-        if (dtStatusFailed(status) || !count)
-            return std::unexpected("path search failed");
+        if (dtStatusFailed(status))
+            return std::unexpected("path search failed: Detour status " + std::to_string(status));
         if (mesh->getOffMeshConnectionByRef(path[count - 1]))
             --count;
         if (!count)
-            return std::unexpected("path has no ground polygon");
+            return NavCorridorResult{0, false};
         const bool partial = path[count - 1] != *b || dtStatusDetail(status, DT_PARTIAL_RESULT | DT_BUFFER_TOO_SMALL | DT_OUT_OF_NODES);
         if (partial && dtStatusFailed(query->closestPointOnPoly(path[count - 1], glm::value_ptr(to), glm::value_ptr(to), nullptr)))
             return std::unexpected("cannot project partial path endpoint");
@@ -284,6 +284,8 @@ namespace vke_navmesh
             return std::unexpected(route.error());
         const auto [count, partial] = *route;
         NavPath result;
+        if (!count)
+            return result;
         result.status = partial ? PathStatus::Partial : PathStatus::Complete;
         std::array<float, MaxNavPathPolys * 3> points;
         auto appendGround = [&](const glm::vec3 &startPoint, const glm::vec3 &endPoint, int first, int length) -> Result<bool>
@@ -305,7 +307,7 @@ namespace vke_navmesh
                 if (result.points.empty() || result.points.back() != point)
                     result.points.push_back(point);
             }
-            if (dtStatusDetail(straight, DT_BUFFER_TOO_SMALL))
+            if (dtStatusDetail(straight, DT_BUFFER_TOO_SMALL | DT_PARTIAL_RESULT))
             {
                 result.status = PathStatus::Partial;
                 return false;
@@ -340,20 +342,23 @@ namespace vke_navmesh
         return result;
     }
 
-    Result<NavRaycast> NavMeshState::Raycast(const glm::vec3 &start, const glm::vec3 &end, const glm::vec3 &extent, const dtQueryFilter &filter) const
+    Result<bool> NavMeshState::Raycast(const glm::vec3 &start, const glm::vec3 &end, const glm::vec3 &extent, NavRaycast &hit, const dtQueryFilter &filter) const
     {
         glm::vec3 from;
         auto ref = nearestPoly(start, extent, from, filter);
         if (!ref)
             return std::unexpected(ref.error());
+        if (!*ref)
+            return false;
         float fraction;
         NavRaycast result;
         std::array<dtPolyRef, MaxNavPathPolys> visited;
         auto status = query->raycast(*ref, glm::value_ptr(from), glm::value_ptr(end), &filter, &fraction, glm::value_ptr(result.normal), visited.data(), nullptr, MaxNavPathPolys);
         if (dtStatusFailed(status) || dtStatusDetail(status, DT_BUFFER_TOO_SMALL | DT_PARTIAL_RESULT))
-            return std::unexpected("navigation raycast failed");
+            return std::unexpected("navigation raycast failed or incomplete: Detour status " + std::to_string(status));
         result.blocked = fraction < 1.0f;
         result.position = from + (end - from) * std::min(fraction, 1.0f);
-        return result;
+        hit = result;
+        return true;
     }
 }

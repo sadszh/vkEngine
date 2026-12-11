@@ -43,7 +43,7 @@ namespace vke_navmesh
 
         auto temporary = path;
         temporary += ".tmp";
-        std::ofstream out(temporary, std::ios::binary | std::ios::trunc);
+        std::ofstream out(temporary, std::ios::out | std::ios::binary | std::ios::noreplace);
         if (!out)
             return std::unexpected(PathToUTF8(temporary) + ": cannot create temporary navmesh file");
 
@@ -86,22 +86,22 @@ namespace vke_navmesh
                 break;
         }
         out.close();
+        std::string error;
         if (!written || out.fail())
+            error = PathToUTF8(temporary) + ": failed to write navmesh file";
+        else
         {
-            std::error_code removeError;
-            std::filesystem::remove(temporary, removeError);
-            return std::unexpected(PathToUTF8(temporary) + ": failed to write navmesh file");
+            std::error_code renameError;
+            std::filesystem::rename(temporary, path, renameError);
+            if (!renameError)
+                return {};
+            error = PathToUTF8(path) + ": replace navmesh file: " + renameError.message();
         }
-
-        std::error_code renameError;
-        std::filesystem::rename(temporary, path, renameError);
-        if (renameError)
-        {
-            std::error_code removeError;
-            std::filesystem::remove(temporary, removeError);
-            return std::unexpected(PathToUTF8(path) + ": replace navmesh file: " + renameError.message());
-        }
-        return {};
+        std::error_code removeError;
+        std::filesystem::remove(temporary, removeError);
+        if (removeError)
+            error += "; remove temporary navmesh file: " + removeError.message();
+        return std::unexpected(std::move(error));
     }
 
     Result<std::vector<NavMeshTile>> ReadNavMeshFile(const std::filesystem::path &path)

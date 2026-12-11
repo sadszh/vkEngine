@@ -37,9 +37,9 @@ namespace vke_navmesh
     public:
         dtNavMeshQuery &Query() const { return *query; }
         static bool ValidQueryBounds(const glm::vec3 &position, const glm::vec3 &extent);
-        vke_common::Result<glm::vec3> SamplePosition(const glm::vec3 &position, const glm::vec3 &extent, const dtQueryFilter &filter) const;
+        vke_common::Result<bool> SamplePosition(const glm::vec3 &position, const glm::vec3 &extent, glm::vec3 &projected, const dtQueryFilter &filter) const;
         vke_common::Result<NavPath> FindPath(const glm::vec3 &start, const glm::vec3 &end, const glm::vec3 &extent, const dtQueryFilter &filter) const;
-        vke_common::Result<NavRaycast> Raycast(const glm::vec3 &start, const glm::vec3 &end, const glm::vec3 &extent, const dtQueryFilter &filter) const;
+        vke_common::Result<bool> Raycast(const glm::vec3 &start, const glm::vec3 &end, const glm::vec3 &extent, NavRaycast &hit, const dtQueryFilter &filter) const;
         vke_common::Result<NavCorridorResult> FindCorridor(const glm::vec3 &start, const glm::vec3 &end,
                                                            const glm::vec3 &extent, const dtQueryFilter &filter,
                                                            std::span<dtPolyRef> path, glm::vec3 &from, glm::vec3 &to) const;

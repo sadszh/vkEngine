@@ -103,7 +103,10 @@ namespace vke_interop
                                                      const Vector3<float> *extent, const NavQueryFilterReference *reference)
     {
         auto *agent = getAgent(entity);
-        return agent && agent->SetDestination({end->x, end->y, end->z}, {extent->x, extent->y, extent->z}, GetNavQueryFilter(reference));
+        if (!agent)
+            return 0;
+        auto result = agent->SetDestination({end->x, end->y, end->z}, {extent->x, extent->y, extent->z}, GetNavQueryFilter(reference));
+        return result && *result;
     }
 
     int32_t VKE_INTEROP_CDECL NavAgentStop(uint32_t entity)
@@ -208,11 +211,12 @@ namespace vke_interop
             return 0;
         *point = {};
         const auto &filter = GetNavQueryFilter(reference);
+        glm::vec3 projected;
         auto result = vke_navmesh::NavMeshManager::GetInstance()->SamplePosition(id,
-                                                                                 {position->x, position->y, position->z}, {extent->x, extent->y, extent->z}, filter);
-        if (!result)
+                                                                                 {position->x, position->y, position->z}, {extent->x, extent->y, extent->z}, projected, filter);
+        if (!result || !*result)
             return 0;
-        *point = {result->x, result->y, result->z};
+        *point = {projected.x, projected.y, projected.z};
         return 1;
     }
     int32_t VKE_INTEROP_CDECL NavRaycast(uint32_t id, const Vector3<float> *start, const Vector3<float> *end,
@@ -224,13 +228,14 @@ namespace vke_interop
         *normal = {};
         *blocked = 0;
         const auto &filter = GetNavQueryFilter(reference);
+        vke_navmesh::NavRaycast hit;
         auto result = vke_navmesh::NavMeshManager::GetInstance()->Raycast(id,
-                                                                          {start->x, start->y, start->z}, {end->x, end->y, end->z}, {extent->x, extent->y, extent->z}, filter);
-        if (!result)
+                                                                          {start->x, start->y, start->z}, {end->x, end->y, end->z}, {extent->x, extent->y, extent->z}, hit, filter);
+        if (!result || !*result)
             return 0;
-        *point = {result->position.x, result->position.y, result->position.z};
-        *normal = {result->normal.x, result->normal.y, result->normal.z};
-        *blocked = result->blocked;
+        *point = {hit.position.x, hit.position.y, hit.position.z};
+        *normal = {hit.normal.x, hit.normal.y, hit.normal.z};
+        *blocked = hit.blocked;
         return 1;
     }
 
@@ -277,7 +282,6 @@ namespace vke_interop
         auto *obstacle = vke_common::SceneManager::GetInstance()->registry.try_get<vke_component::NavMeshObstacle>(static_cast<entt::entity>(entity));
         if (!obstacle)
             return 0;
-        obstacle->SetEnabled(enabled != 0);
-        return 1;
+        return obstacle->SetEnabled(enabled != 0).has_value();
     }
 }

@@ -36,9 +36,9 @@ namespace vke_navmesh
         vke_common::Result<void> RemoveObstacle(uint32_t id, ObstacleHandle handle);
         vke_common::Result<void> SetLinkEnabled(uint32_t id, uint32_t linkId, bool enabled);
         const NavMeshState *GetAgentMesh(uint32_t id, vke_common::AssetHandle agent) const;
-        vke_common::Result<glm::vec3> SamplePosition(uint32_t id, const glm::vec3 &position, const glm::vec3 &extent, const dtQueryFilter &filter = {});
+        vke_common::Result<bool> SamplePosition(uint32_t id, const glm::vec3 &position, const glm::vec3 &extent, glm::vec3 &projected, const dtQueryFilter &filter = {});
         vke_common::Result<NavPath> FindPath(uint32_t id, const glm::vec3 &start, const glm::vec3 &end, const glm::vec3 &extent, const dtQueryFilter &filter = {});
-        vke_common::Result<NavRaycast> Raycast(uint32_t id, const glm::vec3 &start, const glm::vec3 &end, const glm::vec3 &extent, const dtQueryFilter &filter = {});
+        vke_common::Result<bool> Raycast(uint32_t id, const glm::vec3 &start, const glm::vec3 &end, const glm::vec3 &extent, NavRaycast &hit, const dtQueryFilter &filter = {});
 
     private:
         static NavMeshManager *instance;

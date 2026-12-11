@@ -57,11 +57,7 @@ namespace vke_component
             if (registered)
                 return;
             auto result = vke_navmesh::NavMeshManager::GetInstance()->Register(*tiles);
-            if (!result)
-            {
-                VKE_LOG_ERROR("NavMeshTile {}: {}", tiles->handle, result.error());
-                return;
-            }
+            VKE_FATAL_IF(!result, "Cannot start NavMeshTile {}: {}", tiles->handle, result.error())
             registered = true;
         }
         void Unload()

@@ -69,21 +69,23 @@ namespace vke_component
         return vke_navmesh::NavMeshManager::GetInstance()->GetAgentMesh(navMeshId, agentConfig->handle);
     }
 
-    vke_common::Result<void> NavMeshAgent::SetDestination(const glm::vec3 &goal, const glm::vec3 &halfExtents, const dtQueryFilter &queryFilter)
+    vke_common::Result<bool> NavMeshAgent::SetDestination(const glm::vec3 &goal, const glm::vec3 &halfExtents, const dtQueryFilter &queryFilter)
     {
         const auto *mesh = getMesh();
         if (!mesh)
             return std::unexpected("Navigation mesh is unavailable");
         if (!vke_navmesh::NavMeshState::ValidQueryBounds(goal, halfExtents))
             return std::unexpected("Invalid navigation query bounds");
-        if (auto sampled = mesh->SamplePosition(goal, halfExtents, queryFilter); !sampled)
-            return std::unexpected(sampled.error());
+        glm::vec3 projected;
+        auto sampled = mesh->SamplePosition(goal, halfExtents, projected, queryFilter);
+        if (!sampled || !*sampled)
+            return sampled;
         destination = goal;
         extent = halfExtents;
         filter = queryFilter;
         crossing = 0;
         state = NavAgentMoveState::Planning;
-        return {};
+        return true;
     }
 
     void NavMeshAgent::Stop()
@@ -104,19 +106,21 @@ namespace vke_component
         return true;
     }
 
-    bool NavMeshAgent::plan(const vke_navmesh::NavMeshState &mesh)
+    vke_common::Result<bool> NavMeshAgent::plan(const vke_navmesh::NavMeshState &mesh)
     {
         glm::vec3 from, to;
         std::array<dtPolyRef, vke_navmesh::MaxNavPathPolys> path;
         auto result = mesh.FindCorridor(position, destination, extent, filter, path, from, to);
         if (!result)
+            return std::unexpected(result.error());
+        if (!result->count)
             return false;
         partial = result->partial;
         if (!route)
         {
             auto fresh = std::make_unique<Route>();
             if (!fresh->corridor.init(vke_navmesh::MaxNavPathPolys))
-                return false;
+                return std::unexpected("cannot initialize navigation path corridor");
             route = std::move(fresh);
         }
         route->walls.reset();
@@ -166,7 +170,9 @@ namespace vke_component
         if (replan)
         {
             crossing = 0;
-            if (!plan(mesh))
+            auto planned = plan(mesh);
+            VKE_FATAL_IF(!planned, "NavMeshAgent on mesh {} failed to plan a route: {}", navMeshId, planned.error())
+            if (!*planned)
             {
                 state = NavAgentMoveState::Unreachable;
                 return;

@@ -58,7 +58,7 @@ namespace vke_navmesh
                 linkBuildData.Apply(*params, found->second);
     }
 
-    bool NavMeshTileCache::Init(const NavMeshBuildSettings &settings, float height, float radius, float climb, int maxTiles)
+    vke_common::Result<void> NavMeshTileCache::Init(const NavMeshBuildSettings &settings, float height, float radius, float climb, int maxTiles)
     {
         dtTileCacheParams params{};
         params.cs = settings.cellSize;
@@ -70,6 +70,11 @@ namespace vke_navmesh
         params.maxSimplificationError = settings.maxSimplificationError / settings.cellSize;
         params.maxTiles = maxTiles;
         params.maxObstacles = 128;
-        return cache && dtStatusSucceed(cache->init(&params, &allocator, &compressor, &process));
+        if (!cache)
+            return std::unexpected("cannot allocate navigation tile cache");
+        const auto status = cache->init(&params, &allocator, &compressor, &process);
+        if (dtStatusFailed(status))
+            return std::unexpected("cannot initialize navigation tile cache: Detour status " + std::to_string(status));
+        return {};
     }
 }

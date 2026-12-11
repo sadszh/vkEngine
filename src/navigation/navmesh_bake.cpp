@@ -284,8 +284,9 @@ namespace vke_navmesh
             params.tileWidth = params.tileHeight = tileWorldSize;
             params.maxTiles = 1;
             params.maxPolys = 1024;
-            if (!tileCache->Init(settings, agent.height, agent.radius, agent.maxClimb, 1) ||
-                !cacheMesh || dtStatusFailed(cacheMesh->init(&params)))
+            if (auto initialized = tileCache->Init(settings, agent.height, agent.radius, agent.maxClimb, 1); !initialized)
+                return std::unexpected(initialized.error());
+            if (!cacheMesh || dtStatusFailed(cacheMesh->init(&params)))
                 return std::unexpected("cannot initialize tile cache builder");
         }
 
@@ -625,7 +626,9 @@ namespace vke_navmesh
             dtPolyRef ref = 0;
             auto status = query.findNearestPoly(glm::value_ptr(link.start), glm::value_ptr(extent), &filter, &ref, glm::value_ptr(projected));
             const glm::vec3 delta = projected - link.start;
-            if (dtStatusFailed(status) || !ref || delta.x * delta.x + delta.z * delta.z > link.radius * link.radius)
+            if (dtStatusFailed(status))
+                return std::unexpected("off-mesh link " + std::to_string(link.id) + " attachment query failed: Detour status " + std::to_string(status));
+            if (!ref || delta.x * delta.x + delta.z * delta.z > link.radius * link.radius)
                 return std::unexpected("off-mesh link " + std::to_string(link.id) + " start has no attachment surface");
             const dtMeshTile *tile;
             const dtPoly *poly;
